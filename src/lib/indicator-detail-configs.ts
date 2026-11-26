@@ -20,6 +20,7 @@ import { partialCuts, publicSpendingChartRows } from './normalize/gasto';
 import { argentinaToday, MONTH_NAMES_ES } from './normalize/dates';
 import { PRESUPUESTO_EXPENSE_SERIES, PRESUPUESTO_RESOURCE_SERIES } from './presupuesto/schema';
 import { fetchPresupuestoRubrosChartData } from './presupuesto-source';
+import { prepareEmisionChartData } from './emision-chart';
 
 type DetailConfig = Omit<IndicatorCompositeViewProps, 'title' | 'subtitle'> & { subtitle?: string };
 
@@ -699,15 +700,7 @@ async function emaeConfig(indicator: Indicator): Promise<DetailConfig> {
 
 async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const cached = await getIndicatorData('emision');
-    const data = cached
-        ? [...cached]
-            .sort((a, b) => String(a.iso_fecha ?? '').localeCompare(String(b.iso_fecha ?? '')))
-            .map((row) => {
-                const hasNoActivity = row.BCRA === 0 && row.CompraDolares === 0 && row.Licitaciones === 0 && row['Resultado fiscal'] === 0 && row.TOTAL === 0;
-                return { ...row, TC: row.TC === 0 || hasNoActivity ? null : row.TC, hasNoActivity };
-            })
-            .filter((row) => !row.hasNoActivity)
-        : [];
+    const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
         { key: 'ACUMULADO', name: 'TOTAL', color: '#ff0000', type: 'line', transparentTooltip: true },
         { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true },
