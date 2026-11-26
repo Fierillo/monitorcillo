@@ -1,5 +1,5 @@
 import type { EmisionAdminEditableField, EmisionAdminNumericField, EmisionAdminRow, Indicator } from '@/types';
-import { fechaToISO } from '@/lib/normalize/dates';
+import { fechaToISO, isoDate, isWeekend } from '@/lib/normalize/dates';
 
 const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEPT', 'OCT', 'NOV', 'DIC'];
 
@@ -52,7 +52,7 @@ export function getNextWorkingDate(prevDateStr: string) {
     const date = new Date(year, month, day);
     do {
         date.setDate(date.getDate() + 1);
-    } while (date.getDay() === 0 || date.getDay() === 6 || isHoliday(date));
+    } while (isWeekend(isoDate(date.getFullYear(), date.getMonth() + 1, date.getDate())) || isHoliday(date));
 
     return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear().toString().slice(-2)}`;
 }

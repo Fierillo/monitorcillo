@@ -92,4 +92,12 @@ export function fechaToISO(fecha: string): string {
     return `${year}-${String(MONTHS_IDX[parts[1]] + 1).padStart(2, '0')}-${String(parts[0]).padStart(2, '0')}`;
 }
 
+
+/** True when YYYY-MM-DD falls on Saturday or Sunday. Uses noon UTC so the civil date does not shift across time zones. */
+export function isWeekend(iso: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+    const day = new Date(`${iso}T12:00:00Z`).getUTCDay();
+    return day === 0 || day === 6;
+}
+
 export { MONTHS_ES };

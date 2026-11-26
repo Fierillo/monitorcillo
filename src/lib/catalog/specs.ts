@@ -1,6 +1,6 @@
 import type { CatalogIndicatorSpec, CatalogNextExpectedEvent, DataRow } from '@/types';
 import { rowDate, toFiniteNumber } from './rows';
-import { addMonths } from '../normalize/dates';
+import { addMonths, isWeekend } from '../normalize/dates';
 
 const decimalFormatter = new Intl.NumberFormat('es-AR', {
     minimumFractionDigits: 1,
@@ -21,10 +21,9 @@ function addDays(date: string, days: number): string {
 
 function nextBusinessDay(date: string): string {
     const d = new Date(`${date}T12:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + 1);
-    const day = d.getUTCDay();
-    if (day === 6) d.setUTCDate(d.getUTCDate() + 2);
-    if (day === 0) d.setUTCDate(d.getUTCDate() + 1);
+    do {
+        d.setUTCDate(d.getUTCDate() + 1);
+    } while (isWeekend(d.toISOString().split('T')[0]));
     return d.toISOString().split('T')[0];
 }
 
