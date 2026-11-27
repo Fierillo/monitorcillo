@@ -1,5 +1,6 @@
 import db from './db';
 import { fechaToISO, normalizeEmision } from './normalize';
+import { toPositiveNumber } from './normalize/numbers';
 import type { EmisionAdminRow, EmisionRawEditableField, EmisionRawRow, NumericValue } from '@/types';
 
 type ManualEmisionUpdate = {
@@ -34,7 +35,7 @@ function changedFields(row: EmisionAdminRow, stored: EmisionRawRow | undefined):
         const incoming = (row as unknown as Record<string, unknown>)[inputField];
         if (incoming === undefined) continue;
 
-        const value = toNumericValue(incoming);
+        const value = rawField === 'tc' ? toPositiveNumber(incoming) : toNumericValue(incoming);
         if (stored && value === (stored[rawField] ?? null)) continue;
         changes[rawField] = value;
     }
