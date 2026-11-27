@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, monthNumber, parsePeriod } from '@/lib/normalize/dates';
-import { parseNumber } from '@/lib/normalize/numbers';
+import { parseNumber, toPositiveNumber } from '@/lib/normalize/numbers';
 
 describe('parseNumber es-AR', () => {
     it('reads decimal commas and thousands dots, and returns null for blanks and non-numbers', () => {
@@ -73,5 +73,13 @@ describe('addMonths', () => {
     it('moves a month start across years in both directions', () => {
         expect(addMonths('2026-11-01', 2)).toBe('2027-01-01');
         expect(addMonths('2026-03-01', -5)).toBe('2025-10-01');
+    });
+});
+
+describe('toPositiveNumber', () => {
+    it('keeps finite numbers above zero and turns everything else into null', () => {
+        expect(toPositiveNumber(1_452.667)).toBe(1_452.667);
+        expect(toPositiveNumber('1400')).toBe(1_400);
+        for (const missing of [0, -5, '0', null, undefined, '', '-', 'texto', Infinity, '1e400', true, false]) expect(toPositiveNumber(missing)).toBeNull();
     });
 });

@@ -11,6 +11,13 @@ export function toNullableNumber(value: NumericValue): number | null {
     return Number.isNaN(numericValue) ? null : numericValue;
 }
 
+/** Finite number above zero, or null: an exchange rate of 0 or less (or not finite) means no data. */
+export function toPositiveNumber(value: unknown): number | null {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    const numericValue = toNullableNumber(value);
+    return numericValue !== null && Number.isFinite(numericValue) && numericValue > 0 ? numericValue : null;
+}
+
 /** Number format a source writes in, declared per source and never guessed ('1,5' is 1.5 in es-AR): its text → JS number text. */
 const NUMBER_FORMATS = {
     'es-AR': (text: string) => text.replace(/\./g, '').replace(',', '.'),

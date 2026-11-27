@@ -87,6 +87,16 @@ describe('normalizeEmision', () => {
         expect(normalized[0].ACUMULADO).toBe(10);
         expect(normalized[1].ACUMULADO).toBe(30);
     });
+
+    it('reads a stored TC of 0 or less as missing', () => {
+        const normalized = normalizeEmision([
+            { fecha: '2026-01-01', tc: 0 },
+            { fecha: '2026-01-02', tc: -1 },
+            { fecha: '2026-01-05', tc: 1_400 },
+        ]);
+
+        expect(normalized.map(row => row.TC)).toEqual([null, null, 1_400]);
+    });
 });
 
 describe('normalizeBma', () => {
