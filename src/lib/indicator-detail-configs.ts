@@ -703,7 +703,7 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
         { key: 'ACUMULADO', name: 'TOTAL', color: '#ff0000', type: 'line', transparentTooltip: true },
-        { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true },
+        { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
         { key: 'BCRA_POS', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
         { key: 'Licitaciones_POS', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
         { key: 'ResultadoFiscal_POS', name: 'Resultado fiscal', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'resultado_fiscal', transparentTooltip: true },

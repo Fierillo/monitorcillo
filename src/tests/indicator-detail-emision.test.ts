@@ -32,4 +32,12 @@ describe('emisión detail config', () => {
         expect(config?.data.map(row => row.iso_fecha)).toEqual(['2026-11-19', '2026-11-25']);
         expect(config?.data.at(-1)).toMatchObject({ iso_fecha: '2026-11-25', TOTAL: 0, ACUMULADO: 10, TC: 1400 });
     });
+
+    it('draws the TC line across days without a rate instead of breaking it', async () => {
+        storage.getIndicatorData.mockResolvedValue([]);
+
+        const config = await getIndicatorDetailConfig(indicator);
+
+        expect(config?.areas?.find(area => area.key === 'TC')).toMatchObject({ connectNulls: true, showDots: false });
+    });
 });
