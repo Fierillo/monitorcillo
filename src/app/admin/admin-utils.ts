@@ -1,5 +1,6 @@
-import type { EmisionAdminEditableField, EmisionAdminNumericField, EmisionAdminRow, Indicator } from '@/types';
+import type { EditableNumber, EmisionAdminEditableField, EmisionAdminNumericField, EmisionAdminRow, Indicator } from '@/types';
 import { fechaToISO, isoDate, isWeekend } from '@/lib/normalize/dates';
+import { parseNumber, toPositiveNumber } from '@/lib/normalize/numbers';
 
 const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEPT', 'OCT', 'NOV', 'DIC'];
 
@@ -18,6 +19,19 @@ export function formatRollover(value: number | string = 0) {
     return typeof value === 'string' ? value : value.toLocaleString('es-AR', { useGrouping: false, maximumFractionDigits: 20 });
 }
 
+/** A TC that is not a rate (missing, 0 or less, not finite) shows as '-'. */
+function toAdminExchangeRate(value: EditableNumber | null): EditableNumber {
+    return toPositiveNumber(value) ?? '-';
+}
+
+/** Typed amount in es-AR format. A TC is never negative, so a '-' typed next to its missing-TC placeholder is dropped. */
+function parseTypedAmount(field: Exclude<EmisionAdminNumericField, 'Rollover'>, value: string): EditableNumber {
+    if (field === 'TC') return toAdminExchangeRate(parseNumber(value.replace(/-/g, ''), 'es-AR'));
+    if (value === '-') return '-';
+    const amount = parseNumber(value, 'es-AR');
+    return amount !== null && Number.isFinite(amount) ? amount : 0;
+}
+
 export function withEmisionTotals(rows: EmisionAdminRow[]): EmisionAdminRow[] {
     let runningSum = 0;
     return rows.map((row) => {
@@ -26,7 +40,7 @@ export function withEmisionTotals(rows: EmisionAdminRow[]): EmisionAdminRow[] {
         return {
             ...row,
             CompraDolares: row.CompraDolares || 0,
-            TC: row.TC || 0,
+            TC: toAdminExchangeRate(row.TC),
             Vencimientos: row.Vencimientos || 0,
             Licitado: row.Licitado || 0,
             Rollover: Number(row.Vencimientos) > 0 ? Number(row.Licitado) / Number(row.Vencimientos) * 100 : 0,
@@ -82,7 +96,7 @@ export function newEmisionRow(rows: EmisionAdminRow[]): EmisionAdminRow {
         fecha: rows.length > 0 ? getNextWorkingDate(rows[rows.length - 1].fecha) : '',
         TOTAL: 0,
         CompraDolares: 0,
-        TC: 0,
+        TC: '-',
         BCRA: 0,
         Vencimientos: 0,
         Licitado: 0,
@@ -100,8 +114,10 @@ export function updateEmisionCell(rows: EmisionAdminRow[], index: number, field:
     }
 
     const numericField: EmisionAdminNumericField = field;
-    const cleaned = field === 'Rollover' ? value.replace(',', '.') : value.replace(/\./g, '');
-    const fieldValue = value === '-' ? '-' : Number.isNaN(Number(cleaned)) ? 0 : Number(cleaned);
+    const rolloverText = value.replace(',', '.');
+    const fieldValue = field !== 'Rollover'
+        ? parseTypedAmount(field, value)
+        : value === '-' ? '-' : Number.isNaN(Number(rolloverText)) ? 0 : Number(rolloverText);
     newData[index] = { ...newData[index], [numericField]: fieldValue };
     if (field === 'Rollover' && /[,.]/.test(value)) newData[index].Rollover = value;
     const rollover = Number(String(newData[index].Rollover).replace(',', '.'));
