@@ -222,6 +222,8 @@ export type ChartBarProps = {
 export type ChartAreaProps = {
     areaConfig: AreaConfig;
     isDimmed: boolean;
+    isCapturing?: boolean;
+    animate?: boolean;
     onCtrlClick: () => void;
 };
 

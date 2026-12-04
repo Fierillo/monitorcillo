@@ -754,7 +754,7 @@ function ChartSeries({ areaConfig, props, animate }: { areaConfig: AreaConfig; p
     const allSeriesKeys = useMemo(() => props.areas.filter(a => a.type === 'line').map(a => a.key), [props.areas]);
     if (areaConfig.type === 'line') return <ChartLine areaConfig={areaConfig} isDimmed={false} data={props.visibleData} chartData={props.visibleData} allSeriesKeys={allSeriesKeys} isCapturing={props.isCapturing} animate={animate} isMobile={props.isMobile} onCtrlClick={onCtrlClick} />;
     if (areaConfig.type === 'bar') return <ChartBar areaConfig={areaConfig} isDimmed={false} selectedMonth={props.selectedMonth} onSelectMonth={props.onSelectMonth} selectByMonth={props.selectByMonth} isCapturing={props.isCapturing} animate={animate} onCtrlClick={onCtrlClick} />;
-    return <ChartArea areaConfig={areaConfig} isDimmed={false} onCtrlClick={onCtrlClick} />;
+    return <ChartArea areaConfig={areaConfig} isDimmed={false} isCapturing={props.isCapturing} animate={animate} onCtrlClick={onCtrlClick} />;
 }
 
 function MandatePoint({ x, y, yAxisId, primaryColor, secondaryColor }: { x: string | number; y: number; yAxisId: 'left' | 'right'; primaryColor: string; secondaryColor?: string }) {

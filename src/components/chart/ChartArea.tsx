@@ -4,9 +4,9 @@ import { Area } from 'recharts';
 import type { ChartAreaProps } from '@/types/chart';
 import { handleSeriesCtrlClick } from './seriesInteraction';
 
-export default function ChartArea({ areaConfig, isDimmed, onCtrlClick }: ChartAreaProps) {
+export default function ChartArea({ areaConfig, isDimmed, isCapturing = false, animate = true, onCtrlClick }: ChartAreaProps) {
     const areaType = areaConfig.type === 'step' ? 'step' : areaConfig.type === 'monotone' ? 'monotone' : undefined;
-    
+
     return (
         <Area
             type={areaType}
@@ -19,6 +19,7 @@ export default function ChartArea({ areaConfig, isDimmed, onCtrlClick }: ChartAr
             name={areaConfig.name}
             yAxisId={areaConfig.yAxisId || 'left'}
             style={{ opacity: isDimmed ? 0.2 : 1 }}
+            isAnimationActive={!isCapturing && animate}
             onClick={(_data, event) => handleSeriesCtrlClick(event, onCtrlClick)}
         />
     );
