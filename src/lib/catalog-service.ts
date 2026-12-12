@@ -35,7 +35,7 @@ async function defaultCatalogDataSources(): Promise<CatalogDataSources> {
 
 const SOURCE_PUBLICATION_IDS: Partial<Record<string, string[]>> = {
     inflacion: ['indec-ipc', 'inflacion-equilibra', 'bcra-rem'],
-    emision: ['tesoro-licitacion', 'mecon-resultado-fiscal'],
+    emision: ['tesoro-licitacion'],
     recaudacion: ['mecon-recaudacion'],
     pobreza: ['indec-canasta', 'pobreza-uca', 'indec-pobreza'],
     'poder-adquisitivo': ['indec-salarios', 'indec-ipc'],

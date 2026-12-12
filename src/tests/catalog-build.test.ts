@@ -68,7 +68,6 @@ describe('buildIndicatorsCatalog', () => {
         const weekdays = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16'];
         const emision = buildIndicatorCatalogItem({ ...baseCatalogRow, id: 'emision' }, CATALOG_INDICATOR_SPECS.emision, { iso_fecha: '2026-10-01', ACUMULADO: 5 }, '2026-10-16', null, null, [], [
             ...weekdays.map((fecha, index) => ({ fecha, compra_dolares: index, tc: 1, bcra: index })),
-            { fecha: '2026-09-01', resultado_fiscal: 1 }, { fecha: '2026-10-01', resultado_fiscal: 2 },
             { fecha: '2026-09-30', licitado: 1, vencimientos: 1 }, { fecha: '2026-10-14', licitado: 2, vencimientos: 2 },
         ], { 'tesoro-licitacion': '2099-10-28' });
         expect(emision).toMatchObject({ daily: false, proxima_fecha: '28 OCT 99', proxima_fecha_description: 'Licitación del Tesoro' });

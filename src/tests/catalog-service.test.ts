@@ -189,7 +189,7 @@ describe('buildCurrentIndicatorsCatalog', () => {
         emae: { normalized: { iso_fecha: '2026-08-01', emae_desestacionalizado: 150 }, raw: { fecha: '2026-08-01', emae_desestacionalizado: 150 } },
         balanza: { normalized: { iso_fecha: '2026-09-01', saldo: 900 }, raw: { fecha: '2026-09-01', saldo: 900 } },
         inflacion: { normalized: { iso_fecha: '2026-09-01', ipc_indec: 2.1 }, raw: { fecha: '2026-10-01', ipc_equilibra: 2, rem: 2 } },
-        emision: { normalized: { iso_fecha: '2026-10-16', ACUMULADO: 5 }, raw: { fecha: '2026-10-14', licitado: 9, vencimientos: 8, resultado_fiscal: 1 } },
+        emision: { normalized: { iso_fecha: '2026-10-16', ACUMULADO: 5 }, raw: { fecha: '2026-10-14', licitado: 9, vencimientos: 8 } },
         reca: { normalized: { iso_fecha: '2026-09-01', pctPbi: 1 }, raw: { fecha: '2026-09-01', recaudacion_total: 1 } },
         pobreza: { normalized: { iso_fecha: '2026-03-01', pobreza_utdt: 29 }, raw: { fecha: '2026-03-01', pobreza_utdt: 29, pobreza_indec: 28.2 } },
     };
@@ -202,7 +202,7 @@ describe('buildCurrentIndicatorsCatalog', () => {
         ['RIPTE has no calendar: no estimate either', 'poder-adquisitivo', {}, { proxima_fecha: undefined }],
         ['BCRA REM beats the sooner-estimated Equilibra', 'inflacion', { 'bcra-rem': '2026-11-05' }, { proxima_fecha: '5 NOV 26', proxima_fecha_description: 'REM', proxima_estimada: false }],
         ['Finanzas auction', 'emision', { 'tesoro-licitacion': '2026-10-28', 'mecon-resultado-fiscal': '2026-11-16' }, { proxima_fecha: '28 OCT 26', proxima_fecha_description: 'Licitación del Tesoro' }],
-        ['MECON resultado fiscal', 'emision', { 'mecon-resultado-fiscal': '2026-11-16' }, { proxima_fecha: '16 NOV 26', proxima_fecha_description: 'Resultado fiscal', proxima_estimada: false }],
+        ['no MECON fiscal result for emisión anymore', 'emision', { 'mecon-resultado-fiscal': '2026-11-16' }, { proxima_fecha: undefined }],
         ['MECON recaudación', 'recaudacion', { 'mecon-recaudacion': '2026-11-02' }, { proxima_fecha: '2 NOV 26', proxima_estimada: false }],
         ['UTDT nowcast anchored to INDEC canasta, sooner than INDEC pobreza', 'pobreza', { 'indec-canasta': '2026-11-12', 'indec-pobreza': '2027-03-31' }, { proxima_fecha: '12 NOV 26', proxima_fecha_description: 'Nowcast UTDT', proxima_estimada: true }],
     ] as [string, IndicatorType | string, Record<string, string>, Record<string, unknown>][])('takes Próxima from the official calendars: %s', async (_, id, calendar, expected) => {

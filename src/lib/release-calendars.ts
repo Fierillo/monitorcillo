@@ -264,7 +264,7 @@ export function licitacionDates({ texts, rects }: PdfLayout): string[] {
 const HACIENDA_CALENDAR_URL = 'https://www.argentina.gob.ar/economia/sechacienda/calendariodepublicacion';
 
 /** Publication id → «type» of each MECON (Secretaría de Hacienda) release we show as Próxima. */
-const HACIENDA_CALENDAR_REPORTS: Record<string, string> = { 'mecon-recaudacion': 'Recaudación', 'mecon-resultado-fiscal': 'Resultado Fiscal' };
+const HACIENDA_CALENDAR_REPORTS: Record<string, string> = { 'mecon-recaudacion': 'Recaudación' };
 
 /** Entries «{ "date": "dd/mm/yyyy", "label": …, "type": … }» of the MECON calendar of fiscal results and tax collection. */
 export function parseHaciendaCalendar(html: string): Release[] {
@@ -272,7 +272,7 @@ export function parseHaciendaCalendar(html: string): Release[] {
         .map(([, day, month, year, type]) => ({ date: `${year}-${month}-${day}`, title: type }));
 }
 
-/** Upcoming official releases (soonest first) of every calendar-backed event, keyed by publication id: INDEC reports, the BCRA REM, the Tesoro auction and the MECON fiscal/tax releases. */
+/** Upcoming official releases (soonest first) of every calendar-backed event, keyed by publication id: INDEC reports, the BCRA REM, the Tesoro auction and the MECON tax release. */
 export async function fetchNextOfficialReleases(today: string): Promise<Record<string, string[]>> {
     const [indec, bcra, tesoro, hacienda] = await Promise.all([fetchIndecCalendar(today), fetchTextFromUrl(BCRA_CALENDAR_URL), fetchBufferFromUrl(TESORO_CALENDAR_URL).then(readPdfLayout), fetchTextFromUrl(HACIENDA_CALENDAR_URL)]);
     const auctions = upcomingOnOrAfter(licitacionDates(tesoro), today);

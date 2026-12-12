@@ -60,7 +60,7 @@ function calendarAnchoredEstimate(date: string | null | undefined, label: string
 const BMA_FIELDS = { base_monetaria: 'Base monetaria', pases: 'Pases', leliq: 'LELIQ', lefi: 'LEFI', otros: 'Otros pasivos', depositos_tesoro: 'Depósitos del Tesoro' };
 const DEPOSITOS_LABEL = 'Depósitos y Préstamos'; // one BCRA release
 const DEPOSITOS_FIELDS = { depositos_pesos: DEPOSITOS_LABEL, depositos_usd: DEPOSITOS_LABEL, prestamos_pesos: DEPOSITOS_LABEL, prestamos_usd: DEPOSITOS_LABEL, depositos_publicos_pesos: DEPOSITOS_LABEL, depositos_publicos_usd: DEPOSITOS_LABEL, prestamos_publicos_pesos: DEPOSITOS_LABEL, prestamos_publicos_usd: DEPOSITOS_LABEL };
-const EMISION_FIELDS = { compra_dolares: 'Operaciones BCRA', tc: 'Operaciones BCRA', bcra: 'Operaciones BCRA', vencimientos: 'Licitación del Tesoro', licitado: 'Licitación del Tesoro', resultado_fiscal: 'Resultado fiscal' };
+const EMISION_FIELDS = { compra_dolares: 'Operaciones BCRA', tc: 'Operaciones BCRA', bcra: 'Operaciones BCRA', vencimientos: 'Licitación del Tesoro', licitado: 'Licitación del Tesoro' };
 const RECAUDACION_FIELDS = { recaudacion_total: 'Recaudación tributaria' };
 const PODER_FIELDS = { salario_registrado: 'Índice de salarios', salario_no_registrado: 'Índice de salarios', salario_privado: 'Índice de salarios', salario_publico: 'Índice de salarios', jubilacion_minima: 'Jubilación mínima' }; // RIPTE stays a series, but has no release calendar to date or label
 const EMAE_FIELDS = { emae: 'EMAE', emae_desestacionalizado: 'EMAE', emae_tendencia: 'EMAE' };
@@ -114,10 +114,7 @@ export const CATALOG_INDICATOR_SPECS: Record<string, CatalogIndicatorSpec> = {
         rawDateFields: EMISION_FIELDS,
         formatValue: value => `$${integerFormatter.format(Math.round(value))}M`,
         getNextExpectedDate: nextBusinessDay,
-        getNextExpectedEvents: ({ sourcePublicationDates }) => [
-            ...officialRelease(sourcePublicationDates?.['tesoro-licitacion'], EMISION_FIELDS.licitado, 10),
-            ...officialRelease(sourcePublicationDates?.['mecon-resultado-fiscal'], EMISION_FIELDS.resultado_fiscal, 5),
-        ],
+        getNextExpectedEvents: ({ sourcePublicationDates }) => officialRelease(sourcePublicationDates?.['tesoro-licitacion'], EMISION_FIELDS.licitado, 10),
     },
     recaudacion: {
         type: 'reca',
