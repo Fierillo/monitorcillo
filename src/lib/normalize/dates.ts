@@ -100,4 +100,13 @@ export function isWeekend(iso: string): boolean {
     return day === 0 || day === 6;
 }
 
+/** Next Monday-to-Friday YYYY-MM-DD date. It skips weekends only: holidays are not known here. */
+export function nextBusinessDay(date: string): string {
+    const d = new Date(`${date}T12:00:00Z`);
+    do {
+        d.setUTCDate(d.getUTCDate() + 1);
+    } while (isWeekend(d.toISOString().split('T')[0]));
+    return d.toISOString().split('T')[0];
+}
+
 export { MONTHS_ES };

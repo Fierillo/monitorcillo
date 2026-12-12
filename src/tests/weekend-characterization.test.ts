@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getNextWorkingDate } from '../app/admin/admin-utils';
 import { CATALOG_INDICATOR_SPECS } from '../lib/catalog/specs';
-
-const nextBusinessDay = CATALOG_INDICATOR_SPECS.emision.getNextExpectedDate;
+import { nextBusinessDay } from '../lib/normalize/dates';
 
 describe('getNextWorkingDate (admin, local civil date + own holidays)', () => {
     it('skips Saturday and Sunday', () => {
@@ -31,7 +30,7 @@ describe('getNextWorkingDate (admin, local civil date + own holidays)', () => {
     });
 });
 
-describe('nextBusinessDay via emision/bma catalog specs (UTC civil date, no holidays)', () => {
+describe('nextBusinessDay (UTC civil date, no holidays)', () => {
     it('skips Saturday and Sunday and does not skip Carnival', () => {
         expect(nextBusinessDay('2026-11-19')).toBe('2026-11-20');
         expect(nextBusinessDay('2026-11-20')).toBe('2026-11-23');
@@ -41,7 +40,8 @@ describe('nextBusinessDay via emision/bma catalog specs (UTC civil date, no holi
         expect(nextBusinessDay('2026-12-31')).toBe('2027-01-01');
     });
 
-    it('is the same function on bma and emision', () => {
+    it('is the next expected date of bma and emision', () => {
+        expect(CATALOG_INDICATOR_SPECS.emision.getNextExpectedDate).toBe(nextBusinessDay);
         expect(CATALOG_INDICATOR_SPECS.bma.getNextExpectedDate).toBe(nextBusinessDay);
         expect(CATALOG_INDICATOR_SPECS.bma.getNextExpectedDate('2026-11-20')).toBe('2026-11-23');
     });
