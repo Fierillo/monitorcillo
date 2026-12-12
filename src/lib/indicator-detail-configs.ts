@@ -287,7 +287,7 @@ async function depositosPrestamosConfig(indicator: Indicator): Promise<DetailCon
         { title: 'Sector privado', description: 'Stocks informados diariamente por el BCRA: depósitos en pesos (100), depósitos en moneda extranjera (108), préstamos en pesos (117) y préstamos en moneda extranjera (125).' },
         { title: 'Sector público', description: 'Stocks informados diariamente por el BCRA: depósitos en pesos (1455), depósitos en moneda extranjera (1493), préstamos en pesos (1313) y préstamos en moneda extranjera (1327).' },
         { title: 'Cierre mensual', description: 'Para cada serie se toma la última observación disponible de cada mes desde enero de 2017.' },
-        { title: 'Moneda extranjera', description: 'Los stocks publicados en millones de USD se convierten a pesos con el tipo de cambio de referencia BCRA (variable 4) vigente al cierre mensual.' },
+        { title: 'Moneda extranjera', description: 'Los stocks publicados en millones de USD se convierten a pesos con el tipo de cambio minorista (promedio vendedor) del BCRA (variable 4) vigente al cierre mensual.' },
         { title: 'Valores constantes', description: 'Los saldos en pesos se deflactan con el IPC núcleo de INDEC y se expresan en millones de pesos de enero de 2026.' },
         { title: 'Porcentaje del PBI real', description: 'Los saldos constantes se dividen por el PBI real desestacionalizado mensual, estimado con los anclajes trimestrales de PBI y el EMAE de INDEC.' },
     ];
