@@ -706,17 +706,21 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
         { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
         { key: 'BCRA_POS', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
         { key: 'Licitaciones_POS', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
-        { key: 'ResultadoFiscal_POS', name: 'Resultado fiscal', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'resultado_fiscal', transparentTooltip: true },
+        { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true },
+        { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: '#14b8a6', type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true },
         { key: 'BCRA_NEG', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true },
         { key: 'Licitaciones_NEG', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true },
-        { key: 'ResultadoFiscal_NEG', name: 'Resultado fiscal', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'resultado_fiscal', hideInLegend: true, transparentTooltip: true },
+        { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true },
+        { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: '#14b8a6', type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true },
     ];
     const methodology = [
-        { title: 'BCRA (Divisas)', description: 'Compra/venta de USD (Var. 78) al Tipo de Cambio de Referencia (Var. 4).' },
-        { title: 'Licitaciones', description: 'Impacto neto de Vencimientos vs. montos Licitados/Adjudicados del Tesoro. Valores efectivos.' },
-        { title: 'Resultado Fiscal', description: 'Impacto monetario por superávit o déficit primario del Tesoro Nacional.' },
-        { title: 'Acumulado', description: 'Stock acumulado de pesos emitidos o absorbidos durante el período visualizado.' },
-        { title: 'TC oficial', description: 'Línea verde en eje derecho con el Tipo de Cambio de Referencia del BCRA (Var. 4).' },
+        { title: 'BCRA (Divisas)', description: 'Compra/venta de USD (Var. 78) al tipo de cambio minorista (promedio vendedor) (Var. 4).' },
+        { title: 'Licitaciones', description: 'Impacto neto de Vencimientos vs. montos Licitados/Adjudicados del Tesoro. Valores efectivos. Se imputa el día de la licitación, cuando se conoce el resultado.' },
+        { title: 'Efecto Tesoro', description: 'Efecto monetario de las operaciones del Tesoro Nacional con el BCRA (variables 48 a 51 del BCRA: compraventa de divisas, adelantos transitorios, transferencias de utilidades y resto de operaciones), menos las licitaciones liquidadas ese día. El BCRA registra cada licitación cuando se liquida, dos días hábiles después de la subasta; como ya está en la barra Licitaciones, se resta en la fecha de liquidación para no contarla dos veces.' },
+        { title: 'Otros BCRA', description: 'Efecto monetario de las demás operaciones del BCRA (variable 59 del BCRA, «otras operaciones que explican la variación de la base monetaria»). Según la Metodología del BCRA incluye la compra y venta de títulos públicos (operaciones de mercado abierto), los repos y las operaciones simultáneas de corto plazo concertadas desde el 15/07/2025, las operaciones de BOPREAL, los gastos generales, los futuros de divisas y el Sistema de Pago en Monedas Locales. El BCRA no publica el desglose: es un solo número por día, que se publica junto con el del Tesoro.' },
+        { title: 'Por qué no el resultado fiscal', description: 'El Efecto Tesoro reemplaza al resultado fiscal, que era un dato mensual del MECON cargado en un solo día, no veía las utilidades que el BCRA transfiere al Tesoro ni las compras de dólares del Tesoro al BCRA, e incluía movimientos que no cruzan la base monetaria, como los que pasan por el Banco Nación.' },
+        { title: 'Acumulado', description: 'Stock acumulado de pesos emitidos o absorbidos durante el período visualizado: la suma de las cuatro barras (BCRA, Licitaciones, Efecto Tesoro y Otros BCRA). Reproduce la variación de la base monetaria, salvo la diferencia de valuar las compras de dólares con el tipo de cambio minorista (promedio vendedor) (Var. 4) en lugar de la valuación que usa el BCRA. La línea llega hasta el último día con dato del BCRA para Tesoro y Otros: los días posteriores ya muestran las barras BCRA y Licitaciones, pero entran en la línea recién cuando el BCRA publica esos datos. Una licitación ya cuenta en la línea desde el día de la subasta, antes de liquidarse. Así, un valor publicado no cambia después.' },
+        { title: 'TC oficial', description: 'Línea verde en eje derecho con el tipo de cambio minorista (promedio vendedor) (Var. 4) del BCRA.' },
     ];
     return {
         subtitle: indicator.fuente,
