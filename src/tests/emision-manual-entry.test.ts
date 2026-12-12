@@ -9,11 +9,11 @@ vi.mock('@/lib/db', () => ({ default: db }));
 import { applyManualEmisionRows } from '@/lib/emision-manual-entry';
 
 function adminRow(TC: EmisionAdminRow['TC']): EmisionAdminRow {
-    return { fecha: '25 NOV 26', iso_fecha: '2026-11-25', TOTAL: 0, CompraDolares: 0, TC, BCRA: 0, Vencimientos: 0, Licitado: 0, Licitaciones: 0, 'Resultado fiscal': 0 };
+    return { fecha: '25 NOV 26', iso_fecha: '2026-11-25', TOTAL: 0, CompraDolares: 0, TC, BCRA: 0, Vencimientos: 0, Licitado: 0, Licitaciones: 0 };
 }
 
 function storedRow(tc: number | null) {
-    return { fecha: '2026-11-25', compra_dolares: 0, tc, bcra: 0, vencimientos: 0, licitado: 0, resultado_fiscal: 0 };
+    return { fecha: '2026-11-25', compra_dolares: 0, tc, bcra: 0, vencimientos: 0, licitado: 0 };
 }
 
 describe('applyManualEmisionRows exchange rate', () => {

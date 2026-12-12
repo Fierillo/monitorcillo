@@ -43,7 +43,7 @@ function emisionRequest(data: unknown[], ip = '203.0.113.30'): Request {
 }
 
 function storedEmision(row: Partial<EmisionRawRow>): EmisionRawRow {
-    return { fecha: '2026-01-01', compra_dolares: 10, tc: 1000, bcra: 5, vencimientos: null, licitado: null, resultado_fiscal: null, ...row } as EmisionRawRow;
+    return { fecha: '2026-01-01', compra_dolares: 10, tc: 1000, bcra: 5, vencimientos: null, licitado: null, tesoro: null, ...row } as EmisionRawRow;
 }
 
 beforeEach(() => {
@@ -96,8 +96,8 @@ describe('GET /api/data', () => {
 describe('POST /api/data with manual Emision rows', () => {
     it('saves calculated maturities on new dates without rewriting loaded historical maturities', async () => {
         const stored = [
-            storedEmision({ fecha: '2026-10-13', vencimientos: 5_555, licitado: 6_000, resultado_fiscal: 0 }),
-            storedEmision({ fecha: '2026-10-14', vencimientos: 0, licitado: 6_000, resultado_fiscal: 0 }),
+            storedEmision({ fecha: '2026-10-13', vencimientos: 5_555, licitado: 6_000 }),
+            storedEmision({ fecha: '2026-10-14', vencimientos: 0, licitado: 6_000 }),
         ];
         mocks.getRawData.mockResolvedValue(stored);
         const rows = withEmisionTotals(normalizeEmision(stored).map(row => ({ ...row, TC: row.TC ?? 0 })));
@@ -110,10 +110,10 @@ describe('POST /api/data with manual Emision rows', () => {
         expect(mocks.saveRawData.mock.calls[0][1][0]).not.toHaveProperty('rollover');
         expect(rows[0].Vencimientos).toBe(5_555);
     });
-    it('never rewrites the manual fields of a row the editor did not change', async () => {
-        mocks.getRawData.mockResolvedValue([storedEmision({ vencimientos: 500, licitado: 300, resultado_fiscal: -100 })]);
+    it('never rewrites the manual fields of a row the editor did not change, nor the BCRA figures it shows', async () => {
+        mocks.getRawData.mockResolvedValue([storedEmision({ vencimientos: 500, licitado: 300, tesoro: -100, otros_bcra: -50 })]);
 
-        await POST(emisionRequest([{ iso_fecha: '2026-01-01', CompraDolares: 42 }]));
+        await POST(emisionRequest([{ iso_fecha: '2026-01-01', CompraDolares: 42, Tesoro: 7, 'Efecto Tesoro': 7, 'Otros BCRA': 9 }]));
 
         const [, savedRows] = mocks.saveRawData.mock.calls[0];
         expect(savedRows).toEqual([{ fecha: '2026-01-01', compra_dolares: 42 }]);

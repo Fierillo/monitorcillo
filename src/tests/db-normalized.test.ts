@@ -1,3 +1,4 @@
+import type { DbRow } from '@/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const database = vi.hoisted(() => ({
@@ -8,8 +9,10 @@ const database = vi.hoisted(() => ({
 vi.mock('../lib/db/client', () => ({ sql: database }));
 
 import { replaceNormalizedData } from '../lib/db/normalized';
+import { toNormalizedRow } from '../lib/db/row-mappers';
 import { ensureEmaeSectorTables } from '../lib/sync/emae';
 import { normalizeEmae } from '../lib/normalize/emae';
+import { normalizeEmision } from '../lib/normalize/emision';
 import { EMAE_SECTOR_APORTE_KEYS, EMAE_SECTOR_KEYS, EMAE_SECTOR_MM12_KEYS } from '../lib/emae/schema';
 
 describe('replaceNormalizedData', () => {
@@ -59,9 +62,13 @@ describe('replaceNormalizedData', () => {
             Licitaciones: 0,
             Licitaciones_POS: null,
             Licitaciones_NEG: null,
-            'Resultado fiscal': 0,
-            ResultadoFiscal_POS: null,
-            ResultadoFiscal_NEG: null,
+            Tesoro: 0,
+            'Efecto Tesoro': 0,
+            EfectoTesoro_POS: null,
+            EfectoTesoro_NEG: null,
+            'Otros BCRA': 0,
+            OtrosBCRA_POS: null,
+            OtrosBCRA_NEG: null,
             TOTAL: 2_000,
             ACUMULADO: 2_000,
         }]);
@@ -73,5 +80,43 @@ describe('replaceNormalizedData', () => {
             'DELETE FROM emision_normalized',
             expect.stringContaining('INSERT INTO emision_normalized'),
         ]);
+    });
+
+    it('adds the emision BCRA columns and stores the days after the last Treasury figure without Tesoro effect or red line', async () => {
+        await replaceNormalizedData('emision', normalizeEmision([
+            { fecha: '2026-12-01', bcra: 1, tesoro: 5, otros_bcra: 3 },
+            { fecha: '2026-12-02', bcra: 50 },
+        ]));
+
+        const queries = database.query.mock.calls.map(([text]) => text);
+        for (const column of ['tesoro', 'efecto_tesoro', 'otros_bcra']) {
+            expect(queries.filter(text => text === `ALTER TABLE emision_normalized ADD COLUMN IF NOT EXISTS ${column} NUMERIC`)).toHaveLength(1);
+        }
+        const insert = (database.transaction.mock.calls[0][0] as Array<{ text: string; values: unknown[] }>)[2];
+        const columns = insert.text.match(/\(([^)]+)\) VALUES/)![1].split(', ');
+        const dayValues = (day: number) => Object.fromEntries(columns.map((column, index) => [column, insert.values[columns.length * day + index]]));
+        const pending = dayValues(1);
+        expect(dayValues(0)).toMatchObject({ fecha: '2026-12-01', otros_bcra: 3 });
+        expect(pending).toMatchObject({ fecha: '2026-12-02', bcra: 50, tesoro: null, efecto_tesoro: null, otros_bcra: null, total: null, acumulado: null });
+    });
+});
+
+describe('toNormalizedRow', () => {
+    it('reads a stored emision day without Treasury figure back without Tesoro effect or red line', () => {
+        expect(toNormalizedRow('emision', { fecha: '2026-12-02', bcra: '50', licitaciones: '6', tesoro: null, efecto_tesoro: null, otros_bcra: null, total: null, acumulado: null })).toMatchObject({
+            BCRA: 50, Licitaciones: 6, Tesoro: null, 'Efecto Tesoro': null, EfectoTesoro_POS: null, EfectoTesoro_NEG: null, 'Otros BCRA': null, OtrosBCRA_POS: null, OtrosBCRA_NEG: null, TOTAL: null, ACUMULADO: null,
+        });
+        const split = (row: DbRow) => {
+            const r = toNormalizedRow('emision', row);
+            return [r.BCRA_POS, r.BCRA_NEG, r.Licitaciones_POS, r.Licitaciones_NEG, r.EfectoTesoro_POS, r.EfectoTesoro_NEG, r.OtrosBCRA_POS, r.OtrosBCRA_NEG];
+        };
+        const bars = (bcra: string, licitaciones: string, efecto: string | null, otros: string | null) => ({ fecha: '2026-12-01', bcra, licitaciones, efecto_tesoro: efecto, otros_bcra: otros });
+        expect(split(bars('0', '0', '0', '0'))).toEqual(Array(8).fill(null));
+        expect(split(bars('10', '20', '5', '3'))).toEqual([10, null, 20, null, 5, null, 3, null]);
+        expect(split(bars('-10', '-20', '-5', '-3'))).toEqual([null, -10, null, -20, null, -5, null, -3]);
+        expect(split(bars('4', '0', null, null))).toEqual([4, null, null, null, null, null, null, null]);
+        expect(toNormalizedRow('emision', { fecha: '2026-12-01', bcra: '1', licitaciones: '0', tesoro: '5', efecto_tesoro: '-3', otros_bcra: '-4', total: '-2', acumulado: '7' })).toMatchObject({
+            Tesoro: 5, 'Efecto Tesoro': -3, EfectoTesoro_POS: null, EfectoTesoro_NEG: -3, 'Otros BCRA': -4, OtrosBCRA_POS: null, OtrosBCRA_NEG: -4, TOTAL: -2, ACUMULADO: 7,
+        });
     });
 });

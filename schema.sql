@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS emision_raw (
     bcra DECIMAL,
     vencimientos DECIMAL DEFAULT 0,
     licitado DECIMAL DEFAULT 0,
-    resultado_fiscal DECIMAL DEFAULT 0,
+    tesoro DECIMAL, -- BCRA vars. 48-51 summed: monetary effect of the Treasury's operations with the BCRA
+    otros_bcra DECIMAL, -- BCRA var. 59: monetary effect of the BCRA's other operations (OMAs, BOPREAL, repos, expenses...)
     fetched_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -60,7 +61,9 @@ CREATE TABLE IF NOT EXISTS emision_normalized (
     vencimientos DECIMAL,
     licitado DECIMAL,
     licitaciones DECIMAL,
-    resultado_fiscal DECIMAL,
+    tesoro DECIMAL,
+    efecto_tesoro DECIMAL, -- tesoro minus the auctions settled that day; NULL while BCRA has not published it
+    otros_bcra DECIMAL, -- BCRA var. 59; NULL while BCRA has not published it
     total DECIMAL,
     acumulado DECIMAL,
     last_update TIMESTAMP DEFAULT NOW()

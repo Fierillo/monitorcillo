@@ -30,10 +30,11 @@ function normalizeEmisionRawRow(row: EmisionRawRow): EmisionRawRow {
         compra_dolares: Number(row.compra_dolares ?? 0),
         tc: optionalNumber(row.tc),
         bcra: Number(row.bcra ?? 0),
-        // Manually entered Tesoro and MECON figures: days without them stay missing instead of becoming zeros.
+        // Manually entered auction figures and BCRA's Treasury and other-operations figures: days without them stay missing instead of becoming zeros.
         vencimientos: optionalNumber(row.vencimientos),
         licitado: optionalNumber(row.licitado),
-        resultado_fiscal: optionalNumber(row.resultado_fiscal),
+        tesoro: optionalNumber(row.tesoro),
+        otros_bcra: optionalNumber(row.otros_bcra),
     };
 }
 
@@ -75,14 +76,16 @@ export async function syncEmision(): Promise<SyncResult> {
     const type: IndicatorType = 'emision';
     const existingData = ((await getRawData(type)) ?? []).map(normalizeEmisionRawRow);
     const existingFechas = new Set(existingData.map((row) => row.fecha));
-    const { compraData, tcData } = await fetchEmisionRaw('2026-01-01', new Date().toISOString().split('T')[0]);
-    const apiRows = buildEmissionRows(compraData, tcData);
+    const { compraData, tcData, tesoroData, otrosData } = await fetchEmisionRaw('2026-01-01', new Date().toISOString().split('T')[0]);
+    const apiRows = buildEmissionRows(compraData, tcData, tesoroData, otrosData);
     const existingByFecha = new Map(existingData.map((row) => [row.fecha, row]));
     const rowsToUpsert = apiRows.map((row): Partial<EmisionRawRow> | null => {
         const existing = existingByFecha.get(row.fecha);
         if (!existing) return row;
-        const apiChanged = existing.compra_dolares !== row.compra_dolares || existing.tc !== row.tc || existing.bcra !== row.bcra;
-        return apiChanged ? { fecha: row.fecha, compra_dolares: row.compra_dolares, tc: row.tc, bcra: row.bcra } : null;
+        // A day BCRA sends without its Treasury or other-operations figure keeps the stored one.
+        const apiChanged = existing.compra_dolares !== row.compra_dolares || existing.tc !== row.tc || existing.bcra !== row.bcra
+            || (row.tesoro !== undefined && existing.tesoro !== row.tesoro) || (row.otros_bcra !== undefined && existing.otros_bcra !== row.otros_bcra);
+        return apiChanged ? row : null;
     }).filter((row): row is Partial<EmisionRawRow> => row !== null);
 
     if (rowsToUpsert.length > 0) await saveRawData(type, rowsToUpsert);

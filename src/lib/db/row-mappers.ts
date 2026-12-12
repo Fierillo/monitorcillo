@@ -3,6 +3,7 @@ import { BALANZA_IMPORT_KEYS, BALANZA_SERIES_KEYS, toNegativeImport } from '../b
 import { EMAE_SECTOR_APORTE_KEYS, EMAE_SECTOR_MM12_KEYS } from '../emae/schema';
 import { PNFC_SERIES } from '../morosidad/schema';
 import { isoToFecha, isoToMonthLabel } from '../normalize';
+import { signedBarSeries } from '../normalize/numbers';
 import { RECAUDACION_BREAKDOWN_TYPES } from '../recaudacion/schema';
 import { SIPA_VALUE_KEYS } from '../sipa-schema';
 import { formatDbDate, toNullableNumber, toNumber } from './tables';
@@ -22,24 +23,25 @@ export function toNormalizedRow<T extends IndicatorType>(type: T, row: DbRow): N
     if (type === 'emision') {
         const bcra = toNumber(row.bcra);
         const licitaciones = toNumber(row.licitaciones);
-        const resultadoFiscal = toNumber(row.resultado_fiscal);
+        const efectoTesoro = toNullableNumber(row.efecto_tesoro);
+        const otros = toNullableNumber(row.otros_bcra);
         return {
             ...common,
             BCRA: bcra,
-            BCRA_POS: bcra > 0 ? bcra : null,
-            BCRA_NEG: bcra < 0 ? bcra : null,
+            ...signedBarSeries('BCRA', bcra),
             TC: toNullableNumber(row.tc),
             CompraDolares: toNumber(row.compra_dolares),
             Vencimientos: toNumber(row.vencimientos),
             Licitado: toNumber(row.licitado),
             Licitaciones: licitaciones,
-            Licitaciones_POS: licitaciones > 0 ? licitaciones : null,
-            Licitaciones_NEG: licitaciones < 0 ? licitaciones : null,
-            'Resultado fiscal': resultadoFiscal,
-            ResultadoFiscal_POS: resultadoFiscal > 0 ? resultadoFiscal : null,
-            ResultadoFiscal_NEG: resultadoFiscal < 0 ? resultadoFiscal : null,
-            TOTAL: toNumber(row.total),
-            ACUMULADO: toNumber(row.acumulado),
+            ...signedBarSeries('Licitaciones', licitaciones),
+            Tesoro: toNullableNumber(row.tesoro),
+            'Efecto Tesoro': efectoTesoro,
+            ...signedBarSeries('EfectoTesoro', efectoTesoro),
+            'Otros BCRA': otros,
+            ...signedBarSeries('OtrosBCRA', otros),
+            TOTAL: toNullableNumber(row.total),
+            ACUMULADO: toNullableNumber(row.acumulado),
         } as NormalizedDataByType[T];
     }
 

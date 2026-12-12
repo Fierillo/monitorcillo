@@ -25,11 +25,14 @@ export type EmisionRawRow = {
     bcra?: NumericValue;
     vencimientos?: NumericValue;
     licitado?: NumericValue;
-    resultado_fiscal?: NumericValue;
+    /** BCRA vars. 48-51 summed: monetary effect of the day's Treasury operations with the BCRA (positive injects pesos). Only the sync writes it. */
+    tesoro?: NumericValue;
+    /** BCRA var. 59: monetary effect of the BCRA's other operations (OMAs, BOPREAL, repos, expenses...). Only the sync writes it. */
+    otros_bcra?: NumericValue;
     valor?: NumericValue;
 };
 
-export type EmisionRawEditableField = Exclude<keyof EmisionRawRow, 'fecha' | 'valor'>;
+export type EmisionRawEditableField = Exclude<keyof EmisionRawRow, 'fecha' | 'valor' | 'tesoro' | 'otros_bcra'>;
 
 export type EmisionNormalizedRow = {
     fecha: string;
@@ -44,11 +47,18 @@ export type EmisionNormalizedRow = {
     Licitaciones: number;
     Licitaciones_POS: number | null;
     Licitaciones_NEG: number | null;
-    'Resultado fiscal': number;
-    ResultadoFiscal_POS: number | null;
-    ResultadoFiscal_NEG: number | null;
-    TOTAL: number;
-    ACUMULADO: number;
+    /** Null on days BCRA has not published its Treasury figures. */
+    Tesoro: number | null;
+    'Efecto Tesoro': number | null;
+    EfectoTesoro_POS: number | null;
+    EfectoTesoro_NEG: number | null;
+    /** BCRA var. 59; null on days BCRA has not published it. */
+    'Otros BCRA': number | null;
+    OtrosBCRA_POS: number | null;
+    OtrosBCRA_NEG: number | null;
+    /** Null after the last day with Treasury data: the red line stops there so a published value never changes. */
+    TOTAL: number | null;
+    ACUMULADO: number | null;
 };
 
 export type EmaeRawRow = {

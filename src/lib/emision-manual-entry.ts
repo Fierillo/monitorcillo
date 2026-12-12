@@ -14,7 +14,6 @@ const EDITABLE_FIELDS: Record<string, EmisionRawEditableField> = {
     BCRA: 'bcra',
     Vencimientos: 'vencimientos',
     Licitado: 'licitado',
-    'Resultado fiscal': 'resultado_fiscal',
 };
 
 function toIsoDate(row: EmisionAdminRow): string | null {

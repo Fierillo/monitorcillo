@@ -30,16 +30,46 @@ export async function fetchBcraVariable(idVariable: number, from: string, to: st
     return allRows;
 }
 
-export async function fetchEmisionRaw(from: string, to: string): Promise<{ compraData: BcraVariableRow[]; tcData: BcraVariableRow[] }> {
-    const [compraData, tcData] = await Promise.all([
+/** BCRA monetary effect (positive injects pesos) of its operations with the Treasury: 48 net foreign-currency purchases,
+ * 49 temporary advances, 50 transfers of profits, 51 the rest (the auctions' cash among them). */
+const TESORO_VARIABLES = [48, 49, 50, 51];
+/** BCRA monetary effect of its other operations (government-bond trading and OMAs, BOPREAL, repos, expenses, FX futures), published with the Treasury variables. */
+const OTROS_VARIABLES = [59];
+
+export async function fetchEmisionRaw(from: string, to: string): Promise<{ compraData: BcraVariableRow[]; tcData: BcraVariableRow[]; tesoroData: BcraVariableRow[][]; otrosData: BcraVariableRow[][] }> {
+    const fetchAll = (variables: number[]) => Promise.all(variables.map(variable => fetchBcraVariable(variable, from, to)));
+    const [compraData, tcData, tesoroData, otrosData] = await Promise.all([
         fetchBcraVariable(78, from, to),
         fetchBcraVariable(4, from, to),
+        fetchAll(TESORO_VARIABLES),
+        fetchAll(OTROS_VARIABLES),
     ]);
 
-    return { compraData, tcData };
+    return { compraData, tcData, tesoroData, otrosData };
 }
 
-export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVariableRow[]): EmisionRawRow[] {
+function finiteValuesByDate(rows: BcraVariableRow[]): Map<string, number> {
+    return new Map(rows
+        .map(row => [row.fecha, Number(row.valor)] as const)
+        .filter((row): row is readonly [string, number] => Number.isFinite(row[1])));
+}
+
+/** Sum of the given variables of each day that has all of them. */
+function sumByDate(variables: number[], variablesData: BcraVariableRow[][]): Map<string, number> {
+    const emptyVariable = variables.find((_, index) => !variablesData[index]?.length);
+    if (emptyVariable !== undefined) {
+        throw new Error(`Failed to sync emission data. BCRA variable ${emptyVariable} returned no observations, so existing data was preserved.`);
+    }
+    const [first, ...others] = variablesData.map(finiteValuesByDate);
+    const sums = new Map<string, number>();
+    for (const [fecha, value] of first) {
+        const rest = others.map(values => values.get(fecha));
+        if (rest.every((item): item is number => item !== undefined)) sums.set(fecha, rest.reduce((sum, item) => sum + item, value));
+    }
+    return sums;
+}
+
+export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVariableRow[], tesoroData: BcraVariableRow[][], otrosData: BcraVariableRow[][]): EmisionRawRow[] {
     if (compraData.length === 0) {
         throw new Error('Failed to sync emission data. BCRA variable 78 returned no observations, so existing data was preserved.');
     }
@@ -47,13 +77,13 @@ export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVar
         throw new Error('Failed to sync emission data. BCRA variable 4 returned no exchange rates, so existing data was preserved.');
     }
 
-    const tcByIso = new Map(tcData
-        .map(row => [row.fecha, Number(row.valor)] as const)
-        .filter((row): row is readonly [string, number] => Number.isFinite(row[1])));
+    const tcByIso = finiteValuesByDate(tcData);
     const missingExchangeRateDates = compraData.filter(row => !tcByIso.has(row.fecha)).map(row => row.fecha);
     if (missingExchangeRateDates.length > 0) {
         throw new Error(`Failed to sync emission data. Missing BCRA exchange rates for ${missingExchangeRateDates.slice(0, 5).join(', ')}${missingExchangeRateDates.length > 5 ? ' and more dates' : ''}. Existing data was preserved.`);
     }
+    const tesoroByIso = sumByDate(TESORO_VARIABLES, tesoroData);
+    const otrosByIso = sumByDate(OTROS_VARIABLES, otrosData);
 
     return compraData.map((row) => {
         const compra = Number(row.valor);
@@ -61,6 +91,8 @@ export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVar
         if (!Number.isFinite(compra)) {
             throw new Error(`Failed to sync emission data. Invalid BCRA purchase value for ${row.fecha}. Existing data was preserved.`);
         }
-        return { fecha: row.fecha, compra_dolares: compra, tc, bcra: compra * tc };
+        const tesoro = tesoroByIso.get(row.fecha);
+        const otros = otrosByIso.get(row.fecha);
+        return { fecha: row.fecha, compra_dolares: compra, tc, bcra: compra * tc, ...(tesoro === undefined ? {} : { tesoro }), ...(otros === undefined ? {} : { otros_bcra: otros }) };
     });
 }

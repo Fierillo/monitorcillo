@@ -25,6 +25,17 @@ const NUMBER_FORMATS = {
 };
 export type NumberFormat = keyof typeof NUMBER_FORMATS;
 
+/** Splits a bar value into its positive and negative series; zero and a missing value (null) draw neither. */
+export function splitSignedBar(value: number | null): { pos: number | null; neg: number | null } {
+    return { pos: value !== null && value > 0 ? value : null, neg: value !== null && value < 0 ? value : null };
+}
+
+/** The `<prefix>_POS` and `<prefix>_NEG` series of a bar, as the stacked chart reads them. */
+export function signedBarSeries<P extends string>(prefix: P, value: number | null): Record<`${P}_POS` | `${P}_NEG`, number | null> {
+    const { pos, neg } = splitSignedBar(value);
+    return { [`${prefix}_POS`]: pos, [`${prefix}_NEG`]: neg } as Record<`${P}_POS` | `${P}_NEG`, number | null>;
+}
+
 /** Number from a source cell written in the given format ('1.234,5' in es-AR, '1,234.5' in en; '(5)' is -5); null when blank or not a number. */
 export function parseNumber(value: unknown, format: NumberFormat): number | null {
     const text = String(value ?? '').trim();

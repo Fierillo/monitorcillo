@@ -20,7 +20,8 @@ const COLUMNS = [
     ['Rollover', false, 'text-imperial-ivory'],
     ['Vencimientos', true, 'text-imperial-cyan'],
     ['Licitaciones', true, 'text-imperial-cyan'],
-    ['Resultado fiscal', false, 'text-imperial-ivory'],
+    ['Efecto Tesoro', true, 'text-imperial-cyan'],
+    ['Otros BCRA', true, 'text-imperial-cyan'],
 ] as const;
 
 export default function EmisionEditor({ data, msg, onAdd, onPop, onSave, onCellChange }: Props) {
@@ -82,7 +83,7 @@ function EmisionRow({ row, index, onCellChange }: { row: EmisionAdminRow; index:
             {COLUMNS.map(([key, computed, color]) => {
                 const readOnly = computed || (key === 'Rollover' && !canEditRollover(row));
                 const label = key === 'Rollover' ? 'Rollover %' : key;
-                return <td key={key} className="p-1 border-r border-imperial-cyan/30 min-w-[90px]"><input type="text" aria-label={`${label} ${row.fecha}`} value={key === 'Rollover' ? formatRollover(row.Rollover) : formatNumber(row[key] || 0)} readOnly={readOnly} onChange={computed || readOnly ? undefined : e => onCellChange(index, key, e.target.value)} className={`w-full bg-transparent ${color} font-bold p-1 outline-none text-right ${readOnly ? 'pointer-events-none' : 'hover:bg-white/5 focus:bg-white/10'}`} /></td>;
+                return <td key={key} className="p-1 border-r border-imperial-cyan/30 min-w-[90px]"><input type="text" aria-label={`${label} ${row.fecha}`} value={key === 'Rollover' ? formatRollover(row.Rollover) : formatNumber(row[key] ?? '-')} readOnly={readOnly} onChange={computed || readOnly ? undefined : e => onCellChange(index, key, e.target.value)} className={`w-full bg-transparent ${color} font-bold p-1 outline-none text-right ${readOnly ? 'pointer-events-none' : 'hover:bg-white/5 focus:bg-white/10'}`} /></td>;
             })}
         </tr>
     );

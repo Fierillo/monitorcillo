@@ -3,7 +3,7 @@ import { newEmisionRow, updateEmisionCell, withEmisionTotals } from '../app/admi
 import type { EmisionAdminRow } from '@/types';
 
 function loadedRow(TC: number | null): EmisionAdminRow {
-    return { fecha: '25 NOV 26', TOTAL: 0, CompraDolares: 0, TC: TC as EmisionAdminRow['TC'], BCRA: 0, Vencimientos: 0, Licitado: 0, Licitaciones: 0, 'Resultado fiscal': 0 };
+    return { fecha: '25 NOV 26', TOTAL: 0, CompraDolares: 0, TC: TC as EmisionAdminRow['TC'], BCRA: 0, Vencimientos: 0, Licitado: 0, Licitaciones: 0, Tesoro: 0, 'Otros BCRA': 0 };
 }
 
 describe('admin emission TC', () => {
@@ -49,7 +49,5 @@ describe('admin emission TC', () => {
         const row = withEmisionTotals([{ ...loadedRow(1_000), fecha: '13 OCT 26' }]);
         expect(updateEmisionCell(row, 0, 'CompraDolares', '12,5')[0]).toMatchObject({ CompraDolares: 12.5, BCRA: 12_500 });
         expect(updateEmisionCell(row, 0, 'Licitado', '1.200,5')[0].Licitado).toBe(1_200.5);
-        expect(updateEmisionCell(row, 0, 'Resultado fiscal', '-1.300,25')[0]['Resultado fiscal']).toBe(-1_300.25);
-        expect(updateEmisionCell(row, 0, 'Resultado fiscal', '-')[0]['Resultado fiscal']).toBe('-');
     });
 });

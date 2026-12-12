@@ -15,7 +15,7 @@ import { toNormalizedRow } from './row-mappers';
 import { getTableName, isMissingTableError, isSafeColumn, toNullableNumber, toNumber } from './tables';
 
 const NORMALIZED_KEYS: Record<IndicatorType, string[]> = {
-    emision: ['fecha', 'bcra', 'tc', 'compra_dolares', 'vencimientos', 'licitado', 'licitaciones', 'resultado_fiscal', 'total', 'acumulado'],
+    emision: ['fecha', 'bcra', 'tc', 'compra_dolares', 'vencimientos', 'licitado', 'licitaciones', 'tesoro', 'efecto_tesoro', 'otros_bcra', 'total', 'acumulado'],
     emae: [...EMAE_NORMALIZED_DB_COLUMNS],
     bma: ['fecha', 'base_monetaria', 'pasivos_remunerados', 'depositos_tesoro', 'bma_amplia', 'base_monetaria_millones', 'pasivos_remunerados_millones', 'depositos_tesoro_millones', 'bma_amplia_millones'],
     'depositos-prestamos': ['fecha', 'depositos_pesos_pbi', 'depositos_usd_pbi', 'depositos_total_pbi', 'prestamos_pesos_pbi', 'prestamos_usd_pbi', 'prestamos_total_pbi', 'depositos_pesos_constantes', 'depositos_usd_constantes', 'prestamos_pesos_constantes', 'prestamos_usd_constantes', 'depositos_publicos_pesos_pbi', 'depositos_publicos_usd_pbi', 'prestamos_publicos_pesos_pbi', 'prestamos_publicos_usd_pbi', 'depositos_publicos_pesos_constantes', 'depositos_publicos_usd_constantes', 'prestamos_publicos_pesos_constantes', 'prestamos_publicos_usd_constantes', 'mora_irregular_pct', 'mora_incobrable_pct', 'mora_total_irregular_pct', 'mora_familias_pct', 'mora_empresas_pct', ...PNFC_SERIES.map(series => series.dbKey)],
@@ -72,7 +72,7 @@ function valuesForRow(type: IndicatorType, dataRow: NormalizedDataRow): DbValue[
     const fecha = row.iso_fecha || (typeof row.fecha === 'string' && row.fecha.includes('-') ? row.fecha : fechaToISO(String(row.fecha ?? '')));
     if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) return null;
 
-    if (type === 'emision') return [fecha, toNumber(row.BCRA), toNullableNumber(row.TC), toNumber(row.CompraDolares), toNumber(row.Vencimientos), toNumber(row.Licitado), toNumber(row.Licitaciones), toNumber(row['Resultado fiscal']), toNumber(row.TOTAL), toNumber(row.ACUMULADO)];
+    if (type === 'emision') return [fecha, toNumber(row.BCRA), toNullableNumber(row.TC), toNumber(row.CompraDolares), toNumber(row.Vencimientos), toNumber(row.Licitado), toNumber(row.Licitaciones), toNullableNumber(row.Tesoro), toNullableNumber(row['Efecto Tesoro']), toNullableNumber(row['Otros BCRA']), toNullableNumber(row.TOTAL), toNullableNumber(row.ACUMULADO)];
     if (type === 'emae') {
         return [
             fecha,
@@ -135,6 +135,13 @@ async function ensureNormalizedColumns(type: IndicatorType, table: string): Prom
     if (type === 'bma') await ensureBmaMillionsColumns(table);
     if (type === 'reca') await ensureRecaudacionTaxColumns(table);
     if (type === 'deuda') await ensureDeudaAcumuladoColumn(table);
+    if (type === 'emision') await ensureEmisionBcraColumns(table);
+}
+
+async function ensureEmisionBcraColumns(table: string): Promise<void> {
+    for (const column of ['tesoro', 'efecto_tesoro', 'otros_bcra']) {
+        await sql.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} NUMERIC`, []);
+    }
 }
 
 async function ensureBmaMillionsColumns(table: string): Promise<void> {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { emisionTotals } from '../lib/normalize/emision';
 import { isoToFecha, isoToMonthLabel, normalizeEmision, normalizeBma, normalizeEmae, normalizePoderAdquisitivo } from '../lib/normalize';
 
 describe('normalizePoderAdquisitivo', () => {
@@ -43,6 +44,22 @@ describe('normalize.ts formatting helpers', () => {
 });
 
 describe('normalizeEmision', () => {
+    it('splits each bar into its positive and negative series: zero and a missing value draw neither', () => {
+        const [zero, positive, negative, missing] = normalizeEmision([
+            { fecha: '2026-01-05', bcra: 0, vencimientos: 100, licitado: 100, tesoro: 0, otros_bcra: 0 },
+            { fecha: '2026-01-06', bcra: 10, vencimientos: 20, licitado: 0, tesoro: 5, otros_bcra: 3 },
+            { fecha: '2026-01-07', bcra: -10, vencimientos: 0, licitado: 20, tesoro: -5, otros_bcra: -3 },
+            { fecha: '2026-01-08', bcra: 4 },
+        ]);
+
+        expect([zero.BCRA_POS, zero.BCRA_NEG, zero.Licitaciones_POS, zero.Licitaciones_NEG, zero.EfectoTesoro_POS, zero.EfectoTesoro_NEG, zero.OtrosBCRA_POS, zero.OtrosBCRA_NEG]).toEqual(Array(8).fill(null));
+        expect([positive.BCRA_POS, positive.Licitaciones_POS, positive.EfectoTesoro_POS, positive.OtrosBCRA_POS]).toEqual([10, 20, 5, 3]);
+        expect([positive.BCRA_NEG, positive.Licitaciones_NEG, positive.EfectoTesoro_NEG, positive.OtrosBCRA_NEG]).toEqual([null, null, null, null]);
+        expect([negative.BCRA_NEG, negative.Licitaciones_NEG, negative.EfectoTesoro_NEG, negative.OtrosBCRA_NEG]).toEqual([-10, -20, -5, -3]);
+        expect([negative.BCRA_POS, negative.Licitaciones_POS, negative.EfectoTesoro_POS, negative.OtrosBCRA_POS]).toEqual([null, null, null, null]);
+        expect(missing).toMatchObject({ BCRA: 4, 'Efecto Tesoro': null, EfectoTesoro_POS: null, EfectoTesoro_NEG: null, 'Otros BCRA': null, OtrosBCRA_POS: null, OtrosBCRA_NEG: null });
+    });
+
     it('calculates derived columns and separates positive/negative values', () => {
         const rawData = [
             {
@@ -52,7 +69,8 @@ describe('normalizeEmision', () => {
                 bcra: 100000,
                 vencimientos: 5000,
                 licitado: 6000, // licitaciones should be -1000
-                resultado_fiscal: -2000
+                tesoro: -2000, // the auction settles two business days later, so none of it is netted here
+                otros_bcra: 500,
             }
         ];
 
@@ -68,18 +86,78 @@ describe('normalizeEmision', () => {
             Licitaciones: -1000,
             Licitaciones_POS: null,
             Licitaciones_NEG: -1000,
-            'Resultado fiscal': -2000,
-            ResultadoFiscal_POS: null,
-            ResultadoFiscal_NEG: -2000,
-            TOTAL: 97000, // 100000 - 1000 - 2000
-            ACUMULADO: 97000,
+            Tesoro: -2000,
+            'Efecto Tesoro': -2000,
+            EfectoTesoro_POS: null,
+            EfectoTesoro_NEG: -2000,
+            'Otros BCRA': 500,
+            OtrosBCRA_POS: 500,
+            OtrosBCRA_NEG: null,
+            TOTAL: 97500, // 100000 - 1000 - 2000 + 500
+            ACUMULADO: 97500,
         });
+    });
+
+    it('nets each auction out of the Tesoro effect on its settlement day, two business days after it', () => {
+        const [auction, friday, settlement] = normalizeEmision([
+            { fecha: '2026-11-26', bcra: 0, vencimientos: 4_000, licitado: 5_000, tesoro: 0, otros_bcra: 0 }, // Thursday: the auction absorbs 1000
+            { fecha: '2026-11-27', bcra: 0, tesoro: 10, otros_bcra: 0 },
+            { fecha: '2026-11-30', bcra: 0, tesoro: -1_050, otros_bcra: 0 }, // Monday: the 1000 reach the Treasury account, plus 50 of other operations
+        ]);
+
+        expect(auction).toMatchObject({ Licitaciones: -1_000, 'Efecto Tesoro': 0, TOTAL: -1_000, ACUMULADO: -1_000 });
+        expect(friday).toMatchObject({ 'Efecto Tesoro': 10, ACUMULADO: -990 });
+        expect(settlement).toMatchObject({ Licitaciones: 0, 'Efecto Tesoro': -50, EfectoTesoro_NEG: -50, ACUMULADO: -1_040 });
+    });
+
+    it('nets an auction whose settlement day has no BCRA data (a holiday) on the next day BCRA published', () => {
+        const rows = normalizeEmision([
+            { fecha: '2026-10-08', bcra: 0, vencimientos: 4_000, licitado: 5_000, tesoro: 0, otros_bcra: 0 }, // Thursday auction
+            { fecha: '2026-10-09', bcra: 0, tesoro: 0, otros_bcra: 0 },
+            { fecha: '2026-10-12', bcra: 0 }, // holiday: nothing from BCRA
+            { fecha: '2026-10-13', bcra: 0, tesoro: -1_000, otros_bcra: 0 },
+        ]);
+
+        expect(rows.map(row => row['Efecto Tesoro'])).toEqual([0, 0, null, 0]);
+        expect(rows.map(row => row.ACUMULADO)).toEqual([-1_000, -1_000, -1_000, -1_000]);
+        expect(rows[2]).toMatchObject({ EfectoTesoro_POS: null, EfectoTesoro_NEG: null, TOTAL: 0 });
+    });
+
+    it('cuts the red line after the last day with BCRA Treasury data while the BCRA and auction bars keep going', () => {
+        const [published, pending] = normalizeEmision([
+            { fecha: '2026-12-01', bcra: 1, tesoro: 5, otros_bcra: 3 },
+            { fecha: '2026-12-02', bcra: 50, vencimientos: 10, licitado: 4 },
+        ]);
+
+        expect(published).toMatchObject({ TOTAL: 9, ACUMULADO: 9 });
+        expect(pending).toMatchObject({ BCRA: 50, Licitaciones: 6, Tesoro: null, 'Efecto Tesoro': null, EfectoTesoro_POS: null, EfectoTesoro_NEG: null, 'Otros BCRA': null, OtrosBCRA_POS: null, OtrosBCRA_NEG: null, TOTAL: null, ACUMULADO: null });
+    });
+
+    it('cuts the red line at the earlier of the last Treasury day and the last day of the other BCRA operations', () => {
+        const published = { fecha: '2026-12-01', bcra: 1, tesoro: 5, otros_bcra: 3 };
+        const withoutOtros = normalizeEmision([published, { fecha: '2026-12-02', bcra: 1, tesoro: 5 }]);
+        const withoutTesoro = normalizeEmision([published, { fecha: '2026-12-02', bcra: 1, otros_bcra: 3 }]);
+
+        expect(withoutOtros.map(row => [row.TOTAL, row.ACUMULADO])).toEqual([[9, 9], [null, null]]);
+        expect(withoutTesoro.map(row => [row.TOTAL, row.ACUMULADO])).toEqual([[9, 9], [null, null]]);
+    });
+
+    it('draws the red line as the running sum of the four bars', () => {
+        const rows = normalizeEmision([
+            { fecha: '2026-11-26', bcra: 100, vencimientos: 4_000, licitado: 5_000, tesoro: 20, otros_bcra: -7 },
+            { fecha: '2026-11-27', bcra: 50, tesoro: -3, otros_bcra: 40 },
+            { fecha: '2026-11-30', bcra: 10, tesoro: -1_050, otros_bcra: -300 },
+        ]);
+
+        const bars = rows.map(row => Number(row.BCRA) + row.Licitaciones + Number(row['Efecto Tesoro']) + Number(row['Otros BCRA']));
+        expect(rows.map(row => row.ACUMULADO)).toEqual(bars.map((_, index) => bars.slice(0, index + 1).reduce((sum, bar) => sum + bar, 0)));
+        expect(rows.map(row => row['Otros BCRA'])).toEqual([-7, 40, -300]);
     });
 
     it('accumulates running total correctly across multiple days', () => {
         const rawData = [
-            { fecha: '2026-01-01', bcra: 10, vencimientos: 0, licitado: 0, resultado_fiscal: 0 },
-            { fecha: '2026-01-02', bcra: 20, vencimientos: 0, licitado: 0, resultado_fiscal: 0 }
+            { fecha: '2026-01-01', bcra: 10, vencimientos: 0, licitado: 0, tesoro: 0, otros_bcra: 0 },
+            { fecha: '2026-01-02', bcra: 20, vencimientos: 0, licitado: 0, tesoro: 0, otros_bcra: 0 }
         ];
 
         const normalized = normalizeEmision(rawData);
@@ -248,5 +326,34 @@ describe('normalizeEmae', () => {
 
         expect(normalized[0].emae_per_capita).toBe(100);
         expect(normalized[1].emae_per_capita).toBeCloseTo(100, 8);
+    });
+});
+
+describe('emisionTotals', () => {
+    const day = (fecha: string, bcra: number, tesoro: number | null, otros: number | null) => ({ fecha, bcra, licitaciones: 0, tesoro, otros });
+    const d1 = day('2026-12-01', 10, 1, 1);
+    const d2 = day('2026-12-02', 20, 2, 2);
+    const d3 = day('2026-12-03', 30, 3, 3);
+
+    it('gives each day the totals it would have in date order, aligned with the order the days come in', () => {
+        const sorted = emisionTotals([d1, d2, d3]);
+        expect(sorted.map(({ total, acumulado }) => [total, acumulado])).toEqual([[12, 12], [24, 36], [36, 72]]);
+
+        expect(emisionTotals([d3, d1, d2])).toEqual([sorted[2], sorted[0], sorted[1]]);
+    });
+
+    it('keeps a day whose date is not a real day yet out of the running sum of the real ones', () => {
+        const typing = day('', 1_000, null, null);
+        const [first, middle, last] = emisionTotals([d1, typing, d2]);
+
+        expect(middle).toEqual({ efectoTesoro: null, total: null, acumulado: null });
+        expect([first.acumulado, last.acumulado]).toEqual([12, 36]);
+    });
+
+    it('does not let a stored day whose date is being retyped cut the red line of the real ones', () => {
+        const [first, retyped, last] = emisionTotals([d1, day('', 1_000, 7, 7), d2]);
+
+        expect(retyped).toMatchObject({ total: null, acumulado: null });
+        expect([first.acumulado, last.acumulado]).toEqual([12, 36]);
     });
 });
