@@ -1,0 +1,47 @@
+TASAS DE POBREZA MONETARIA EN BASE A EDSA-ODSA
+En porcentaje de hogares y personas. 2017-2026. 
+HOGARESPOBLACIÓN
+28.2
+33.6
+39.9
+44.7
+42. 4
+43.1
+44.7
+45.0
+36.3
+43.4
+0
+10
+20
+30
+40
+50
+60
+2017201820192020202120222023202420252026
+Límite inferiorEstadísticoLímite superior
+Fuente: Elaboración propia en base a la Encuesta de la Deuda Social Argentina (EDSA).
+20.9
+25. 6
+31.4
+35.2
+32.6
+32.7
+35.2
+36.0
+26.4
+31.8
+0
+10
+20
+30
+40
+50
+60
+2017201820192020202120222023202420252026
+Límite inferiorEstadísticoLímite superior
+Notametodológica.LasestimacionesutilizanlaCanastaBásicaAlimentaria(CBA)ylaCanastaBásicaTotal(CBT)oficialesdelINDEC.LacomposicióndelaCBAfuevalidadaconla
+ENGHo2004–2005,delacualtambiénsederivalarelacióndebaseentreambascanastas.Susvaloresseactualizanconlospreciosdecadaperíodoylaestructuradereferenciasigue
+sinincorporarlaENGHo2017–2018.Porello,lasestimacionesrecogenlasvariacionesdeprecios,peronocaptandirectamentecómoloshogaresdemenoresingresosreordenaron
+susgastosanteloscambiosdepreciosrelativosalimentariosynoalimentariosentre2024y2026.
+19

@@ -1,0 +1,181 @@
+{
+  "landing": {
+    "data": [
+      {
+        "id": 278,
+        "title": "Observatorio de la Deuda Social Argentina",
+        "systemTitle": "observatorio-de-la-deuda-social-argentina",
+        "pages": {
+          "1": [
+            {
+              "id": 879,
+              "title": "observatorio-de-la-deuda-social-argentina",
+              "entityType": "TextItem",
+              "entityId": 4,
+              "orderItem": null,
+              "row": 3,
+              "status": true,
+              "route": "textitem/?id=4"
+            }
+          ],
+          "2": [
+            {
+              "id": 1754,
+              "title": "observatorio-de-la-deuda-social-argentina",
+              "entityType": "EntityList",
+              "entityId": 713,
+              "orderItem": null,
+              "row": 4,
+              "status": true,
+              "route": "entitylist/?id=713&page=observatorio-de-la-deuda-social-argentina"
+            }
+          ],
+          "4": [
+            {
+              "id": 818,
+              "title": "observatorio-de-la-deuda-social-argentina",
+              "entityType": "EntityList",
+              "entityId": 297,
+              "orderItem": null,
+              "row": 6,
+              "status": true,
+              "route": "entitylist/?id=297&page=observatorio-de-la-deuda-social-argentina"
+            }
+          ]
+        }
+      }
+    ],
+    "error": null,
+    "status": 1
+  },
+  "lists": {
+    "entitylist/?id=713&page=observatorio-de-la-deuda-social-argentina": {
+      "data": [
+        {
+          "entityList": [
+            {
+              "id": 713,
+              "title": "Novedades",
+              "entity": [
+                {
+                  "id": 9201,
+                  "title": "Bases de microdatos EDSA-Agenda para la Equidad (2017-2025)",
+                  "systemTitle": "bases-de-microdatos-edsa--agenda-para-la-equidad-2017-2025",
+                  "typeEntity": "Post"
+                },
+                {
+                  "id": 9203,
+                  "title": "Carta de la comunidad académica en respaldo a Agustín Salvia",
+                  "systemTitle": "carta-de-la-comunidad-academica-en-respaldo-a-agustin-salvia",
+                  "typeEntity": "Post"
+                },
+                {
+                  "id": 9138,
+                  "title": "Pasado sin futuro, presente frágil, porvenir incierto",
+                  "systemTitle": "pasado-sin-futuro-presente-fragil-porvenir-incierto",
+                  "typeEntity": "Post"
+                },
+                {
+                  "id": 8450,
+                  "title": "Documentos Estadísticos EDSA 2010-2025",
+                  "systemTitle": "documentos-estadisticos-edsa-2010-2025",
+                  "typeEntity": "Post"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "error": null,
+      "status": 1
+    },
+    "entitylist/?id=297&page=observatorio-de-la-deuda-social-argentina": {
+      "data": [
+        {
+          "entityList": [
+            {
+              "id": 297,
+              "title": "Destacados",
+              "entity": [
+                {
+                  "id": 1094,
+                  "title": "Encuesta de la Deuda Social Argentina",
+                  "systemTitle": "observatorio-de-la-deuda-social-argentina/estadisticas-edsa",
+                  "typeEntity": "SimplePage"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "error": null,
+      "status": 1
+    }
+  },
+  "posts": {
+    "bases-de-microdatos-edsa--agenda-para-la-equidad-2017-2025": {
+      "data": [
+        {
+          "title": "Bases de microdatos EDSA-Agenda para la Equidad (2017-2025)",
+          "systemTitle": "bases-de-microdatos-edsa--agenda-para-la-equidad-2017-2025",
+          "publicationAt": {
+            "date": "2026-12-10 00:00:00.000000",
+            "timezone_type": 3,
+            "timezone": "America/Sao_Paulo"
+          },
+          "body": "<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/ODSA_Documento_metodologico.pdf\">Documento Metododol&oacute;gico</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/ODSA_Marco_muestral_radios.pdf\">ingresar aqu&iacute;</a></p>"
+        }
+      ],
+      "error": null,
+      "status": 1
+    },
+    "carta-de-la-comunidad-academica-en-respaldo-a-agustin-salvia": {
+      "data": [
+        {
+          "title": "Carta de la comunidad académica en respaldo a Agustín Salvia",
+          "systemTitle": "carta-de-la-comunidad-academica-en-respaldo-a-agustin-salvia",
+          "publicationAt": {
+            "date": "2026-12-10 00:00:00.000000",
+            "timezone_type": 3,
+            "timezone": "America/Sao_Paulo"
+          },
+          "body": "<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Carta_de_apoyo_a_Agustin_Salvia-firmas.pdf\"><span style=\"font-size: 14px;\">Acceder a la carta completa y a la lista de firmantes.</span></a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Presentaciones/2026/Respaldo_a_la_labor_academica_del_ODSA.pdf\"><span style=\"font-size:14px;\">Carta de estudiantes en apoyo al ODSA</span></a></p>"
+        }
+      ],
+      "error": null,
+      "status": 1
+    },
+    "pasado-sin-futuro-presente-fragil-porvenir-incierto": {
+      "data": [
+        {
+          "title": "Pasado sin futuro, presente frágil, porvenir incierto",
+          "systemTitle": "pasado-sin-futuro-presente-fragil-porvenir-incierto",
+          "publicationAt": {
+            "date": "2026-11-25 00:00:00.000000",
+            "timezone_type": 3,
+            "timezone": "America/Sao_Paulo"
+          },
+          "body": "<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/OBSERVATORIO_INFORME_2D_.pdf\">Pasado sin futuro. Presente fr&aacute;gil, porvenir incierto. Pobreza multidimensional y desigualdades estructurales en una Argentina en transici&oacute;n (2017-2026)&nbsp;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Presentaciones/2026/Observatorio_Presentacion_academica.pdf\">Pasado sin futuro, presente fr&aacute;gil, provenir incierto</a></p>"
+        }
+      ],
+      "error": null,
+      "status": 1
+    },
+    "documentos-estadisticos-edsa-2010-2025": {
+      "data": [
+        {
+          "title": "Documentos Estadísticos EDSA 2010-2025",
+          "systemTitle": "documentos-estadisticos-edsa-2010-2025",
+          "publicationAt": {
+            "date": "2026-06-05 00:00:00.000000",
+            "timezone_type": 3,
+            "timezone": "America/Sao_Paulo"
+          },
+          "body": "<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/OBSERVATORIO_DOCUMENTO_METODOLOGICO_2010_2025.pdf\">&quot;Documento metodol&oacute;gico de la Encuesta de la Deuda Social Argentina (2010-2025)&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Observatorio_Doc_Estad%C3%ADstico_CapitalHumano_2010-2025.pdf\">&quot;Din&aacute;micas de desigualdad en el bienestar subjetivo. An&aacute;lisis de la evoluci&oacute;n de los recursos psicosociales, la salud y las valoraciones ciudadanas en la poblaci&oacute;n urbana argentina (2010-2025)&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Presentaciones/2026/Observatorio_Nota_Metas_no_alcanzadas_Junio26.pdf\">&quot;La distancia entre lo esperado y lo logrado: metas no alcanzadas e insatisfacci&oacute;n con la vida&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Observatorio_Doc_Estadistico_Pobreza_2010-2025.pdf\">&quot;Cambios en las privaciones socio-econ&oacute;micas de los hogares urbanos de la Argentina (2010-2025)&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Documento_Estadistico_Pobreza_2026.pdf\">&nbsp;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Presentaciones/2026/Observatorio_Nota_Privaciones_no_monetarias_Junio26.pdf\">&quot;Mayores privaciones sociales en una Argentina con menor pobreza monetaria&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Documento_Estadistico_Infancia.pdf\">&quot;Infancia en la Argentina: avances en la coyuntura, deudas estructurales (2010-2025)&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Observatorio_Dimensiones_postergadas_bienestar_infantil_DocTrabajo1_2026.pdf\">&quot;Dimensiones postergadas del bienestar infantil: Salud, vestimenta, v&iacute;nculos y escuela en la infancia urbana argentina&rdquo;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Documentos/2026/Observatorio_Doc_Estadistico_Trabajo_2010-2025.pdf\">&quot;Escenario laboral 2010-2025: entre la crisis estructural y la incertidumbre de las expectativas&quot;</a></p>\n<p><a href=\"https://wadmin.uca.edu.ar/public/ckeditor/Observatorio%20Deuda%20Social/Presentaciones/2026/Observatorio_Informalidad_nueva_Normalidad_Mayo_2026.pdf\">&quot;La informalidad laboral, la nueva &#39;normalidad&#39; argentina&quot;</a></p>"
+        }
+      ],
+      "error": null,
+      "status": 1
+    }
+  }
+}

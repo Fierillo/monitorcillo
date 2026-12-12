@@ -1,8 +1,9 @@
 import type { PobrezaRawRow } from '@/types';
-import { isoDate, monthNumber } from './normalize/dates';
-import { extractFileLinks, fetchPdf, parseUtdtAssetDate } from './protocols';
+import { argentinaToday, isoDate, monthNumber } from './normalize/dates';
+import { extractFileLinks, fetchJson, fetchPdf, parseUtdtAssetDate } from './protocols';
 import { fetchLastModifiedDate, fetchTextFromUrl } from './sync/http-client';
 import { mergeByFecha } from './sync/merge-raw';
+import { firstUsable, minLatestAnnualPeriod } from './sync/source-chain';
 import { fetchTimeSeries } from './sync/time-series-client';
 
 const INDEC_POBREZA_SERIES_ID = '64.2_POBLACION_NUA_0_0_34_74';
@@ -16,6 +17,14 @@ const PDF_FETCH_CONCURRENCY = 4;
 const SHINY_TIMEOUT_MS = 30_000;
 const UCA_FETCH_TIMEOUT_MS = 30_000;
 const UCA_EDSA_START_YEAR = 2010;
+const UCA_CMS_ORIGIN = 'https://wadmin.uca.edu.ar';
+const UCA_CMS_ODSA_PAGE = 'simplepage/get/?q=observatorio-de-la-deuda-social-argentina';
+/** EDSA surveys the third quarter (dated September); ODSA presents it in early December. */
+const UCA_SURVEY_MONTH = 9;
+const UCA_RELEASE_LAG_DAYS = 90;
+
+type UcaRow = PobrezaRawRow & { publishedAt: string | null };
+
 function periodToFecha(period: string): string | null {
     const match = period.match(/([A-Za-z]{3})(\d{2})([A-Za-z]{3})(\d{2})/);
     if (!match) return null;
@@ -211,6 +220,31 @@ export function parseUcaEdsaPovertyRows(text: string): PobrezaRawRow[] {
     }
 
     return [];
+}
+
+/** People-poverty series of the ODSA annual report chart: two runs (households, people) of one value per year; people is the higher one. */
+export function parseUcaAnnualReportPovertyRows(text: string): PobrezaRawRow[] {
+    const heading = text.search(/TASAS DE POBREZA MONETARIA EN BASE A EDSA-ODSA/i);
+    if (heading < 0) return [];
+    const nextChart = text.slice(heading + 1).search(/TASAS DE /i);
+    const chart = text.slice(heading, nextChart < 0 ? undefined : heading + 1 + nextChart);
+    const years = chart.match(/(\d{4})\s*[-–]\s*(\d{4})/);
+    if (!years) return [];
+    const startYear = Number(years[1]);
+    const count = Number(years[2]) - startYear + 1;
+
+    const runs: number[][] = [[]];
+    for (const line of chart.split('\n')) {
+        const value = line.trim().match(/^(\d{1,2})[.,]\s?(\d)$/);
+        if (value) runs.at(-1)!.push(Number(`${value[1]}.${value[2]}`));
+        else if (runs.at(-1)!.length > 0) runs.push([]);
+    }
+    const series = runs.filter(run => run.length === count);
+    if (series.length !== 2) return [];
+    const [people, households] = series[0].every((value, index) => value >= series[1][index]) ? series : [series[1], series[0]];
+    if (people.some((value, index) => value < households[index] || value < 15 || value > 70)) return [];
+
+    return people.map((pobreza_uca, index) => ({ fecha: `${startYear + index}-09-01`, pobreza_uca }));
 }
 
 function decodeHtmlEntities(value: string): string {
@@ -433,44 +467,75 @@ async function fetchUtdtPobrezaReport(): Promise<PobrezaSourceReport> {
     }
 }
 
-async function fetchUcaPobrezaReport(): Promise<PobrezaSourceReport> {
-    try {
-        const searchHtml = await fetchTextFromUrl(UCA_POBREZA_SEARCH_URL, { timeoutMs: UCA_FETCH_TIMEOUT_MS });
-        const itemUrl = parseUcaPovertyItemUrl(searchHtml);
-        if (!itemUrl) {
-            console.error('UCA EDSA: no poverty statistical document found in the repository search.');
-            return { rows: [], publishedAt: null };
-        }
-
-        const itemHtml = await fetchTextFromUrl(itemUrl, { timeoutMs: UCA_FETCH_TIMEOUT_MS });
-        const pdfUrl = parseUcaPovertyPdfUrl(itemHtml);
-        if (!pdfUrl) {
-            console.error(`UCA EDSA: no PDF bitstream linked from ${itemUrl}.`);
-            return { rows: [], publishedAt: null };
-        }
-
-        const [document, publishedAt] = await Promise.all([
-            fetchPdf(pdfUrl, { timeoutMs: UCA_FETCH_TIMEOUT_MS }),
-            fetchLastModifiedDate(pdfUrl),
-        ]);
-        const rows = parseUcaEdsaPovertyRows(document.content.text);
-        if (rows.length === 0) {
-            console.error(`UCA EDSA: could not extract the poverty series from ${pdfUrl}.`);
-            return { rows: [], publishedAt: null };
-        }
-
-        return { rows, publishedAt };
-    } catch (error) {
-        console.error('Failed to extract UCA EDSA poverty series:', error);
-        return { rows: [], publishedAt: null };
-    }
+/** Any UCA poverty document: the repository statistical document (Figura 2.4) or the ODSA annual report chart. */
+async function fetchUcaDocumentRows(pdfUrl: string): Promise<UcaRow[]> {
+    const [document, publishedAt] = await Promise.all([
+        fetchPdf(pdfUrl, { timeoutMs: UCA_FETCH_TIMEOUT_MS }),
+        fetchLastModifiedDate(pdfUrl),
+    ]);
+    const edsaRows = parseUcaEdsaPovertyRows(document.content.text);
+    const rows = edsaRows.length > 0 ? edsaRows : parseUcaAnnualReportPovertyRows(document.content.text);
+    return rows.map(row => ({ ...row, publishedAt }));
 }
 
-export async function fetchPobrezaRawReport(): Promise<PobrezaSourceReport> {
+async function fetchUcaRepositoryRows(): Promise<UcaRow[]> {
+    const itemUrl = parseUcaPovertyItemUrl(await fetchTextFromUrl(UCA_POBREZA_SEARCH_URL, { timeoutMs: UCA_FETCH_TIMEOUT_MS }));
+    if (!itemUrl) throw new Error('no poverty statistical document found in the repository search');
+    const pdfUrl = parseUcaPovertyPdfUrl(await fetchTextFromUrl(itemUrl, { timeoutMs: UCA_FETCH_TIMEOUT_MS }));
+    if (!pdfUrl) throw new Error(`no PDF bitstream linked from ${itemUrl}`);
+    return fetchUcaDocumentRows(pdfUrl);
+}
+
+async function fetchUcaCms<T>(route: string): Promise<T[]> {
+    const { content } = await fetchJson(`${UCA_CMS_ORIGIN}/api/${route}&locale=es`, { timeoutMs: UCA_FETCH_TIMEOUT_MS });
+    const data = (content as { data?: unknown } | null)?.data;
+    return Array.isArray(data) ? data as T[] : [];
+}
+
+/** PDFs whose link names a year range ending at or after minYear (e.g. «… (2017-2026)»), newest range first. */
+function ucaReportPdfCandidates(postBodies: string[], minYear: number): string[] {
+    return postBodies
+        .flatMap(body => extractFileLinks(body, { origin: UCA_CMS_ORIGIN, extensions: ['pdf'] }))
+        .map(link => ({ url: link.href, endYear: Number([...link.label.matchAll(/\d{4}\s*(?:[-–]|&ndash;)\s*(\d{4})/g)].at(-1)?.[1] ?? 0) }))
+        .filter(link => link.endYear >= minYear)
+        .sort((a, b) => b.endYear - a.endYear)
+        .map(link => link.url);
+}
+
+/** ODSA landing page (UCA CMS) → its news lists → posts → linked report PDFs, newest year range first. */
+async function fetchUcaNewsReportRows(minLatest: string): Promise<UcaRow[]> {
+    const [landing] = await fetchUcaCms<{ pages?: Record<string, Array<{ entityType?: string; route?: string }>> }>(UCA_CMS_ODSA_PAGE);
+    const listRoutes = Object.values(landing?.pages ?? {}).flat()
+        .flatMap(entry => entry.entityType === 'EntityList' && entry.route ? [entry.route] : []);
+    const lists = await Promise.all(listRoutes.map(route => fetchUcaCms<{ entityList?: Array<{ entity?: Array<{ typeEntity?: string; systemTitle?: string }> }> }>(route)));
+    const postSlugs = lists.flatMap(([list]) => list?.entityList ?? []).flatMap(list => list.entity ?? [])
+        .flatMap(entity => entity.typeEntity === 'Post' && entity.systemTitle ? [entity.systemTitle] : []);
+    const posts = await Promise.all(postSlugs.map(slug => fetchUcaCms<{ body?: string }>(`post/get/?q=${encodeURIComponent(slug)}`)));
+    const candidates = ucaReportPdfCandidates(posts.map(([post]) => post?.body ?? ''), Number(minLatest.slice(0, 4)));
+    if (candidates.length === 0) throw new Error(`no ODSA news post links a report covering ${minLatest.slice(0, 4)}`);
+
+    return firstUsable('UCA ODSA report PDFs', candidates.map(url => ({ name: url, run: () => fetchUcaDocumentRows(url) })), { minLatest });
+}
+
+/** UCA EDSA people poverty: institutional repository → ODSA annual report linked from the UCA news, whichever has the expected year. */
+export async function fetchUcaPobrezaReport(today: string = argentinaToday()): Promise<PobrezaSourceReport> {
+    const minLatest = minLatestAnnualPeriod(today, UCA_SURVEY_MONTH, UCA_RELEASE_LAG_DAYS);
+    const rows = await firstUsable('UCA EDSA pobreza', [
+        { name: 'repositorio', run: fetchUcaRepositoryRows },
+        { name: 'novedades ODSA', run: () => fetchUcaNewsReportRows(minLatest) },
+    ], { minLatest });
+
+    return {
+        rows: rows.map(({ fecha, pobreza_uca }) => ({ fecha, pobreza_uca })),
+        publishedAt: rows.reduce<string | null>((latest, row) => latestDate(latest, row.publishedAt), null),
+    };
+}
+
+export async function fetchPobrezaRawReport(today: string = argentinaToday()): Promise<PobrezaSourceReport> {
     const [indecRows, utdtReport, ucaReport] = await Promise.all([
         fetchIndecPobrezaRows(),
         fetchUtdtPobrezaReport(),
-        fetchUcaPobrezaReport(),
+        fetchUcaPobrezaReport(today),
     ]);
 
     const rows = overlayIndecOnNowcast(mergeByFecha(indecRows, utdtReport.rows, ucaReport.rows));
