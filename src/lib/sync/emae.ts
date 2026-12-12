@@ -6,14 +6,8 @@ import { sql } from '../db/client';
 import { EMAE_PUBLICATION_PAGE_URL } from './constants';
 import { fetchEmaeSectorWorkbookRows, fetchEmaeWorkbookRows } from './cache';
 import { fetchTextFromUrl } from './http-client';
+import { mergeByFecha } from './merge-raw';
 import { fetchTableSeries } from '../protocols';
-
-function mergeEmaeRows(rows: EmaeRawRow[], sectorRows: EmaeRawRow[]): EmaeRawRow[] {
-    const byFecha = new Map<string, EmaeRawRow>();
-    for (const row of rows) byFecha.set(row.fecha, row);
-    for (const row of sectorRows) byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
-}
 
 export async function fetchEmaeRaw(): Promise<{ rows: EmaeRawRow[]; publishedAt: string | null }> {
     const [rows, sectorRows, publicationHtml, historicalRows, populationText] = await Promise.all([
@@ -39,7 +33,7 @@ export async function fetchEmaeRaw(): Promise<{ rows: EmaeRawRow[]; publishedAt:
         throw new Error('Failed to parse Argentina population history. Verify World Bank series SP.POP.TOTL.');
     }
 
-    const mergedRows = mergeEmaeRows(extendedRows, sectorRows);
+    const mergedRows = mergeByFecha(extendedRows, sectorRows);
     const population = buildMonthlyPopulationSeries(populationRows, mergedRows.map(row => row.fecha));
     return { rows: mergedRows.map(row => ({ ...row, poblacion: population.get(row.fecha) ?? null })), publishedAt };
 }

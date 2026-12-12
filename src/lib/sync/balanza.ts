@@ -57,23 +57,11 @@ export async function fetchBalanzaRawReport(): Promise<{ rows: BalanzaRawRow[]; 
         ...batches.map(ids => fetchTimeSeries({ ids })),
     ]);
 
-    const valuesByFecha = new Map<string, BalanzaRawRow>();
-    let seriesOffset = 0;
-    for (const response of seriesResponses) {
-        const rows = response.data ?? [];
-        const batch = BALANZA_ALL_SERIES.slice(seriesOffset, seriesOffset + SERIES_BATCH_SIZE);
-        seriesOffset += batch.length;
+    const seriesRows = seriesResponses.flatMap((response, batchIndex) => BALANZA_ALL_SERIES
+        .slice(batchIndex * SERIES_BATCH_SIZE, (batchIndex + 1) * SERIES_BATCH_SIZE)
+        .flatMap((series, index) => [...seriesMapAtIndex(response.data ?? [], index + 1)].map(([fecha, value]): BalanzaRawRow => ({ fecha, [series.key]: value }))));
 
-        for (const [index, series] of batch.entries()) {
-            for (const [fecha, value] of seriesMapAtIndex(rows, index + 1)) {
-                const existing = valuesByFecha.get(fecha) ?? { fecha };
-                existing[series.key] = value;
-                valuesByFecha.set(fecha, existing);
-            }
-        }
-    }
-
-    const rows = mergeLatestIcaReport([...valuesByFecha.values()], officialRows);
+    const rows = mergeLatestIcaReport(seriesRows, officialRows);
     return {
         rows: rows.map(row => ({
             ...row,

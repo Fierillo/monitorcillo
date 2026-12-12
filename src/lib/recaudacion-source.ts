@@ -4,6 +4,7 @@ import { normalizeText } from './normalize/text';
 import { isoDate, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { conceptToTaxField, RECAUDACION_TAX_RAW_KEYS } from './recaudacion/schema';
+import { mergeByFecha } from './sync/merge-raw';
 
 const ARGENTINA_GOB_BASE_URL = 'https://www.argentina.gob.ar';
 
@@ -61,26 +62,13 @@ export function mergeRecaudacionOfficialReport(
     rows: RecaudacionRawRow[],
     report: RecaudacionOfficialReport | null,
 ): RecaudacionRawRow[] {
-    if (!report) return [...rows].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    if (!report) return mergeByFecha(rows);
 
-    const rowsByDate = new Map(rows.map(row => [row.fecha, { ...row }]));
-    const existing = rowsByDate.get(report.row.fecha);
-    const merged: RecaudacionRawRow = {
-        ...existing,
-        ...report.row,
-        fecha: report.row.fecha,
-    };
-
-    // Prefer datos.gob tax breakdown when already present; official workbook labels are brittle.
-    for (const key of RECAUDACION_TAX_RAW_KEYS) {
-        const existingValue = existing?.[key];
-        if (existingValue != null && existingValue !== '') {
-            merged[key] = existingValue;
-        }
-    }
-
-    rowsByDate.set(report.row.fecha, merged);
-    return Array.from(rowsByDate.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    // Prefer datos.gob tax breakdown when already present (merged last); official workbook labels are brittle.
+    const taxBreakdown = rows
+        .filter(row => row.fecha === report.row.fecha)
+        .map(row => ({ fecha: row.fecha, ...Object.fromEntries(RECAUDACION_TAX_RAW_KEYS.map(key => [key, row[key]])) }));
+    return mergeByFecha<RecaudacionRawRow>(rows, [report.row], taxBreakdown);
 }
 
 export function parseRecaudacionWorkbook(buffer: Buffer): RecaudacionOfficialReport | null {

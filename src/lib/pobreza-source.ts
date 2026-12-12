@@ -2,6 +2,7 @@ import type { PobrezaRawRow } from '@/types';
 import { isoDate, monthNumber } from './normalize/dates';
 import { extractFileLinks, fetchPdf, parseUtdtAssetDate } from './protocols';
 import { fetchLastModifiedDate, fetchTextFromUrl } from './sync/http-client';
+import { mergeByFecha } from './sync/merge-raw';
 import { fetchTimeSeries } from './sync/time-series-client';
 
 const INDEC_POBREZA_SERIES_ID = '64.2_POBLACION_NUA_0_0_34_74';
@@ -15,7 +16,6 @@ const PDF_FETCH_CONCURRENCY = 4;
 const SHINY_TIMEOUT_MS = 30_000;
 const UCA_FETCH_TIMEOUT_MS = 30_000;
 const UCA_EDSA_START_YEAR = 2010;
-
 function periodToFecha(period: string): string | null {
     const match = period.match(/([A-Za-z]{3})(\d{2})([A-Za-z]{3})(\d{2})/);
     if (!match) return null;
@@ -120,22 +120,18 @@ export function utdtShinyTracesIncludeProjection(traces: UtdtShinyTrace[]): bool
     return traces.some(trace => trace.name === 'proy' && (trace.y?.length ?? 0) > 0);
 }
 
+function utdtShinyTraceRows(trace: UtdtShinyTrace | undefined): PobrezaRawRow[] {
+    return (trace?.text ?? []).flatMap((text, index) => {
+        const period = String(text).match(/Semestre\s*:\s*([A-Za-z]{3}\d{2}[A-Za-z]{3}\d{2})/i)?.[1];
+        const value = Number(trace?.y?.[index]);
+        const fecha = period ? periodToFecha(period) : null;
+        return fecha && Number.isFinite(value) ? [{ fecha, pobreza_utdt: value }] : [];
+    });
+}
+
 export function parseUtdtShinyRows(traces: UtdtShinyTrace[]): PobrezaRawRow[] {
-    const byFecha = new Map<string, PobrezaRawRow>();
     const tracesByName = new Map(traces.map(trace => [trace.name, trace]));
-
-    for (const name of ['oficial', 'serie', 'proy'] as const) {
-        const trace = tracesByName.get(name);
-        if (!trace) continue;
-        for (let index = 0; index < (trace.text?.length ?? 0); index++) {
-            const period = String(trace.text?.[index]).match(/Semestre\s*:\s*([A-Za-z]{3}\d{2}[A-Za-z]{3}\d{2})/i)?.[1];
-            const value = Number(trace.y?.[index]);
-            const fecha = period ? periodToFecha(period) : null;
-            if (fecha && Number.isFinite(value)) byFecha.set(fecha, { fecha, pobreza_utdt: value });
-        }
-    }
-
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha(...(['oficial', 'serie', 'proy'] as const).map(name => utdtShinyTraceRows(tracesByName.get(name))));
 }
 
 export function composeUtdtNowcastRows(sources: {
@@ -143,11 +139,7 @@ export function composeUtdtNowcastRows(sources: {
     pdf?: PobrezaRawRow[];
     latest?: PobrezaRawRow | null;
 }): PobrezaRawRow[] {
-    const byFecha = new Map<string, PobrezaRawRow>();
-    for (const row of sources.shiny ?? []) byFecha.set(row.fecha, row);
-    for (const row of sources.pdf ?? []) byFecha.set(row.fecha, row);
-    if (sources.latest) byFecha.set(sources.latest.fecha, sources.latest);
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha(sources.shiny ?? [], sources.pdf ?? [], sources.latest ? [sources.latest] : []);
 }
 
 export function indecFechaToSemesterEnd(fecha: string): string | null {
@@ -248,19 +240,15 @@ export function parseUcaPovertyPdfUrl(html: string): string | null {
 }
 
 export function overlayIndecOnNowcast(rows: PobrezaRawRow[]): PobrezaRawRow[] {
-    const byFecha = new Map(rows.map(row => [row.fecha, { ...row }]));
-
-    for (const row of rows) {
+    const nowcastFechas = new Set(rows.filter(row => row.pobreza_utdt != null).map(row => row.fecha));
+    const official = rows.flatMap(row => {
         const indec = Number(row.pobreza_indec);
-        if (!Number.isFinite(indec)) continue;
         const semesterEnd = indecFechaToSemesterEnd(row.fecha);
-        if (!semesterEnd) continue;
-        const current = byFecha.get(semesterEnd);
-        if (current?.pobreza_utdt == null) continue;
-        byFecha.set(semesterEnd, { ...current, pobreza_utdt: indec });
-    }
-
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+        return Number.isFinite(indec) && semesterEnd && nowcastFechas.has(semesterEnd)
+            ? [{ fecha: semesterEnd, pobreza_utdt: indec }]
+            : [];
+    });
+    return mergeByFecha(rows, official);
 }
 
 export function parseUtdtShinyWorkerId(message: string): string | null {
@@ -400,12 +388,7 @@ export async function fetchUtdtRowsFromPeriodPdfs(links: UtdtPeriodPdfLink[]): P
         }
     });
 
-    const byFecha = new Map<string, PobrezaRawRow>();
-    for (const row of rows) {
-        if (row) byFecha.set(row.fecha, row);
-    }
-
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha(rows.filter(row => row !== null));
 }
 
 export async function fetchIndecPobrezaRows(): Promise<PobrezaRawRow[]> {
@@ -490,13 +473,7 @@ export async function fetchPobrezaRawReport(): Promise<PobrezaSourceReport> {
         fetchUcaPobrezaReport(),
     ]);
 
-    const byFecha = new Map(indecRows.map(row => [row.fecha, row]));
-
-    for (const row of [...utdtReport.rows, ...ucaReport.rows]) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    }
-
-    const rows = overlayIndecOnNowcast(Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha)));
+    const rows = overlayIndecOnNowcast(mergeByFecha(indecRows, utdtReport.rows, ucaReport.rows));
 
     return {
         rows,

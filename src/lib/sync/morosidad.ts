@@ -1,6 +1,7 @@
 import type { DatosGobSeriesRow, DepositosPrestamosRawRow } from '@/types';
 import { fetchBankReportMorosidadRaw } from '../bank-report-source';
 import { fetchPnfcRaw } from '../pnfc-source';
+import { mergeByFecha } from './merge-raw';
 import { fetchTimeSeries } from './time-series-client';
 
 const HISTORICAL_IDS = ['bcra_1082', 'bcra_1083', 'bcra_1084', 'bcra_1085', 'bcra_1086', 'bcra_1087', 'bcra_1088'];
@@ -54,7 +55,5 @@ export async function fetchMorosidadRaw(): Promise<DepositosPrestamosRawRow[]> {
         fetchBankReportMorosidadRaw(),
         fetchPnfcRaw(),
     ]);
-    const rows = new Map(buildMorosidadRawRows(historical.data ?? [], current.data ?? [], bankReport).map(row => [row.fecha, row]));
-    for (const row of pnfc) rows.set(row.fecha, { ...rows.get(row.fecha), ...row });
-    return [...rows.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha(buildMorosidadRawRows(historical.data ?? [], current.data ?? [], bankReport), pnfc);
 }

@@ -1,5 +1,6 @@
 import type { BalanzaRawRow } from '@/types';
 import { firstSheetRows } from './protocols';
+import { mergeByFecha } from './sync/merge-raw';
 import { isoDate, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { normalizeText } from './normalize/text';
@@ -147,7 +148,5 @@ export function parseLatestIcaReport(aggregateBuffer: Buffer, exportsBuffer: Buf
 }
 
 export function mergeLatestIcaReport(rows: BalanzaRawRow[], officialRows: BalanzaRawRow[]): BalanzaRawRow[] {
-    const byFecha = new Map(rows.map(row => [row.fecha, { ...row }]));
-    for (const row of officialRows) byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    return [...byFecha.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha(rows, officialRows);
 }

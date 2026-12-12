@@ -86,3 +86,12 @@ export function mergeRawSeries<T extends FechaRow>(
         emptyIncoming: false,
     };
 }
+
+/**
+ * Joins row sets from several sources into one row per fecha, sorted by fecha.
+ * Later sets win field by field; absent values (null, undefined, '') never overwrite a present one.
+ * Field preference is expressed by order: pass the preferred source last.
+ */
+export function mergeByFecha<T extends FechaRow>(...sets: ReadonlyArray<ReadonlyArray<Partial<T> & FechaRow>>): T[] {
+    return sets.reduce<T[]>((merged, rows) => mergeRawSeries(merged, rows).merged, []);
+}

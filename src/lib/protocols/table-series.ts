@@ -2,6 +2,7 @@ import { parsePeriod, type PeriodFormat } from '../normalize/dates';
 import { parseNumber, type NumberFormat } from '../normalize/numbers';
 import { normalizeText } from '../normalize/text';
 import { fetchBufferFromUrl } from '../sync/http-client';
+import { mergeByFecha } from '../sync/merge-raw';
 import { firstSheetRows } from './workbook';
 
 /** Content types official servers use for CSV files; anything else (e.g. an HTML error page) is rejected. */
@@ -37,18 +38,15 @@ export function parseTableSeries<K extends string>([header = [], ...rows]: unkno
     const fields = (Object.entries(spec.fields) as Array<[K, { column: string; where?: RowFilter }]>)
         .map(([key, field]) => ({ key, index: column(field.column), where: filter(field.where) }));
 
-    const byFecha = new Map<string, TableSeriesRow<K>>();
-    for (const row of rows) {
+    const empty = Object.fromEntries(fields.map(field => [field.key, null]));
+    const cells = rows.flatMap(row => {
         const fecha = parsePeriod(row[dateColumn], spec.date.format);
         const found = fecha && matches(row, rowFilter) ? fields.filter(field => matches(row, field.where)) : [];
-        if (!fecha || found.length === 0) continue;
-        const current = byFecha.get(fecha) ?? { fecha, ...Object.fromEntries(fields.map(field => [field.key, null])) } as TableSeriesRow<K>;
-        for (const field of found) current[field.key] = parseNumber(row[field.index], spec.numberFormat) as TableSeriesRow<K>[K];
-        byFecha.set(fecha, current);
-    }
-    return [...byFecha.values()]
-        .filter(row => fields.some(field => row[field.key] != null))
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+        return fecha && found.length > 0
+            ? [{ fecha, ...empty, ...Object.fromEntries(found.map(field => [field.key, parseNumber(row[field.index], spec.numberFormat)])) } as TableSeriesRow<K>]
+            : [];
+    });
+    return mergeByFecha<TableSeriesRow<K>>(cells).filter(row => fields.some(field => row[field.key] != null));
 }
 
 /** Downloads the declared CSV and reads its series; the delimiter and encoding are detected by the workbook reader. */

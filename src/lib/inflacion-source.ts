@@ -8,6 +8,7 @@ import { parseNumber } from './normalize/numbers';
 import { expectedIndecPeriod, firstUsable, minLatestFromRelease, minLatestPeriod } from './sync/source-chain';
 import { fetchLastIndecRelease } from './release-calendars';
 import { fetchBufferFromUrl, fetchTextFromUrl, isoDateFromHttpDate } from './sync/http-client';
+import { mergeByFecha } from './sync/merge-raw';
 import { fetchTimeSeries } from './sync/time-series-client';
 
 const INDEC_GENERAL_SERIES_ID = '145.3_INGNACNAL_DICI_M_15';
@@ -84,10 +85,10 @@ export function parseIndecIpcPressRelease(text: string): IndecIpcVariationRow[] 
 
 function variationsFromIndex(general: { fecha: string; valor: number }[], nucleo: { fecha: string; valor: number }[]): IndecIpcVariationRow[] {
     const change = (rows: { fecha: string; valor: number }[], index: number) => index > 0 ? ((rows[index].valor - rows[index - 1].valor) / rows[index - 1].valor) * 100 : null;
-    const byFecha = new Map<string, IndecIpcVariationRow>();
-    general.forEach((row, index) => byFecha.set(row.fecha, { fecha: row.fecha, ipc_indec: change(general, index), ipc_nucleo_indec: null }));
-    nucleo.forEach((row, index) => byFecha.set(row.fecha, { ...(byFecha.get(row.fecha) ?? { fecha: row.fecha, ipc_indec: null }), ipc_nucleo_indec: change(nucleo, index) }));
-    return Array.from(byFecha.values()).filter(row => row.ipc_indec != null || row.ipc_nucleo_indec != null).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return mergeByFecha<IndecIpcVariationRow>(
+        general.map((row, index) => ({ fecha: row.fecha, ipc_indec: change(general, index), ipc_nucleo_indec: null })),
+        nucleo.map((row, index) => ({ fecha: row.fecha, ipc_indec: null, ipc_nucleo_indec: change(nucleo, index) })),
+    ).filter(row => row.ipc_indec != null || row.ipc_nucleo_indec != null);
 }
 
 async function indecIpcPressReleaseUrl(): Promise<string> {
@@ -117,10 +118,14 @@ async function fetchIndecIpimRows(today: string): Promise<Array<{ fecha: string;
     ], { minLatest: await expectedIndecPeriod('indec-sipm', today, INDEC_MONTHLY_RELEASE_LAG_DAYS) });
 }
 
-function completeIndecIndexRows(byFecha: Map<string, InflacionRawRow>, variations: IndecIpcVariationRow[]): void {
-    for (const row of variations.sort((a, b) => a.fecha.localeCompare(b.fecha))) {
-        const previous = byFecha.get(addMonths(row.fecha, -1));
-        const current = byFecha.get(row.fecha) ?? { fecha: row.fecha };
+/** Index levels for months the index series lacks, chained from the previous month's level and each month's variation. */
+function completeIndecIndexRows(rows: InflacionRawRow[], variations: IndecIpcVariationRow[]): InflacionRawRow[] {
+    const stored = new Map(rows.map(row => [row.fecha, row]));
+    const completed: InflacionRawRow[] = [];
+    for (const row of [...variations].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+        const previousFecha = addMonths(row.fecha, -1);
+        const previous = completed.at(-1)?.fecha === previousFecha ? completed.at(-1) : stored.get(previousFecha);
+        const current = stored.get(row.fecha) ?? { fecha: row.fecha };
 
         const ipcIndecGeneral = current.ipc_indec_general ?? (
             previous?.ipc_indec_general != null && row.ipc_indec != null
@@ -133,23 +138,17 @@ function completeIndecIndexRows(byFecha: Map<string, InflacionRawRow>, variation
                 : undefined
         );
 
-        byFecha.set(row.fecha, {
-            ...current,
-            ipc_indec_general: ipcIndecGeneral,
-            ipc_indec_nucleo: ipcIndecNucleo,
-        });
+        completed.push({ fecha: row.fecha, ipc_indec_general: ipcIndecGeneral, ipc_indec_nucleo: ipcIndecNucleo });
     }
+    return mergeByFecha(rows, completed);
 }
 
 /** Core IPC index (datos.gob.ar levels) extended with newer core variations from the INDEC fallback chain. */
 export async function fetchIndecNucleoIndexRows(today?: string): Promise<{ fecha: string; valor: number }[]> {
     const [general, nucleo] = await Promise.all([fetchIndecIpcRows(INDEC_GENERAL_SERIES_ID), fetchIndecIpcRows(INDEC_NUCLEO_SERIES_ID)]);
-    const byFecha = new Map<string, InflacionRawRow>(nucleo.map(row => [row.fecha, { fecha: row.fecha, ipc_indec_nucleo: row.valor }]));
-    completeIndecIndexRows(byFecha, await fetchIndecIpcVariations(general, nucleo, today));
-    const rows = Array.from(byFecha.values())
+    const rows = completeIndecIndexRows(nucleo.map(row => ({ fecha: row.fecha, ipc_indec_nucleo: row.valor })), await fetchIndecIpcVariations(general, nucleo, today))
         .filter(row => row.ipc_indec_nucleo != null)
-        .map(row => ({ fecha: row.fecha, valor: Number(row.ipc_indec_nucleo) }))
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+        .map(row => ({ fecha: row.fecha, valor: Number(row.ipc_indec_nucleo) }));
     if (rows.length === 0) throw new Error('Failed to fetch the core IPC index (148.3_INUCLEONAL_DICI_M_19) and its fallbacks.');
     return rows;
 }
@@ -443,8 +442,8 @@ export async function fetchRemExpectationsHistory(monthsBack: number = 12): Prom
 }
 
 /** The official release date, once INDEC rows include the month it published. */
-function indecPublishedAt(release: string | null, byFecha: Map<string, InflacionRawRow>): string | null {
-    return release && byFecha.get(minLatestFromRelease(release, 1))?.ipc_indec_general != null ? release : null;
+function indecPublishedAt(release: string | null, rows: InflacionRawRow[]): string | null {
+    return release && rows.find(row => row.fecha === minLatestFromRelease(release, 1))?.ipc_indec_general != null ? release : null;
 }
 
 export async function fetchInflacionRawReport(today = argentinaToday()): Promise<InflacionSourceReport> {
@@ -459,32 +458,17 @@ export async function fetchInflacionRawReport(today = argentinaToday()): Promise
     ]);
 
     const indecVariations = await fetchIndecIpcVariations(indecGeneral, indecNucleo, today);
-    const byFecha = new Map<string, InflacionRawRow>();
-
-    for (const row of indecGeneral) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), fecha: row.fecha, ipc_indec_general: row.valor });
-    }
-    for (const row of indecNucleo) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), fecha: row.fecha, ipc_indec_nucleo: row.valor });
-    }
-    for (const row of indecIpim) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    }
-    completeIndecIndexRows(byFecha, indecVariations);
-    for (const row of equilibraReport.rows) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    }
-    for (const row of onlineReport.rows) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    }
-    for (const row of remReport.rows) {
-        byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    }
+    const indecRows = mergeByFecha<InflacionRawRow>(
+        indecGeneral.map(row => ({ fecha: row.fecha, ipc_indec_general: row.valor })),
+        indecNucleo.map(row => ({ fecha: row.fecha, ipc_indec_nucleo: row.valor })),
+        indecIpim,
+    );
+    const rows = mergeByFecha<InflacionRawRow>(completeIndecIndexRows(indecRows, indecVariations), equilibraReport.rows, onlineReport.rows, remReport.rows);
 
     return {
-        rows: Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+        rows,
         // The REM forecast dates its own Próxima, never the measured headline.
-        publishedAt: latestDate(indecPublishedAt(indecRelease, byFecha), latestDate(equilibraReport.publishedAt, onlineReport.publishedAt)),
+        publishedAt: latestDate(indecPublishedAt(indecRelease, rows), latestDate(equilibraReport.publishedAt, onlineReport.publishedAt)),
         sourcePublications: [
             { id: 'inflacion-equilibra', publishedAt: equilibraReport.publishedAt, periodDate: equilibraReport.rows.at(-1)?.fecha ?? null },
             { id: 'inflacion-ipc-online', publishedAt: onlineReport.publishedAt, periodDate: onlineReport.rows.at(-1)?.fecha ?? null },

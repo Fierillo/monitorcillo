@@ -7,6 +7,7 @@ import { buildMonthlyPbiSeries } from '../pbi-source';
 import { fetchBcraVariable } from './bcra';
 import { fetchEmaeWorkbookRows, fetchPbiAnchorRows, fetchIpcNucleoSeries } from './cache';
 import { fetchBufferFromUrl, fetchLastModifiedDate, fetchTextFromUrl } from './http-client';
+import { mergeByFecha } from './merge-raw';
 import { emaeDesestacionalizadoMap, seriesValueMap, valueAtOrBefore } from './series';
 
 const DEUDA_TRIMESTRAL_URL = 'https://www.argentina.gob.ar/economia/finanzas/datos-trimestrales-de-la-deuda';
@@ -17,12 +18,6 @@ const LEGACY_PROJECTED_WORKBOOKS = [
     { year: 2017, url: 'https://www.argentina.gob.ar/sites/default/files/deuda_publica_31-12-2016.xlsx' },
     { year: 2018, url: 'https://www.argentina.gob.ar/sites/default/files/deuda_publica_31-12-2017_1.xlsx' },
 ];
-
-function mergeRows(groups: DeudaRawRow[][]): DeudaRawRow[] {
-    const byFecha = new Map<string, DeudaRawRow>();
-    for (const row of groups.flat()) byFecha.set(row.fecha, { ...byFecha.get(row.fecha), ...row });
-    return Array.from(byFecha.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
-}
 
 function mergeMacroData(rows: DeudaRawRow[], reportMonth: string, tcByFecha: Map<string, number>, pbiByFecha: Map<string, number>, ipcByFecha: Map<string, number>, emaeByFecha: Map<string, number>): DeudaRawRow[] {
     const reportTc = valueAtOrBefore(tcByFecha, reportMonth);
@@ -107,7 +102,7 @@ export async function fetchDeudaRawReport(): Promise<DeudaRawReport> {
         fetchLastModifiedDate(monthlyWorkbookUrl),
     ]);
 
-    const rawRows = mergeRows([
+    const rawRows = mergeByFecha<DeudaRawRow>(
         legacyWorkbooks.find(item => item.year === 2017)?.buffer ? parseInitialDebtStockWorkbook(legacyWorkbooks.find(item => item.year === 2017)!.buffer) : [],
         legacyWorkbooks.map(item => parseLegacyProjectedWorkbook(item.buffer, item.year)).flat(),
         debtIssuanceRows,
@@ -117,7 +112,7 @@ export async function fetchDeudaRawReport(): Promise<DeudaRawReport> {
         parseDeudaMonthlyPaymentsWorkbook(monthlyWorkbook),
         parseDeudaPublicaWorkbook(quarterlyWorkbook, reportMonth),
         parseDebtToGdpWorkbook(quarterlyWorkbook),
-    ]).filter(row => row.fecha >= '2017-01-01');
+    ).filter(row => row.fecha >= '2017-01-01');
     const fechas = rawRows.map(row => row.fecha);
     const pbiByFecha = buildMonthlyPbiSeries(pbiAnchors, emae, [...fechas, reportMonth]);
     const emaeByFecha = emaeDesestacionalizadoMap(emae);
