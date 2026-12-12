@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ fetchTextFromUrl: vi.fn() }));
 vi.mock('@/lib/sync/http-client', () => ({ fetchTextFromUrl: mocks.fetchTextFromUrl }));
 
-import { expectedIndecPeriod, firstUsable, minLatestFromRelease, minLatestPeriod } from '@/lib/sync/source-chain';
+import { expectedIndecPeriod, firstUsable, minLatestAnnualPeriod, minLatestFromRelease, minLatestPeriod } from '@/lib/sync/source-chain';
 
 const rows = (...fechas: string[]) => fechas.map(fecha => ({ fecha }));
 
@@ -39,6 +39,15 @@ describe('minLatestPeriod', () => {
     it('is the month that should already be published given the release lag', () => {
         expect(minLatestPeriod('2026-10-22', 45)).toBe('2026-09-01');
         expect(minLatestPeriod('2026-10-10', 45)).toBe('2026-08-01');
+    });
+});
+
+describe('minLatestAnnualPeriod', () => {
+    it('is the latest yearly period (its month) that the release lag has already passed', () => {
+        expect(minLatestAnnualPeriod('2026-12-12', 9, 90)).toBe('2026-09-01');
+        expect(minLatestAnnualPeriod('2026-11-25', 9, 90)).toBe('2025-09-01');
+        expect(minLatestAnnualPeriod('2027-03-01', 9, 90)).toBe('2026-09-01');
+        expect(minLatestAnnualPeriod('2026-05-20', 1, 0)).toBe('2026-01-01');
     });
 });
 

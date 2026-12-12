@@ -40,6 +40,13 @@ export function minLatestPeriod(today: string, releaseLagDays: number): string {
     return isoDate(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
 }
 
+/** Newest yearly period (dated on the first day of periodMonth) whose release lag has already passed. */
+export function minLatestAnnualPeriod(today: string, periodMonth: number, releaseLagDays: number): string {
+    const reached = minLatestPeriod(today, releaseLagDays);
+    const year = Number(reached.slice(0, 4)) - (Number(reached.slice(5, 7)) < periodMonth ? 1 : 0);
+    return isoDate(year, periodMonth, 1);
+}
+
 /** Newest period an official release should already contain: the release month minus the publication lag in months. */
 export function minLatestFromRelease(releaseDate: string, periodLagMonths: number): string {
     return addMonths(releaseDate, -periodLagMonths);

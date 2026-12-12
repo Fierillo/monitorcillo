@@ -2,7 +2,7 @@ import type { ChartDataRow, GastoRawRow } from '@/types';
 import { sql } from '../db/client';
 import { fetchPublicSpendingChartRows } from '../public-spending-source';
 import { toGastoRawRows } from '../normalize/gasto';
-import { firstUsable, type SourceStep } from './source-chain';
+import { firstUsable, minLatestAnnualPeriod, type SourceStep } from './source-chain';
 
 const COLUMNS = 'nation NUMERIC, provinces NUMERIC, municipalities NUMERIC, interest NUMERIC, total NUMERIC, kind TEXT NOT NULL, as_of DATE, partial_quarters INTEGER, bridge_year INTEGER, interest_subnational NUMERIC';
 
@@ -22,5 +22,5 @@ const MECON_STEPS: Array<SourceStep<ChartDataRow & { fecha: string }>> = [
 export async function fetchGastoRaw(today: string, steps = MECON_STEPS, warn?: (message: string) => void): Promise<GastoRawRow[]> {
     // Chart rows carry the bare year as fecha; the chain compares ISO dates.
     const isoSteps = steps.map(step => ({ name: step.name, run: async () => toGastoRawRows(await step.run()) }));
-    return firstUsable('Gasto público', isoSteps, { minLatest: `${today.slice(0, 4)}-01-01`, warn });
+    return firstUsable('Gasto público', isoSteps, { minLatest: minLatestAnnualPeriod(today, 1, 0), warn });
 }
