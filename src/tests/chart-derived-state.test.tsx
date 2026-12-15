@@ -275,6 +275,21 @@ describe('chart derived state', () => {
             expect(sameData(received.at(-1)!, before)).toBe(true);
         });
 
+        it('rebuilds the data when the legend selection changes the cumulative line', () => {
+            const rows = monthlyRows(6).map(row => ({ ...row, otro: 10 }));
+            const stackAreas = [
+                { key: 'valor', name: 'Valor', color: '#fff', type: 'bar' as const, stackId: 'stack' },
+                { key: 'otro', name: 'Otro', color: '#0ff', type: 'bar' as const, stackId: 'stack' },
+                { key: 'total', name: 'Total', color: '#f00', type: 'line' as const, cumulativeOf: 'stack' },
+            ];
+            renderChart(rows, { areas: stackAreas });
+            expect(received.at(-1)?.sortedData.map(row => row.total)).toEqual([10, 21, 33, 46, 60, 75]);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Destacar valor' }));
+
+            expect(received.at(-1)?.sortedData.map(row => row.total)).toEqual([0, 1, 3, 6, 10, 15]);
+        });
+
         it('slices a new visible range when the stored range changes', () => {
             renderChart(monthlyRows(12));
             const picker = () => received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void } | undefined;

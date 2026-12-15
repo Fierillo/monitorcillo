@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AreaConfig, ChartDataRow } from '@/types';
 import { chartTickShapes } from './chart-tick-shapes';
-import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, placeExportCrosshair, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
+import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, placeExportCrosshair, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, withCumulativeLines, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
 
 describe('collectAxisExtentValues', () => {
     it('uses positive and negative stack totals for mixed-sign columns', () => {
@@ -12,6 +12,46 @@ describe('collectAxisExtentValues', () => {
                 { key: 'importaciones', name: 'Importaciones', color: '#EF4444', type: 'bar', stackId: 'balanza' },
             ],
         )).toEqual([6500, -5800]);
+    });
+});
+
+describe('withCumulativeLines', () => {
+    const areas: AreaConfig[] = [
+        { key: 'total', name: 'Total', color: '#f00', type: 'line', cumulativeOf: 'stack' },
+        { key: 'a_pos', name: 'A', color: '#111', type: 'bar', stackId: 'stack', legendKey: 'a' },
+        { key: 'a_neg', name: 'A', color: '#111', type: 'bar', stackId: 'stack', legendKey: 'a', hideInLegend: true },
+        { key: 'b_pos', name: 'B', color: '#222', type: 'bar', stackId: 'stack', legendKey: 'b' },
+        { key: 'b_neg', name: 'B', color: '#222', type: 'bar', stackId: 'stack', legendKey: 'b', hideInLegend: true },
+    ];
+    const rows: ChartDataRow[] = [
+        { iso_fecha: '2026-12-04', a_pos: 5, a_neg: null, b_pos: null, b_neg: -2 },
+        { iso_fecha: '2026-12-11', a_pos: null, a_neg: -3, b_pos: 4, b_neg: null },
+        { iso_fecha: '2026-12-18', a_pos: 1, a_neg: null, b_pos: null, b_neg: null },
+    ];
+    const totals = (highlighted: string[]) => withCumulativeLines(rows, areas, new Set(highlighted)).map(row => row.total);
+
+    it('draws the running sum of every bar of the stack while none is picked in the legend', () => {
+        expect(totals([])).toEqual([3, 4, 5]);
+    });
+
+    it('sums only the picked bars, both halves of each, and keeps adding from the first row', () => {
+        expect(totals(['total', 'a'])).toEqual([5, 2, 3]);
+        expect(totals(['total', 'b'])).toEqual([-2, 2, 2]);
+    });
+
+    it('sums every bar when only the line is picked', () => {
+        expect(totals(['total'])).toEqual([3, 4, 5]);
+    });
+
+    it('leaves the other values of each row untouched and does not mutate the input', () => {
+        const [first] = withCumulativeLines(rows, areas, new Set());
+
+        expect(first).toMatchObject({ iso_fecha: '2026-12-04', a_pos: 5, b_neg: -2 });
+        expect(rows[0]).not.toHaveProperty('total');
+    });
+
+    it('returns the same rows when no line is cumulative', () => {
+        expect(withCumulativeLines(rows, areas.slice(1), new Set(['a']))).toBe(rows);
     });
 });
 

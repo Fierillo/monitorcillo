@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { AreaConfig, ChartAxisDomain, ChartDataRow, ChartReferenceLine } from '@/types/chart';
-import { resolveLeftAxisDomain } from './utils';
+import { resolveLeftAxisDomain, withCumulativeLines } from './utils';
 
 const REBASE_REFERENCE_LINE: ChartReferenceLine = { value: 100, color: '#C9A44C', dash: [6, 4], foreground: true, outlineColor: '#000000' };
 
@@ -61,8 +61,8 @@ export function useCompositeChartData({ sourceData, activeAreas, rebaseable, bas
     const highlightedKey = [...(highlightedKeys ?? [])].filter(key => validAreaKeys.has(key)).sort().join('\n');
     const highlightedAreas = useMemo(() => new Set(highlightedKey ? highlightedKey.split('\n') : []), [highlightedKey]);
     const sortedData = useMemo(
-        () => [...activeData].sort((a, b) => chartRowSortKey(a).localeCompare(chartRowSortKey(b))),
-        [activeData],
+        () => withCumulativeLines([...activeData].sort((a, b) => chartRowSortKey(a).localeCompare(chartRowSortKey(b))), activeAreas, highlightedAreas),
+        [activeData, activeAreas, highlightedAreas],
     );
     const xAxisKey: 'iso_fecha' | 'fecha' = sortedData.every((row) => typeof row?.iso_fecha === 'string' && row.iso_fecha) ? 'iso_fecha' : 'fecha';
     const labelByXAxisValue = useMemo(() => new Map(sortedData

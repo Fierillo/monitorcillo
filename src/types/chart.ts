@@ -12,6 +12,8 @@ export interface AreaConfig {
     labelOffsetY?: number;
     labelLeader?: boolean;
     stackId?: string;
+    /** Line only: draws the running sum of the bars of this stackId that the legend leaves on, replacing the row values of its key. */
+    cumulativeOf?: string;
     maxBarSize?: number;
     type?: 'monotone' | 'step' | 'line' | 'bar';
     yAxisId?: 'left' | 'right';

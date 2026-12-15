@@ -702,7 +702,7 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const cached = await getIndicatorData('emision');
     const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
-        { key: 'ACUMULADO', name: 'TOTAL', color: '#ff0000', type: 'line', transparentTooltip: true },
+        { key: 'ACUMULADO', name: 'TOTAL', color: '#ff0000', type: 'line', cumulativeOf: 'stack', transparentTooltip: true },
         { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
         { key: 'BCRA_POS', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
         { key: 'Licitaciones_POS', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
@@ -714,17 +714,17 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
         { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: '#14b8a6', type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true },
     ];
     const methodology = [
-        { title: 'BCRA (Divisas)', description: 'Compra/venta de USD (Var. 78) al tipo de cambio minorista (promedio vendedor) (Var. 4).' },
-        { title: 'Licitaciones', description: 'Impacto neto de Vencimientos vs. montos Licitados/Adjudicados del Tesoro. Valores efectivos. Se imputa el día de la licitación, cuando se conoce el resultado.' },
-        { title: 'Efecto Tesoro', description: 'Efecto monetario de las operaciones del Tesoro Nacional con el BCRA (variables 48 a 51 del BCRA: compraventa de divisas, adelantos transitorios, transferencias de utilidades y resto de operaciones), menos las licitaciones liquidadas ese día. El BCRA registra cada licitación cuando se liquida, dos días hábiles después de la subasta; como ya está en la barra Licitaciones, se resta en la fecha de liquidación para no contarla dos veces.' },
-        { title: 'Otros BCRA', description: 'Efecto monetario de las demás operaciones del BCRA (variable 59 del BCRA, «otras operaciones que explican la variación de la base monetaria»). Según la Metodología del BCRA incluye la compra y venta de títulos públicos (operaciones de mercado abierto), los repos y las operaciones simultáneas de corto plazo concertadas desde el 15/07/2025, las operaciones de BOPREAL, los gastos generales, los futuros de divisas y el Sistema de Pago en Monedas Locales. El BCRA no publica el desglose: es un solo número por día, que se publica junto con el del Tesoro.' },
-        { title: 'Por qué no el resultado fiscal', description: 'El Efecto Tesoro reemplaza al resultado fiscal, que era un dato mensual del MECON cargado en un solo día, no veía las utilidades que el BCRA transfiere al Tesoro ni las compras de dólares del Tesoro al BCRA, e incluía movimientos que no cruzan la base monetaria, como los que pasan por el Banco Nación.' },
-        { title: 'Acumulado', description: 'Stock acumulado de pesos emitidos o absorbidos durante el período visualizado: la suma de las cuatro barras (BCRA, Licitaciones, Efecto Tesoro y Otros BCRA). Reproduce la variación de la base monetaria, salvo la diferencia de valuar las compras de dólares con el tipo de cambio minorista (promedio vendedor) (Var. 4) en lugar de la valuación que usa el BCRA. La línea llega hasta el último día con dato del BCRA para Tesoro y Otros: los días posteriores ya muestran las barras BCRA y Licitaciones, pero entran en la línea recién cuando el BCRA publica esos datos. Una licitación ya cuenta en la línea desde el día de la subasta, antes de liquidarse. Así, un valor publicado no cambia después.' },
-        { title: 'TC oficial', description: 'Línea verde en eje derecho con el tipo de cambio minorista (promedio vendedor) (Var. 4) del BCRA.' },
+        { title: 'BCRA (Divisas)', description: 'Compra y venta de USD (var. 78) al tipo de cambio minorista (var. 4).' },
+        { title: 'Licitaciones', description: 'Vencimientos menos montos adjudicados del Tesoro, en valores efectivos, el día de la licitación.' },
+        { title: 'Efecto Tesoro', description: 'Operaciones del Tesoro con el BCRA (var. 48 a 51), menos las licitaciones ya contadas en su barra, que el BCRA registra dos días hábiles después. Reemplaza al resultado fiscal.' },
+        { title: 'Otros BCRA', description: 'Las demás operaciones del BCRA, como repos, títulos públicos y BOPREAL (var. 59). Se publica junto con el dato del Tesoro.' },
+        { title: 'Total', description: 'Línea roja: suma acumulada de las barras activas en la leyenda, las cuatro si no elegís ninguna. Con las cuatro reproduce la variación de la base monetaria.' },
+        { title: 'Semanal', description: 'Cada punto es una semana, de lunes a domingo: barras sumadas y TC del último día publicado. Solo cuentan los días con dato de Tesoro y Otros del BCRA; la semana en curso llega hasta el último día publicado.' },
+        { title: 'TC oficial', description: 'Línea verde, eje derecho: tipo de cambio minorista (var. 4).' },
     ];
     return {
         subtitle: indicator.fuente,
-        chartTitle: 'Emisión / Absorción de Pesos',
+        chartTitle: 'Emisión / Absorción de Pesos (semanal)',
         data,
         areas,
         methodology,

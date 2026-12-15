@@ -1,3 +1,4 @@
+import type { ChartDataRow } from '@/types';
 import { normalizeText } from './text';
 
 /** Spanish month names, the single month list of the site. */
@@ -62,6 +63,15 @@ export function isoToFecha(dateStr: string): string {
     return `${d.getUTCDate()} ${MONTHS_ES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(-2)}`;
 }
 
+/** Day range of two YYYY-MM-DD dates as the site writes dates, without year: '7 DIC', '7–11 DIC' or '30 NOV–4 DIC'. */
+export function isoRangeLabel(from: string, to: string): string {
+    const [start, end] = [from, to].map(iso => new Date(iso + 'T12:00:00Z'));
+    const day = (date: Date) => String(date.getUTCDate());
+    const month = (date: Date) => MONTHS_ES[date.getUTCMonth()];
+    if (from === to) return day(end) + ' ' + month(end);
+    return start.getUTCMonth() === end.getUTCMonth() ? day(start) + '–' + day(end) + ' ' + month(end) : day(start) + ' ' + month(start) + '–' + day(end) + ' ' + month(end);
+}
+
 export function isoToMonthLabel(dateStr: string): string {
     const d = new Date(dateStr + 'T12:00:00Z');
     return `${MONTHS_ES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(-2)}`;
@@ -93,9 +103,11 @@ export function fechaToISO(fecha: string): string {
 }
 
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** True when YYYY-MM-DD falls on Saturday or Sunday. Uses noon UTC so the civil date does not shift across time zones. */
 export function isWeekend(iso: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+    if (!ISO_DATE.test(iso)) return false;
     const day = new Date(`${iso}T12:00:00Z`).getUTCDay();
     return day === 0 || day === 6;
 }
@@ -107,6 +119,41 @@ export function nextBusinessDay(date: string): string {
         d.setUTCDate(d.getUTCDate() + 1);
     } while (isWeekend(d.toISOString().split('T')[0]));
     return d.toISOString().split('T')[0];
+}
+
+/** Monday (YYYY-MM-DD) of the Monday-to-Sunday week that contains the date. */
+function weekStart(iso: string): string {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    return d.toISOString().split('T')[0];
+}
+
+function finiteNumbers(rows: ChartDataRow[], key: string): number[] {
+    return rows.map(row => row[key]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+}
+
+/**
+ * One row per Monday-to-Sunday week of date-sorted daily rows (rows without a valid iso_fecha are skipped), labelled with its day range, Monday to the last day, and dated with that last day.
+ * `sum` keys are flows: the sum of the week's values (null when none exists). `last` keys are levels: the week's last value that exists.
+ */
+export function aggregateByWeek(rows: ChartDataRow[], { sum, last }: { sum: string[]; last: string[] }): ChartDataRow[] {
+    const weeks = new Map<string, ChartDataRow[]>();
+    for (const row of rows.filter(item => ISO_DATE.test(String(item.iso_fecha)))) {
+        const key = weekStart(String(row.iso_fecha));
+        weeks.set(key, [...(weeks.get(key) ?? []), row]);
+    }
+    return [...weeks.values()].map(days => {
+        const lastDay = days[days.length - 1];
+        return {
+            fecha: isoRangeLabel(weekStart(String(lastDay.iso_fecha)), String(lastDay.iso_fecha)),
+            iso_fecha: lastDay.iso_fecha,
+            ...Object.fromEntries(sum.map(key => {
+                const values = finiteNumbers(days, key);
+                return [key, values.length ? values.reduce((total, value) => total + value, 0) : null];
+            })),
+            ...Object.fromEntries(last.map(key => [key, finiteNumbers(days, key).at(-1) ?? null])),
+        };
+    });
 }
 
 export { MONTHS_ES };

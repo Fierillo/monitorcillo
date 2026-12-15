@@ -23,73 +23,62 @@ function row(iso: string, values: Partial<ChartDataRow> = {}): ChartDataRow {
 }
 
 describe('prepareEmisionChartData', () => {
-    it('keeps a weekday whose activity is all zeros as a 0 point', () => {
-        const thursday = row('2026-11-19', { BCRA: 10, CompraDolares: 1, TOTAL: 10, ACUMULADO: 10 });
-        const wednesday = row('2026-11-25', { BCRA: 0, CompraDolares: 0, Licitaciones: 0, 'Efecto Tesoro': 0, TOTAL: 0, ACUMULADO: 10, TC: 1400 });
+    function flows(iso: string, [BCRA, Licitaciones, efectoTesoro, otros]: number[], ACUMULADO: number, TC: number): ChartDataRow {
+        return row(iso, { BCRA, Licitaciones, 'Efecto Tesoro': efectoTesoro, 'Otros BCRA': otros, TOTAL: BCRA + Licitaciones + efectoTesoro + otros, ACUMULADO, TC });
+    }
+    /** BCRA and Licitaciones are known for days whose Tesoro effect, Otros and totals are not published yet. */
+    function unpublished(iso: string): ChartDataRow {
+        return row(iso, { BCRA: 3, Licitaciones: 2, 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null, TC: 1030 });
+    }
+    const daily = [
+        flows('2026-12-03', [-6, 0, 2, -7], 3, 1010),
+        flows('2026-12-02', [10, -4, 3, 5], 14, 1000),
+        flows('2026-12-07', [8, 1, 0, 2], 14, 1015),
+        flows('2026-12-08', [4, 0, 1, -1], 18, 1020),
+        unpublished('2026-12-09'),
+        unpublished('2026-12-10'),
+        unpublished('2026-12-14'),
+    ];
+    const weeks = prepareEmisionChartData(daily);
+    const barKeys = ['BCRA', 'Licitaciones', 'Efecto Tesoro', 'Otros BCRA'];
 
-        const chart = prepareEmisionChartData([thursday, wednesday]);
-
-        expect(chart.map(item => item.iso_fecha)).toEqual(['2026-11-19', '2026-11-25']);
-        expect(chart.at(-1)).toMatchObject({ iso_fecha: '2026-11-25', BCRA: 0, CompraDolares: 0, TOTAL: 0, ACUMULADO: 10, TC: 1400 });
-    });
-
-    it('still skips a weekend whose activity is all zeros', () => {
-        const friday = row('2026-11-20', { BCRA: 8, TOTAL: 8, ACUMULADO: 8 });
-        const saturday = row('2026-11-21', { BCRA: 0, CompraDolares: 0, Licitaciones: 0, 'Efecto Tesoro': 0, TOTAL: 0, ACUMULADO: 8 });
-        const sunday = row('2026-11-22', { BCRA: 0, CompraDolares: 0, Licitaciones: 0, 'Efecto Tesoro': 0, TOTAL: 0, ACUMULADO: 8 });
-        const monday = row('2026-11-23', { BCRA: 2, TOTAL: 2, ACUMULADO: 10 });
-
-        const chart = prepareEmisionChartData([friday, saturday, sunday, monday]);
-
-        expect(chart.map(item => item.iso_fecha)).toEqual(['2026-11-20', '2026-11-23']);
-    });
-
-    it('skips an inactive weekend after the last Treasury day, without Tesoro effect or red line', () => {
-        const friday = row('2026-12-04', { BCRA: 8, 'Efecto Tesoro': null, TOTAL: null, ACUMULADO: null });
-        const saturday = row('2026-12-05', { BCRA: 0, CompraDolares: 0, Licitaciones: 0, 'Efecto Tesoro': null, TOTAL: null, ACUMULADO: null });
-
-        expect(prepareEmisionChartData([friday, saturday]).map(item => item.iso_fecha)).toEqual(['2026-12-04']);
-    });
-
-    it('keeps a weekend that has activity', () => {
-        const saturday = row('2026-11-21', { BCRA: 5, TOTAL: 5, ACUMULADO: 5 });
-
-        expect(prepareEmisionChartData([saturday])).toEqual([expect.objectContaining({ iso_fecha: '2026-11-21', BCRA: 5, TOTAL: 5 })]);
-    });
-
-    it('does not invent missing days, including holidays without a row', () => {
-        // 16-17 Feb 2026 are Carnival in the admin calendar; if Neon has no row, the chart must not invent one.
-        const friday = row('2026-02-13', { BCRA: 4, TOTAL: 4, ACUMULADO: 4 });
-        const wednesday = row('2026-02-18', { BCRA: 1, TOTAL: 1, ACUMULADO: 5 });
-
-        const chart = prepareEmisionChartData([wednesday, friday]);
-
-        expect(chart.map(item => item.iso_fecha)).toEqual(['2026-02-13', '2026-02-18']);
-    });
-
-    it('leaves accumulated totals unchanged when a weekday zero sits between active days', () => {
-        const first = row('2026-11-19', { BCRA: 10, TOTAL: 10, ACUMULADO: 10 });
-        const zeroWeekday = row('2026-11-20', { BCRA: 0, CompraDolares: 0, Licitaciones: 0, 'Efecto Tesoro': 0, TOTAL: 0, ACUMULADO: 10 });
-        const later = row('2026-11-23', { BCRA: 5, TOTAL: 5, ACUMULADO: 15 });
-
-        const chart = prepareEmisionChartData([later, zeroWeekday, first]);
-
-        expect(chart.map(item => [item.iso_fecha, item.TOTAL, item.ACUMULADO])).toEqual([
-            ['2026-11-19', 10, 10],
-            ['2026-11-20', 0, 10],
-            ['2026-11-23', 5, 15],
+    it('sums each Monday-to-Sunday week of bars, whatever the input order, labelled by its range and with the last TC', () => {
+        expect(weeks).toMatchObject([
+            { fecha: '30 NOV–3 DIC', iso_fecha: '2026-12-03', BCRA: 4, Licitaciones: -4, 'Efecto Tesoro': 5, 'Otros BCRA': -2, TC: 1010 },
+            { fecha: '7–8 DIC', iso_fecha: '2026-12-08', BCRA: 12, Licitaciones: 1, 'Efecto Tesoro': 1, 'Otros BCRA': 1, TC: 1020 },
         ]);
-        expect(chart.at(-1)?.ACUMULADO).toBe(15);
-        expect(chart.at(-1)?.iso_fecha).toBe('2026-11-23');
     });
 
-    it('nulls a TC of 0 but keeps a real TC on a zero-activity weekday', () => {
-        const withRate = row('2026-11-25', { TOTAL: 0, TC: 1400 });
-        const withoutRate = row('2026-11-24', { TOTAL: 0, TC: 0 });
+    it('splits the summed bar into its sign series instead of summing the daily ones', () => {
+        expect(weeks[0]).toMatchObject({ BCRA_POS: 4, BCRA_NEG: null, Licitaciones_POS: null, Licitaciones_NEG: -4, OtrosBCRA_POS: null, OtrosBCRA_NEG: -2 });
+    });
 
-        const chart = prepareEmisionChartData([withRate, withoutRate]);
+    it('keeps the sum of the weeks equal to the sum of the published days', () => {
+        const sumOf = (rows: ChartDataRow[], keys: string[]) => rows.reduce((total, item) => total + keys.reduce((inner, key) => inner + Number(item[key] ?? 0), 0), 0);
 
-        expect(chart.find(item => item.iso_fecha === '2026-11-25')?.TC).toBe(1400);
-        expect(chart.find(item => item.iso_fecha === '2026-11-24')?.TC).toBeNull();
+        expect(sumOf(weeks, barKeys)).toBe(daily.filter(day => day.TOTAL !== null).reduce((total, day) => total + Number(day.TOTAL), 0));
+    });
+
+    it('leaves out the days past the publication cut, so a week there draws nothing', () => {
+        expect(weeks.map(week => week.iso_fecha)).toEqual(['2026-12-03', '2026-12-08']);
+    });
+
+    it('counts an active weekend in its own week and does not invent missing days', () => {
+        const chart = prepareEmisionChartData([
+            flows('2026-11-20', [8, 0, 0, 0], 8, 1000),
+            flows('2026-11-21', [5, 0, 0, 0], 13, 1000),
+            flows('2026-11-23', [2, 0, 0, 0], 15, 1000),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.BCRA])).toEqual([['2026-11-21', 13], ['2026-11-23', 2]]);
+    });
+
+    it('nulls a TC of 0, so the week keeps the last real TC', () => {
+        const chart = prepareEmisionChartData([
+            row('2026-11-24', { TOTAL: 0, TC: 1400 }),
+            row('2026-11-25', { TOTAL: 0, TC: 0 }),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.TC])).toEqual([['2026-11-25', 1400]]);
     });
 });
