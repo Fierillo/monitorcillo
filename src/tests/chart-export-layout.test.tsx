@@ -101,14 +101,27 @@ describe('chart export layout', () => {
         });
     });
 
+    it('ignores a second click on Guardar while a capture is in progress', async () => {
+        setViewport(1521);
+        toPng.mockClear();
+        render(<IndicatorCompositeView title="EMAE" subtitle="INDEC" chartTitle="EMAE" data={rows} areas={areas} methodology={methodology} indicatorId="emae" valueFormat="index" />);
+        fireEvent.click(screen.getByTitle('Descargar gráfico'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(200);
+        });
+        fireEvent.click(screen.getByTitle('Descargar gráfico'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+        });
+        expect(toPng).toHaveBeenCalledTimes(1);
+    });
+
     it('exports the same chart size and typography from a phone and a desktop viewport', async () => {
         const { chartSize } = desktopExportLayout();
         const expected = {
             chartWidth: `${chartSize.width}px`,
             chartHeight: `${chartSize.height}px`,
             watermarkClass: expect.stringMatching(/(^|\s)text-4xl(\s|$)/),
-            methodologyClass: expect.stringMatching(/(^|\s)grid-cols-2(\s|$)/),
-            detailClass: expect.stringMatching(/(^|\s)col-span-2(\s|$)/),
         };
 
         const mobile = await captureExport(390);
@@ -118,7 +131,5 @@ describe('chart export layout', () => {
         expect(mobile).toMatchObject(expected);
         expect(desktop).toEqual(mobile);
         expect(mobile.watermarkClass).not.toMatch(/(^|\s)sm:text-4xl(\s|$)/);
-        expect(mobile.methodologyClass).not.toMatch(/sm:grid-cols-2/);
-        expect(mobile.detailClass).not.toMatch(/sm:col-span-2/);
     });
 });

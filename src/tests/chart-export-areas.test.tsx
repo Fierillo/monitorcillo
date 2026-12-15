@@ -31,11 +31,10 @@ function renderExport(count: number) {
         areas={stackedAreas} methodology={[]} valueFormat="percent" yAxisDecimals={1} leftAxisDomain={[0, 5]}
         xAxisKey="iso_fecha" labelByXAxisValue={new Map()} highlightedAreas={new Set()}
         selectedMonth={null} selectByMonth={false} showTooltipTotal={false} referenceLines={[]}
-        rangePreview={null} committedRange={[0, count - 1]} crosshair={null} captureTooltip={null}
+        rangePreview={null} committedRange={[0, count - 1]} crosshair={null}
         isMobile={false} isCapturing
-        onPrepareDownload={() => undefined} onDownloadChart={() => undefined} onSelectMonth={() => undefined}
+        onDownloadChart={() => undefined} onSelectMonth={() => undefined}
         onToggleHighlight={() => undefined} onCrosshairClick={() => undefined} onCrosshairUnlock={() => undefined}
-        onHoverTooltipChange={() => undefined}
     />);
 }
 

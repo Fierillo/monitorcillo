@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CompositeChartCard from '../components/indicators/CompositeChartCard';
 import type { AreaConfig } from '@/types/chart';
@@ -22,7 +22,7 @@ function monthlyRows(count: number) {
     }));
 }
 
-function renderChart({ count, areas = stackedBars, width = 1000, isMobile = false, isCapturing = true, onHoverTooltipChange = () => undefined }: { count: number; areas?: AreaConfig[]; width?: number; isMobile?: boolean; isCapturing?: boolean; onHoverTooltipChange?: (state: unknown) => void }) {
+function renderChart({ count, areas = stackedBars, width = 1000, isMobile = false, isCapturing = true }: { count: number; areas?: AreaConfig[]; width?: number; isMobile?: boolean; isCapturing?: boolean }) {
     const rows = monthlyRows(count);
     const chartContainerRef = createRef<HTMLDivElement>();
     const chart = (capturing: boolean) => <CompositeChartCard
@@ -32,11 +32,10 @@ function renderChart({ count, areas = stackedBars, width = 1000, isMobile = fals
         areas={areas} methodology={[]} valueFormat="percent" yAxisDecimals={1} leftAxisDomain={[0, count + 5]}
         xAxisKey="iso_fecha" labelByXAxisValue={new Map()} highlightedAreas={new Set()}
         selectedMonth={null} selectByMonth={false} showTooltipTotal={false} referenceLines={[]}
-        rangePreview={null} committedRange={[0, count - 1]} crosshair={null} captureTooltip={null}
+        rangePreview={null} committedRange={[0, count - 1]} crosshair={null}
         isMobile={isMobile} isCapturing={capturing}
-        onPrepareDownload={() => undefined} onDownloadChart={() => undefined} onSelectMonth={() => undefined}
+        onDownloadChart={() => undefined} onSelectMonth={() => undefined}
         onToggleHighlight={() => undefined} onCrosshairClick={() => undefined} onCrosshairUnlock={() => undefined}
-        onHoverTooltipChange={onHoverTooltipChange}
     />;
     const view = render(chart(true));
     if (!isCapturing) view.rerender(chart(false));
@@ -101,10 +100,9 @@ describe('bar chart edges', () => {
         expectWithinPixel(Number(firstX), axis.left);
     });
 
-    it('aims the mobile touch crosshair at the center of the touched bar', () => {
+    it('aims the mobile touch crosshair at the center of the touched bar', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-        const onHoverTooltipChange = vi.fn();
-        const { container, chartContainerRef } = renderChart({ count: 30, width: 390, isMobile: true, isCapturing: false, onHoverTooltipChange });
+        const { container, chartContainerRef } = renderChart({ count: 30, width: 390, isMobile: true, isCapturing: false });
         const lastColumn = barColumns(container).at(-1)!;
         const lastColumnCenter = (lastColumn.left + lastColumn.right) / 2;
         const chart = chartContainerRef.current!;
@@ -114,10 +112,11 @@ describe('bar chart edges', () => {
         act(() => { vi.advanceTimersByTime(500); });
         fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientX: lastColumn.right - 1, clientY: 200, isPrimary: true });
 
-        const touched = onHoverTooltipChange.mock.lastCall![0] as { x: number; label: string };
-        expect(touched.label).toBe('MES 29');
-        expectWithinPixel(touched.x, lastColumnCenter);
         vi.useRealTimers();
+        expect(container.querySelector('[data-crosshair-tip]')?.textContent).toContain('MES 29');
+        const guide = container.querySelector('.recharts-hover-crosshair-guide line')!;
+        await waitFor(() => expect(guide.getAttribute('display')).toBe('block'));
+        expectWithinPixel(Number(guide.getAttribute('x1')), lastColumnCenter);
     });
 });
 

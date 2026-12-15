@@ -1,4 +1,4 @@
-import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
+import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
 
 
 export const SPANISH_MONTHS: Record<string, string> = {
@@ -298,6 +298,21 @@ export function resolveLeftAxisDomain(
         ...collectAxisExtentValues(visibleData, areas, { yAxisId: 'left', highlightedAreas }),
         ...referenceLines.map(reference => reference.value),
     ]);
+}
+
+/** A crosshair pinned on the on-screen chart, re-placed on the chart being exported (other size): same data point, same relative height. A crosshair that is not pinned is never exported. */
+export function placeExportCrosshair(
+    crosshair: ChartCrosshairState | null,
+    rows: ChartDataRow[],
+    size: { width: number; height: number },
+    plot: { left: number; right: number },
+): ChartCrosshairState | null {
+    if (!crosshair?.locked || !crosshair.label) return null;
+    const index = rows.findIndex(row => String(row.fecha ?? row.iso_fecha) === crosshair.label);
+    if (index < 0) return null;
+    const scale = crosshair.chartHeight ? size.height / crosshair.chartHeight : 1;
+    const x = chartXForIndex({ index, count: rows.length, ...plot, width: size.width });
+    return { x, y: crosshair.y * scale, locked: true, label: crosshair.label, chartHeight: size.height };
 }
 
 export function parseActiveTooltipIndex(index: ChartClickState['activeTooltipIndex']): number | null {

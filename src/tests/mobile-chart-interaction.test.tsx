@@ -32,6 +32,9 @@ vi.mock('recharts', () => ({
     YAxis: () => null,
 }));
 
+/** Text of the on-screen hover tooltip, or null when no crosshair is active. */
+const hoverTip = () => document.querySelector('[data-crosshair-tip]')?.textContent ?? null;
+
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
@@ -55,11 +58,10 @@ describe('mobile chart interaction', () => {
             xAxisKey="iso_fecha" labelByXAxisValue={new Map(rows.map(row => [row.iso_fecha, row.fecha]))}
             highlightedAreas={new Set()} selectedMonth={null} selectByMonth={false}
             showTooltipTotal={false} referenceLines={[]} rangePreview={null} committedRange={[0, 120]}
-            crosshair={null} captureTooltip={null} isMobile={false} isCapturing={false}
-            onPrepareDownload={() => undefined} onDownloadChart={() => undefined}
+            crosshair={null} isMobile={false} isCapturing={false}
+            onDownloadChart={() => undefined}
             onSelectMonth={() => undefined} onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined} onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />;
         const { rerender } = render(chart);
 
@@ -140,16 +142,13 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 49]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         type TickProps = { index: number; visibleTicksCount: number; payload: { value: string }; tickFormatter?: (value: unknown, index: number) => string };
@@ -193,16 +192,13 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 199]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         expect(recharts.xAxisProps?.interval).toBe(0);
@@ -235,16 +231,13 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 49]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         const viewport = screen.getByTestId('chart-scroll-viewport');
@@ -274,12 +267,11 @@ describe('mobile chart interaction', () => {
             methodology={[]} valueFormat="percent" yAxisDecimals={1} leftAxisDomain={[0, 501]}
             xAxisKey="iso_fecha" labelByXAxisValue={new Map()} highlightedAreas={new Set()}
             selectedMonth={null} selectByMonth={false} showTooltipTotal={false} referenceLines={[]}
-            rangePreview={null} committedRange={[0, 500]} crosshair={null} captureTooltip={null}
+            rangePreview={null} committedRange={[0, 500]} crosshair={null}
             isMobile isCapturing={false}
-            onPrepareDownload={() => undefined} onDownloadChart={() => undefined}
+            onDownloadChart={() => undefined}
             onSelectMonth={() => undefined} onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined} onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         expect(recharts.barProps?.isAnimationActive).toBe(false);
@@ -311,17 +303,14 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 5]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             rangeSelectControl={<button type="button">Acotar rango</button>}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         const axis = screen.getByTestId('chart-scroll-viewport');
@@ -358,17 +347,14 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[3, 7]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             rangeSelection={{ selection: { phase: 'end', index: 5, startIndex: 3, endIndex: 7 }, maxIndex: 9, onSelectionChange: () => undefined, onCommit: () => undefined, onCancel: () => undefined }}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />);
 
         expect(screen.getByTestId('range-picker-date').textContent).toBe('MES 5');
@@ -402,17 +388,14 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 4]}
             crosshair={null}
-            captureTooltip={null}
             isMobile={isMobile}
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             rangeSelection={{ selection, maxIndex: 4, onSelectionChange: () => undefined, onCommit: () => undefined, onCancel: () => undefined }}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={() => undefined}
         />;
 
         const { rerender } = render(card(true));
@@ -428,7 +411,6 @@ describe('mobile chart interaction', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const rows = Array.from({ length: 3 }, (_, index) => ({ fecha: `MES ${index}`, iso_fecha: `2026-0${index + 1}-01`, value: index }));
         const chartContainerRef = createRef<HTMLDivElement>();
-        const onHoverTooltipChange = vi.fn();
         const onCrosshairClick = vi.fn();
         render(<CompositeChartCard
             title="Indicador" chartTitle="Gráfico" captureRef={createRef<HTMLDivElement>()}
@@ -440,13 +422,11 @@ describe('mobile chart interaction', () => {
             selectedMonth={null} selectByMonth={false} showTooltipTotal={false}
             referenceLines={[]} rangePreview={null} committedRange={[0, 2]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined} onDownloadChart={() => undefined}
+            onDownloadChart={() => undefined}
             onSelectMonth={() => undefined} onToggleHighlight={() => undefined}
             onCrosshairClick={onCrosshairClick} onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={onHoverTooltipChange}
         />);
 
         const chart = chartContainerRef.current!;
@@ -455,11 +435,11 @@ describe('mobile chart interaction', () => {
         fireEvent.pointerDown(chart, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 100, isPrimary: true });
         holdTouch();
         fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 100, isPrimary: true });
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 0' }));
+        expect(hoverTip()).toContain('MES 0');
         fireEvent.pointerDown(chart, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 330, isPrimary: true });
         fireEvent.pointerMove(chart, { pointerId: 1, pointerType: 'touch', clientX: 280, clientY: 330, isPrimary: true });
 
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 2' }));
+        expect(hoverTip()).toContain('MES 2');
         fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientX: 280, clientY: 330, isPrimary: true });
         expect(chart.style.minWidth).toBe(initialWidth);
         expect(onCrosshairClick).not.toHaveBeenCalled();
@@ -471,7 +451,6 @@ describe('mobile chart interaction', () => {
         const rows = Array.from({ length: 3 }, (_, index) => ({ fecha: `MES ${index}`, iso_fecha: `2026-0${index + 1}-01`, value: index }));
         const areas = [{ key: 'value', name: 'Valor', color: '#C9A44C', type: 'line' as const }];
         const chartContainerRef = createRef<HTMLDivElement>();
-        const onHoverTooltipChange = vi.fn();
         const chart = (visible: typeof rows) => <CompositeChartCard
             title="Indicador"
             chartTitle="Gráfico"
@@ -495,16 +474,13 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 2]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             onCrosshairClick={() => undefined}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={onHoverTooltipChange}
         />;
 
         const { rerender } = render(chart(rows));
@@ -518,14 +494,13 @@ describe('mobile chart interaction', () => {
         rerender(chart([...rows]));
         fireEvent.pointerMove(element, { pointerId: 1, pointerType: 'touch', clientX: 280, clientY: 100, isPrimary: true });
 
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 2' }));
+        expect(hoverTip()).toContain('MES 2');
     });
 
     it('leaves an inactive chart to the page when the thumb slides over it', () => {
         const rows = Array.from({ length: 3 }, (_, index) => ({ fecha: `MES ${index}`, iso_fecha: `2026-0${index + 1}-01`, value: index }));
         const chartContainerRef = createRef<HTMLDivElement>();
         const onCrosshairClick = vi.fn();
-        const onHoverTooltipChange = vi.fn();
         render(<CompositeChartCard
             title="Indicador"
             chartTitle="Gráfico"
@@ -549,16 +524,13 @@ describe('mobile chart interaction', () => {
             rangePreview={null}
             committedRange={[0, 2]}
             crosshair={null}
-            captureTooltip={null}
             isMobile
             isCapturing={false}
-            onPrepareDownload={() => undefined}
             onDownloadChart={() => undefined}
             onSelectMonth={() => undefined}
             onToggleHighlight={() => undefined}
             onCrosshairClick={onCrosshairClick}
             onCrosshairUnlock={() => undefined}
-            onHoverTooltipChange={onHoverTooltipChange}
         />);
 
         const chart = chartContainerRef.current!;
@@ -567,7 +539,7 @@ describe('mobile chart interaction', () => {
         fireEvent.pointerMove(chart, { pointerId: 1, pointerType: 'touch', clientX: 220, clientY: 120, isPrimary: true });
         fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientX: 220, clientY: 120, isPrimary: true });
 
-        expect(onHoverTooltipChange).not.toHaveBeenCalledWith(expect.objectContaining({ label: expect.any(String) }));
+        expect(hoverTip()).toBeNull();
         expect(chart.style.touchAction).toBe('pan-x pan-y');
         expect(onCrosshairClick).not.toHaveBeenCalled();
 
@@ -581,7 +553,6 @@ describe('mobile chart interaction', () => {
         const chartContainerRef = createRef<HTMLDivElement>();
         const onCrosshairClick = vi.fn();
         const onCrosshairUnlock = vi.fn();
-        const onHoverTooltipChange = vi.fn();
         const { container } = render(<CompositeChartCard
             title="Indicador" chartTitle="Gráfico" captureRef={createRef<HTMLDivElement>()}
             chartContainerRef={chartContainerRef} chartSize={{ width: 320, height: 360 }}
@@ -591,11 +562,10 @@ describe('mobile chart interaction', () => {
             xAxisKey="iso_fecha" labelByXAxisValue={new Map()} highlightedAreas={new Set()}
             selectedMonth={null} selectByMonth={false} showTooltipTotal={false}
             referenceLines={[]} rangePreview={null} committedRange={[0, 2]}
-            crosshair={null} captureTooltip={null} isMobile isCapturing={false}
-            onPrepareDownload={() => undefined} onDownloadChart={() => undefined}
+            crosshair={null} isMobile isCapturing={false}
+            onDownloadChart={() => undefined}
             onSelectMonth={() => undefined} onToggleHighlight={() => undefined}
             onCrosshairClick={onCrosshairClick} onCrosshairUnlock={onCrosshairUnlock}
-            onHoverTooltipChange={onHoverTooltipChange}
             {...overrides}
         />);
         const chart = chartContainerRef.current!;
@@ -609,18 +579,18 @@ describe('mobile chart interaction', () => {
             holdTouch();
             fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientX, clientY, isPrimary: true });
         };
-        return { container, chart, tap, longPress, onCrosshairClick, onCrosshairUnlock, onHoverTooltipChange };
+        return { container, chart, tap, longPress, onCrosshairClick, onCrosshairUnlock };
     };
 
     it('activates the hover crosshair on a long press anywhere without pinning it; a short tap does nothing', () => {
-        const { chart, tap, longPress, onCrosshairClick, onHoverTooltipChange } = renderTouchChart();
+        const { chart, tap, longPress, onCrosshairClick } = renderTouchChart();
         tap(40, 80);
         holdTouch();
-        expect(onHoverTooltipChange).not.toHaveBeenCalledWith(expect.objectContaining({ label: expect.any(String) }));
+        expect(hoverTip()).toBeNull();
         longPress(160, 355);
         fireEvent.click(chart.querySelector('[data-testid="chart-surface"]') ?? chart);
 
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 1', locked: false }));
+        expect(hoverTip()).toContain('MES 1');
         expect(onCrosshairClick).not.toHaveBeenCalled();
         expect(chart.style.touchAction).toBe('none');
         expect(chart.style.userSelect).toBe('none');
@@ -628,22 +598,22 @@ describe('mobile chart interaction', () => {
     });
 
     it('a simple tap anywhere deactivates the crosshair, on the chart or elsewhere on the page', () => {
-        const { chart, tap, longPress, onCrosshairClick, onCrosshairUnlock, onHoverTooltipChange } = renderTouchChart();
+        const { chart, tap, longPress, onCrosshairClick, onCrosshairUnlock } = renderTouchChart();
         longPress(40, 80);
         tap(160, 100);
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(null);
+        expect(hoverTip()).toBeNull();
         expect(chart.style.touchAction).toBe('pan-x pan-y');
 
         longPress(40, 80);
         fireEvent.pointerDown(document.body, { pointerId: 2, pointerType: 'touch', clientX: 5, clientY: 5, isPrimary: true });
         fireEvent.pointerUp(document.body, { pointerId: 2, pointerType: 'touch', clientX: 5, clientY: 5, isPrimary: true });
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(null);
+        expect(hoverTip()).toBeNull();
         expect(onCrosshairUnlock).not.toHaveBeenCalled();
         expect(onCrosshairClick).not.toHaveBeenCalled();
     });
 
     it('stays off after a deactivating tap even when the browser emits compatibility mouse events', () => {
-        const { chart, longPress, onHoverTooltipChange } = renderTouchChart();
+        const { chart, longPress } = renderTouchChart();
         const surface = chart.querySelector('[data-testid="chart-surface"]')!;
         longPress(40, 80);
         const tapPoint = { clientX: 160, clientY: 100 };
@@ -656,19 +626,19 @@ describe('mobile chart interaction', () => {
         fireEvent.mouseUp(surface, tapPoint);
         fireEvent.click(surface, tapPoint);
 
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(null);
+        expect(hoverTip()).toBeNull();
         expect(chart.style.touchAction).toBe('pan-x pan-y');
     });
 
     it('still hovers with a real mouse on a mobile-sized chart', () => {
-        const { chart, onHoverTooltipChange } = renderTouchChart();
+        const { chart } = renderTouchChart();
         fireEvent.pointerMove(chart, { pointerId: 9, pointerType: 'mouse', clientX: 160, clientY: 100 });
         fireEvent.mouseMove(chart.querySelector('[data-testid="chart-surface"]')!);
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 1' }));
+        expect(hoverTip()).toContain('MES 1');
     });
 
     it('tapping Guardar keeps the active crosshair and its hover through the whole mobile tap sequence', () => {
-        const { chart, longPress, onHoverTooltipChange } = renderTouchChart();
+        const { chart, longPress } = renderTouchChart();
         longPress(160, 100);
         const save = screen.getByTitle('Descargar gráfico');
         const at = { clientX: 300, clientY: 10 };
@@ -681,29 +651,26 @@ describe('mobile chart interaction', () => {
         fireEvent.mouseUp(save, at);
         fireEvent.click(save, at);
 
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 1' }));
+        expect(hoverTip()).toContain('MES 1');
         expect(chart.style.touchAction).toBe('none');
     });
 
-    it('reports the hover with the chart height so exports can re-place it', () => {
-        const { longPress, onHoverTooltipChange } = renderTouchChart();
-        longPress(160, 100);
-        expect(onHoverTooltipChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'MES 1', y: 100, chartHeight: 360, tooltipPosition: { y: expect.any(Number) } }));
+    const exportChart = (crosshair: Parameters<typeof CompositeChartCard>[0]['crosshair']) => renderTouchChart({ isMobile: false, isCapturing: true, forceDesktopLayout: true, chartSize: desktopExportLayout().chartSize, crosshair });
+
+    it('exports a pinned crosshair and its tooltip on its data point at the same relative height, whatever size it was pinned at', () => {
+        const { container } = exportChart({ x: 160, y: 100, locked: true, label: 'MES 1', chartHeight: 360 });
+        const [vertical, horizontal] = [...container.querySelectorAll('.recharts-crosshair-guide line')];
+        const { width, height } = desktopExportLayout().chartSize;
+        expect(Number(horizontal.getAttribute('y1'))).toBeCloseTo(100 * height / 360);
+        expect(Number(vertical.getAttribute('x1'))).toBeGreaterThan(width * 0.4);
+        expect(Number(vertical.getAttribute('x1'))).toBeLessThan(width * 0.6);
+        expect(container.querySelector('[data-crosshair-tip]')?.textContent).toContain('MES 1');
     });
 
-    it('exports the active crosshair and its tooltip at the same relative position', () => {
-        const { container } = renderTouchChart({
-            isMobile: false, isCapturing: true, forceDesktopLayout: true,
-            captureTooltip: { x: 160, y: 100, locked: false, label: 'MES 1', chartHeight: 360, tooltipPosition: { y: 50 } },
-        });
-        const [vertical, horizontal] = [...container.querySelectorAll('.recharts-crosshair-guide line')];
-        const exportHeight = desktopExportLayout().chartSize.height;
-        expect(Number(horizontal.getAttribute('y1'))).toBeCloseTo(100 * exportHeight / 360);
-        expect(Number(vertical.getAttribute('x1'))).toBeGreaterThan(500);
-        expect(Number(vertical.getAttribute('x1'))).toBeLessThan(740);
-        const tooltip = [...container.querySelectorAll<HTMLElement>('.absolute.z-10')].find(element => element.style.top)!;
-        expect(parseFloat(tooltip.style.top)).toBeCloseTo(50 * exportHeight / 360);
-        expect(tooltip.textContent).toContain('MES 1');
+    it('exports no crosshair and no tooltip when it is not pinned', () => {
+        const { container } = exportChart({ x: 160, y: 100, locked: false, label: 'MES 1', chartHeight: 360, tooltipPosition: { y: 50 } });
+        expect(container.querySelector('.recharts-crosshair-guide')).toBeNull();
+        expect(container.querySelector('[data-crosshair-tip]')).toBeNull();
     });
 
     it('auto-scrolls the page while the active crosshair is dragged near the viewport bottom', () => {

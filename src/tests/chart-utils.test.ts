@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AreaConfig, ChartDataRow } from '@/types';
 import { chartTickShapes } from './chart-tick-shapes';
-import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
+import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, placeExportCrosshair, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
 
 describe('collectAxisExtentValues', () => {
     it('uses positive and negative stack totals for mixed-sign columns', () => {
@@ -339,6 +339,37 @@ describe('x tick density on a wide chart', () => {
         expect(ticks.length).toBeGreaterThan(12);
         expect(12 % step).toBe(0);
         expect(new Set(ticks.map(tick => tick.slice(5, 7))).size).toBe(12 / step);
+    });
+});
+
+describe('placeExportCrosshair', () => {
+    const rows = [{ fecha: 'MES 0' }, { fecha: 'MES 1' }, { fecha: 'MES 2' }];
+    const exportSize = { width: 1000, height: 780 };
+    const plot = { left: 60, right: 40 };
+    const pinned = { x: 160, y: 100, locked: true, label: 'MES 1', chartHeight: 360, tooltipPosition: { x: 5, y: 50 } };
+
+    it('re-places a pinned crosshair on its data point and relative height of the export chart', () => {
+        expect(placeExportCrosshair(pinned, rows, exportSize, plot)).toEqual({
+            x: 60 + (1000 - 60 - 40) / 2,
+            y: 100 * 780 / 360,
+            locked: true,
+            label: 'MES 1',
+            chartHeight: 780,
+        });
+    });
+
+    it('never exports a crosshair that is not pinned', () => {
+        expect(placeExportCrosshair({ ...pinned, locked: false }, rows, exportSize, plot)).toBeNull();
+        expect(placeExportCrosshair(null, rows, exportSize, plot)).toBeNull();
+    });
+
+    it('drops a pinned crosshair whose data point is not in the exported rows', () => {
+        expect(placeExportCrosshair({ ...pinned, label: 'OTRO' }, rows, exportSize, plot)).toBeNull();
+        expect(placeExportCrosshair({ ...pinned, label: undefined }, rows, exportSize, plot)).toBeNull();
+    });
+
+    it('keeps the height when the pinned crosshair did not record its chart height', () => {
+        expect(placeExportCrosshair({ ...pinned, chartHeight: undefined }, rows, exportSize, plot)?.y).toBe(100);
     });
 });
 

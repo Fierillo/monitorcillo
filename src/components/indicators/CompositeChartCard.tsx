@@ -17,7 +17,7 @@ import CustomLegend from '../chart/CustomLegend';
 import MobileRangePicker from '../chart/MobileRangePicker';
 import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-tooltip-store';
 import MethodologySection from '../chart/MethodologySection';
-import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, chartXForIndex, collectAxisExtentValues, createRoundTicks, formatAxisValueByType, formatValueByType, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
+import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, collectAxisExtentValues, createRoundTicks, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
 import { desktopExportLayout } from '../chart/export-layout';
 import type { ChartLayout } from '../chart/utils';
 
@@ -47,7 +47,6 @@ type Props = {
     rangePreview: [number, number] | null;
     committedRange: [number, number];
     crosshair: ChartCrosshairState | null;
-    captureTooltip: ChartCrosshairState | null;
     isMobile: boolean;
     isCapturing: boolean;
     forceDesktopLayout?: boolean;
@@ -57,13 +56,11 @@ type Props = {
     rangeSelectControl?: ReactNode;
     rangeResetControl?: ReactNode;
     rangeSelection?: ChartMobileRangeSelection | null;
-    onPrepareDownload: () => void;
     onDownloadChart: () => void;
     onSelectMonth: (month: string | null) => void;
     onToggleHighlight: (key: string) => void;
     onCrosshairClick: (state: ChartClickState | null) => void;
     onCrosshairUnlock: () => void;
-    onHoverTooltipChange: (tooltip: ChartCrosshairState | null) => void;
 };
 
 type ChartRenderProps = Omit<Props, 'captureRef' | 'chartContainerRef'>;
@@ -81,7 +78,7 @@ export default function CompositeChartCard({ captureRef, chartContainerRef, ...c
             <div className={`${chartProps.forceDesktopLayout ? 'min-h-[850px] p-4' : 'w-full min-h-[600px] sm:min-h-[850px] p-2 sm:p-4'} bg-imperial-blue imperial-frame flex flex-col overflow-hidden`} style={chartProps.forceDesktopLayout ? { outline: 'none', width: exportLayout.cardWidth } : { outline: 'none' }} tabIndex={-1}>
                 <div ref={captureRef} className="flex-1 flex flex-col bg-imperial-blue overflow-hidden" style={captureStyle} tabIndex={-1}>
                     {renderProps.isCapturing ? <ExportHeader title={renderProps.title} subtitle={renderProps.subtitle} /> : null}
-                    <ChartHeader onPrepareDownload={renderProps.onPrepareDownload} onDownloadChart={renderProps.onDownloadChart} isCapturing={renderProps.isCapturing} viewSelector={renderProps.viewSelector} extraControl={<>{renderProps.rangeResetControl}{renderProps.rangeSelectControl}</>} />
+                    <ChartHeader onDownloadChart={renderProps.onDownloadChart} isCapturing={renderProps.isCapturing} viewSelector={renderProps.viewSelector} extraControl={<>{renderProps.rangeResetControl}{renderProps.rangeSelectControl}</>} />
                     <ChartCanvas {...renderProps} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} />
                     <CustomLegend areas={renderProps.areas} highlightedAreas={renderProps.highlightedAreas} onToggleHighlight={renderProps.onToggleHighlight} compact={renderProps.isCapturing} />
                     <MethodologySection methodology={renderProps.methodology} forceOpen={renderProps.isCapturing} />
@@ -100,7 +97,7 @@ function ExportFooter() {
     return <div className="mt-0.5 border-t border-imperial-gold/40 pt-1 text-center text-[3px] font-bold uppercase tracking-wider text-imperial-cyan"><span className="text-imperial-gold">Monitorcillo</span> fue hecho con amor por <span className="text-imperial-gold">Fierillo</span></div>;
 }
 
-function ChartHeader({ onPrepareDownload, onDownloadChart, isCapturing, viewSelector, extraControl }: { onPrepareDownload: () => void; onDownloadChart: () => void; isCapturing: boolean; viewSelector?: ReactNode; extraControl?: ReactNode }) {
+function ChartHeader({ onDownloadChart, isCapturing, viewSelector, extraControl }: { onDownloadChart: () => void; isCapturing: boolean; viewSelector?: ReactNode; extraControl?: ReactNode }) {
     if (isCapturing) return null;
 
     return (
@@ -108,7 +105,7 @@ function ChartHeader({ onPrepareDownload, onDownloadChart, isCapturing, viewSele
             <div>{viewSelector}</div>
             <div className="flex justify-end gap-2 w-full sm:w-auto">
                 {extraControl}
-                <button data-keep-crosshair onMouseDown={onPrepareDownload} onTouchStart={onPrepareDownload} onClick={onDownloadChart} className="no-capture border border-imperial-gold/60 text-imperial-gold px-3 py-1.5 text-xs sm:text-sm font-bold cursor-pointer hover:bg-imperial-gold hover:text-imperial-blue transition-colors flex items-center gap-2 w-full sm:w-auto justify-center" title="Descargar gráfico">
+                <button data-keep-crosshair onClick={onDownloadChart} className="no-capture border border-imperial-gold/60 text-imperial-gold px-3 py-1.5 text-xs sm:text-sm font-bold cursor-pointer hover:bg-imperial-gold hover:text-imperial-blue transition-colors flex items-center gap-2 w-full sm:w-auto justify-center" title="Descargar gráfico">
                     <ImageDown size={16} /> Guardar
                 </button>
             </div>
@@ -130,9 +127,9 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
         valueFormat: props.valueFormat,
         hasSecondaryAxis: Boolean(props.secondaryYAxis),
     }), [renderedAreas, props.visibleData.length, props.chartSize.width, props.isMobile, props.valueFormat, props.secondaryYAxis]);
-    const captureCrosshair = useMemo(
-        () => props.isCapturing && !props.crosshair?.locked ? placeCaptureCrosshair(props.captureTooltip, props.visibleData, props.chartSize, layout) : null,
-        [props.isCapturing, props.crosshair?.locked, props.captureTooltip, props.visibleData, props.chartSize, layout],
+    const shownCrosshair = useMemo(
+        () => props.isCapturing ? placeExportCrosshair(props.crosshair, props.visibleData, props.chartSize, layout.dataArea) : props.crosshair,
+        [props.isCapturing, props.crosshair, props.visibleData, props.chartSize, layout.dataArea],
     );
     const exportLayout = desktopExportLayout();
     const captureCanvasStyle = props.forceDesktopLayout ? { outline: 'none' as const, height: exportLayout.chartSize.height } : { outline: 'none' as const };
@@ -213,7 +210,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                         onCommit={props.rangeSelection.onCommit}
                         onCancel={props.rangeSelection.onCancel}
                     /> : null}
-                    {props.chartSize.width > 0 && props.chartSize.height > 0 ? <ResponsiveComposedChart {...props} crosshair={props.crosshair ?? captureCrosshair} layout={layout} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} isControlPressed={isControlPressed} hoverTooltipStore={hoverTooltipStore} /> : <div className="h-full min-h-[500px] w-full flex items-center justify-center text-imperial-cyan font-bold">Cargando gráfico...</div>}
+                    {props.chartSize.width > 0 && props.chartSize.height > 0 ? <ResponsiveComposedChart {...props} crosshair={shownCrosshair} layout={layout} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} isControlPressed={isControlPressed} hoverTooltipStore={hoverTooltipStore} /> : <div className="h-full min-h-[500px] w-full flex items-center justify-center text-imperial-cyan font-bold">Cargando gráfico...</div>}
                     {!props.isCapturing && !props.crosshair?.locked && !isControlPressed ? (
                         <HoverTooltipOverlay
                             store={hoverTooltipStore}
@@ -226,8 +223,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                             compact={props.isMobile}
                         />
                     ) : null}
-                    {props.crosshair?.locked && props.crosshair.label ? <CrosshairTooltip crosshair={props.crosshair} areas={renderedAreas} valueFormat={props.valueFormat} sortedData={props.sortedData} chartWidth={props.chartSize.width} chartHeight={props.chartSize.height} showTotal={props.showTooltipTotal} compact={props.isMobile} isCapturing={props.isCapturing} /> : null}
-                    {captureCrosshair?.label ? <CrosshairTooltip crosshair={captureCrosshair} areas={renderedAreas} valueFormat={props.valueFormat} sortedData={props.sortedData} chartWidth={props.chartSize.width} chartHeight={props.chartSize.height} showTotal={props.showTooltipTotal} compact={false} isCapturing /> : null}
+                    {shownCrosshair?.locked && shownCrosshair.label ? <CrosshairTooltip crosshair={shownCrosshair} areas={renderedAreas} valueFormat={props.valueFormat} sortedData={props.sortedData} chartWidth={props.chartSize.width} chartHeight={props.chartSize.height} showTotal={props.showTooltipTotal} compact={props.isMobile} isCapturing={props.isCapturing} /> : null}
                     {isControlPressed && !props.isCapturing ? (
                         <Image
                             ref={chainsawCursorRef}
@@ -249,23 +245,12 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
     );
 }
 
-/** The on-screen hover (possibly from a differently sized chart) mapped onto this chart: same data point, same relative height. */
-function placeCaptureCrosshair(tip: ChartCrosshairState | null, rows: ChartDataRow[], size: { width: number; height: number }, layout: ChartLayout): ChartCrosshairState | null {
-    if (!tip?.label) return null;
-    const index = rows.findIndex(row => String(row.fecha ?? row.iso_fecha) === tip.label);
-    if (index < 0) return null;
-    const scale = tip.chartHeight ? size.height / tip.chartHeight : 1;
-    const x = chartXForIndex({ index, count: rows.length, left: layout.dataArea.left, right: layout.dataArea.right, width: size.width });
-    const tooltipY = tip.tooltipPosition?.y;
-    return { x, y: tip.y * scale, locked: false, label: tip.label, tooltipPosition: tooltipY == null ? undefined : { y: tooltipY * scale } };
-}
-
 function AxisLabel({ label, color, right = false, control }: { label: string; color?: string; right?: boolean; control?: ReactNode }) {
     return <div className={`flex ${control ? 'w-14' : 'w-5'} shrink-0 items-center justify-center`}><div className={`${right ? 'rotate-90' : '-rotate-90'} flex flex-col items-center gap-1 whitespace-nowrap ${color ? '' : 'text-imperial-gold'} font-bold text-xs uppercase tracking-widest`} style={{ color }}><span>{label}</span>{control}</div></div>;
 }
 
 function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout; chartContainerRef: RefObject<HTMLDivElement | null>; scrollViewportRef: RefObject<HTMLDivElement | null>; isControlPressed: boolean; hoverTooltipStore: HoverTooltipStore }) {
-    const { chartContainerRef, chartSize, isCapturing, isControlPressed, isMobile, layout, onHoverTooltipChange, hoverTooltipStore, visibleData } = props;
+    const { chartContainerRef, chartSize, isCapturing, isControlPressed, isMobile, layout, hoverTooltipStore, visibleData } = props;
     const hoverVerticalRef = useRef<SVGLineElement | null>(null);
     const hoverHorizontalRef = useRef<SVGLineElement | null>(null);
     const rafRef = useRef<number | null>(null);
@@ -364,8 +349,7 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
         if (!isControlPressed) return;
         hideHoverCrosshair();
         hoverTooltipStore.clear();
-        onHoverTooltipChange(null);
-    }, [hideHoverCrosshair, hoverTooltipStore, isControlPressed, onHoverTooltipChange]);
+    }, [hideHoverCrosshair, hoverTooltipStore, isControlPressed]);
 
     const updateHoverCrosshair = (state: ChartClickState | null) => {
         if (props.crosshair?.locked || props.isCapturing || isControlPressed) {
@@ -378,7 +362,6 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
         if (!hoverPoint) {
             hideHoverCrosshair();
             hoverTooltipStore.clear();
-            props.onHoverTooltipChange(null);
             return;
         }
 
@@ -399,7 +382,6 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
         const tooltipHeight = props.isMobile ? 24 + tooltipRows * 15 : 40 + tooltipRows * 24;
         const tooltipY = calculateTooltipVerticalPosition(normalizedValues, y, props.chartSize.height, tooltipHeight);
         hoverTooltipStore.set({ label, x, y, tooltipY });
-        props.onHoverTooltipChange({ x, y, locked: false, label, tooltipPosition: { y: tooltipY }, chartHeight: props.chartSize.height });
 
         if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
         rafRef.current = requestAnimationFrame(() => {
@@ -420,7 +402,6 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
     const clearHover = () => {
         hideHoverCrosshair();
         hoverTooltipStore.clear();
-        onHoverTooltipChange(null);
     };
     const touchCrosshair = useTouchCrosshair<HTMLDivElement>({
         bounds: plotBounds,
@@ -506,7 +487,6 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
             onMouseLeave={() => {
                 hideHoverCrosshair();
                 hoverTooltipStore.clear();
-                props.onHoverTooltipChange(null);
                 setActiveComparisonGroup(null);
             }}
             onClick={(e: ChartClickState | null) => {

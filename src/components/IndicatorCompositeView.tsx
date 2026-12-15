@@ -153,8 +153,7 @@ export default function IndicatorCompositeView({
     const exportLayout = desktopExportLayout();
     const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
     const [crosshair, setCrosshair] = useState<ChartCrosshairState | null>(null);
-    const hoverTooltipRef = useRef<ChartCrosshairState | null>(null);
-    const [captureTooltip, setCaptureTooltip] = useState<ChartCrosshairState | null>(null);
+    const [exportCrosshair, setExportCrosshair] = useState<ChartCrosshairState | null>(null);
     const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
     const [isCapturing, setIsCapturing] = useState(false);
     const [previewRange, setPreviewRange] = useState<[number, number] | null>(null);
@@ -290,15 +289,12 @@ export default function IndicatorCompositeView({
     };
 
     const handleCrosshairClick = (state: ChartClickState | null) => {
-        setCrosshair(crosshairFromChartState(state, true));
+        const pinned = crosshairFromChartState(state, true);
+        setCrosshair(pinned && { ...pinned, chartHeight: chartSize.height });
     };
 
     const handleCrosshairUnlock = () => {
         setCrosshair(null);
-    };
-
-    const handleHoverTooltipChange = (tooltip: ChartCrosshairState | null) => {
-        hoverTooltipRef.current = tooltip;
     };
 
     const handleRangeCommit = (range: [number, number]) => {
@@ -317,12 +313,11 @@ export default function IndicatorCompositeView({
         startTransition(() => persistChartConfig({ rangeByView: nextRangeByView }));
     };
 
-    const handlePrepareDownload = () => {
-        setCaptureTooltip(crosshair?.locked ? null : hoverTooltipRef.current);
-    };
-
     const handleDownloadChart = async () => {
+        if (isCapturing) return;
         try {
+            // Frozen at click time: the export keeps this pinned crosshair (or none) even if the page crosshair changes while the image is made.
+            setExportCrosshair(crosshair?.locked ? crosshair : null);
             setIsCapturing(true);
             await new Promise(resolve => setTimeout(resolve, 600));
 
@@ -346,7 +341,7 @@ export default function IndicatorCompositeView({
             console.error('Error al descargar el gráfico:', err);
         } finally {
             setIsCapturing(false);
-            setCaptureTooltip(null);
+            setExportCrosshair(null);
         }
     };
 
@@ -380,8 +375,8 @@ export default function IndicatorCompositeView({
                     showTooltipTotal={activeShowTooltipTotal}
                     referenceLines={activeReferenceLines}
                     rangePreview={previewRange} committedRange={[rangeStart, rangeEnd]}
-                    crosshair={crosshair} captureTooltip={captureTooltip} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock} onHoverTooltipChange={handleHoverTooltipChange}
-                    isMobile={isMobile} isCapturing={false} onPrepareDownload={handlePrepareDownload} onDownloadChart={handleDownloadChart}
+                    crosshair={crosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
+                    isMobile={isMobile} isCapturing={false} onDownloadChart={handleDownloadChart}
                     rangeSelectControl={!isCapturing && sortedData.length > 1 ? (
                         <button
                             type="button"
@@ -426,8 +421,8 @@ export default function IndicatorCompositeView({
                             showTooltipTotal={activeShowTooltipTotal}
                             referenceLines={activeReferenceLines}
                             rangePreview={null} committedRange={[rangeStart, rangeEnd]}
-                            crosshair={crosshair?.locked ? crosshair : null} captureTooltip={captureTooltip} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock} onHoverTooltipChange={handleHoverTooltipChange}
-                            isMobile={false} isCapturing forceDesktopLayout onPrepareDownload={handlePrepareDownload} onDownloadChart={handleDownloadChart}
+                            crosshair={exportCrosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
+                            isMobile={false} isCapturing forceDesktopLayout onDownloadChart={handleDownloadChart}
                             onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} axisModeLabel={selectedMode?.label}
                         />
                     </div>
