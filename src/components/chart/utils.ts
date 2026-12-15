@@ -1,4 +1,4 @@
-import type { AreaConfig, ChartClickState, ChartDataRow, ValueFormat } from '@/types/chart';
+import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
 
 
 export const SPANISH_MONTHS: Record<string, string> = {
@@ -263,6 +263,41 @@ export function chartClickStateFromPointer({
     const index = chartIndexForX({ ...geometry, x });
 
     return { activeTooltipIndex: index, activeCoordinate: { x: chartXForIndex({ ...geometry, index }), y: clampedY } };
+}
+
+export function paddedAxisDomain(mode: 'auto' | 'auto-pad' | undefined, values: number[]): ChartAxisDomain {
+    if (values.length === 0) return [0, 10];
+
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min;
+
+    if (mode === 'auto-pad') {
+        const pad = range === 0 ? Math.max(Math.abs(min) * 0.1, 1) : range * 0.1;
+        return [min - pad, max + pad];
+    }
+
+    if (!mode || mode === 'auto') {
+        const pad = range === 0 ? 1 : range * 0.05;
+        return [min < 0 ? min - pad : 0, max + pad];
+    }
+
+    return [min, max];
+}
+
+/** The left axis domain: a configured fixed one as is, otherwise padded around the visible rows of the shown series and the reference lines. */
+export function resolveLeftAxisDomain(
+    configured: ChartAxisDomain | undefined,
+    visibleData: ChartDataRow[],
+    areas: AreaConfig[],
+    highlightedAreas: Set<string>,
+    referenceLines: ChartReferenceLine[],
+): ChartAxisDomain {
+    if (Array.isArray(configured)) return configured;
+    return paddedAxisDomain(configured, [
+        ...collectAxisExtentValues(visibleData, areas, { yAxisId: 'left', highlightedAreas }),
+        ...referenceLines.map(reference => reference.value),
+    ]);
 }
 
 export function parseActiveTooltipIndex(index: ChartClickState['activeTooltipIndex']): number | null {

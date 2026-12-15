@@ -3,11 +3,12 @@
 import { toPng } from 'html-to-image';
 import { MoveHorizontal, RotateCcw } from 'lucide-react';
 import { startTransition, useRef, useState, useEffect, useSyncExternalStore } from 'react';
-import type { ChartAxisDomain, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, IndicatorCompositeViewProps } from '@/types/chart';
+import type { ChartClickState, ChartCrosshairState, ChartReferenceLine, IndicatorCompositeViewProps } from '@/types/chart';
 import CompositeChartCard from './indicators/CompositeChartCard';
 import IndicatorHeader from './IndicatorHeader';
 import LoadingModal from './LoadingModal';
-import { collectAxisExtentValues, resolveChartHoverPoint } from './chart/utils';
+import { resolveChartHoverPoint } from './chart/utils';
+import { useCompositeChartData } from './chart/useCompositeChartData';
 import { desktopExportLayout } from './chart/export-layout';
 import { useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
 import { beginRangeSelection } from '@/lib/chart-range-selection';
@@ -43,13 +44,6 @@ function restoreBaseDateByView(config: Record<string, string> | undefined, views
         const date = config[view.id] ?? config[`${view.id}:${defaultModeId}`];
         return date ? [[view.id, date]] : [];
     }));
-}
-
-function clampChartRange(range: [number, number] | undefined, maxIndex: number): [number, number] {
-    if (!range) return [0, maxIndex];
-    const start = Math.min(Math.max(0, range[0]), maxIndex);
-    const end = Math.min(Math.max(range[1], start), maxIndex);
-    return [start, end];
 }
 
 export function restoreHighlightedAreasByView(config: Record<string, string[]>, views: IndicatorCompositeViewProps['views']): Record<string, Set<string>> {
@@ -92,32 +86,6 @@ async function addImagePadding(dataUrl: string, horizontalPadding: number, verti
     context.drawImage(image, horizontalPadding, verticalPadding);
 
     return canvas.toDataURL('image/png');
-}
-
-function paddedAxisDomain(mode: 'auto' | 'auto-pad' | undefined, values: number[]): ChartAxisDomain {
-    if (values.length === 0) return [0, 10];
-
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min;
-
-    if (mode === 'auto-pad') {
-        const pad = range === 0 ? Math.max(Math.abs(min) * 0.1, 1) : range * 0.1;
-        return [min - pad, max + pad];
-    }
-
-    if (!mode || mode === 'auto') {
-        const pad = range === 0 ? 1 : range * 0.05;
-        return [min < 0 ? min - pad : 0, max + pad];
-    }
-
-    return [min, max];
-}
-
-function chartRowSortKey(row: ChartDataRow): string {
-    if (typeof row?.iso_fecha === 'string' && row.iso_fecha) return row.iso_fecha;
-    if (typeof row?.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.fecha)) return row.fecha;
-    return '';
 }
 
 export default function IndicatorCompositeView({
@@ -163,37 +131,20 @@ export default function IndicatorCompositeView({
     const configuredReferenceLines = selectedView?.referenceLines ?? EMPTY_REFERENCE_LINES;
     const activeShowTooltipTotal = selectedMode?.showTooltipTotal ?? selectedView?.showTooltipTotal ?? showTooltipTotal;
     const memoryKey = activeViewId;
-    const validBaseRows = selectedView?.rebaseable
-        ? sourceData.filter(row => typeof row.iso_fecha === 'string' && activeAreas.every(area => {
-            const value = row[area.key];
-            return typeof value === 'number' && Number.isFinite(value) && value !== 0;
-        }))
-        : [];
-    const effectiveBaseRow = validBaseRows.find(row => row.iso_fecha === baseDateByView[memoryKey])
-        ?? validBaseRows.find(row => row.iso_fecha === selectedView?.defaultBaseDate)
-        ?? validBaseRows[0];
-    const effectiveBaseDate = typeof effectiveBaseRow?.iso_fecha === 'string' ? effectiveBaseRow.iso_fecha : null;
-    const activeData = selectedView?.rebaseable && effectiveBaseRow
-        ? sourceData.map(row => ({
-            ...row,
-            ...Object.fromEntries(activeAreas.map(area => {
-                const value = row[area.key];
-                const baseValue = effectiveBaseRow[area.key];
-                return [area.key, typeof value === 'number' && typeof baseValue === 'number' && baseValue !== 0 ? value / baseValue * 100 : null];
-            })),
-        }))
-        : sourceData;
+    const storedRange = storedConfig?.rangeByView?.[memoryKey]
+        ?? storedConfig?.rangeByView?.[`${memoryKey}:${selectedView?.modes?.[0]?.id ?? 'default'}`];
+    const { validBaseRows, effectiveBaseDate, validAreaKeys, highlightedAreas, sortedData, xAxisKey, labelByXAxisValue, referenceLines: activeReferenceLines, maxIndex, rangeStart, rangeEnd, visibleData, leftAxisDomain } = useCompositeChartData({
+        sourceData,
+        activeAreas,
+        rebaseable: Boolean(selectedView?.rebaseable),
+        baseDate: baseDateByView[memoryKey],
+        defaultBaseDate: selectedView?.defaultBaseDate,
+        highlightedKeys: highlightedAreasByView[activeViewId],
+        storedRange,
+        leftYAxisDomain: activeLeftYAxisDomain,
+        configuredReferenceLines,
+    });
     const activeYAxisLabel = selectedView?.rebaseable && effectiveBaseDate ? `Base 100 = ${formatBaseDate(effectiveBaseDate)}` : configuredYAxisLabel;
-    const activeReferenceLines = selectedView?.rebaseable && effectiveBaseDate
-        ? [...configuredReferenceLines, { value: 100, color: '#C9A44C', dash: [6, 4], foreground: true, outlineColor: '#000000' }]
-        : configuredReferenceLines;
-    const sortedData = [...activeData].sort((a, b) => chartRowSortKey(a).localeCompare(chartRowSortKey(b)));
-
-    const xAxisKey = sortedData.every((row) => typeof row?.iso_fecha === 'string' && row.iso_fecha) ? 'iso_fecha' : 'fecha';
-
-    const labelByXAxisValue = new Map(sortedData
-        .filter(row => row?.[xAxisKey] != null && row?.fecha != null)
-        .map(row => [String(row[xAxisKey]), String(row.fecha)]));
 
     const captureRef = useRef<HTMLDivElement>(null);
     const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -211,11 +162,6 @@ export default function IndicatorCompositeView({
     const [isMobile, setIsMobile] = useState(false);
     const [isReturning, setIsReturning] = useState(false);
 
-    const maxIndex = Math.max(0, sortedData.length - 1);
-    const storedRange = storedConfig?.rangeByView?.[memoryKey]
-        ?? storedConfig?.rangeByView?.[`${memoryKey}:${selectedView?.modes?.[0]?.id ?? 'default'}`];
-    const [rangeStart, rangeEnd] = clampChartRange(storedRange, maxIndex);
-
     const persistChartConfig = (patch: Partial<PersistedChartConfig>) => {
         writeStoredConfig(storageKey, {
             selectedViewId,
@@ -226,13 +172,10 @@ export default function IndicatorCompositeView({
         });
     };
 
-    const visibleData = sortedData.slice(rangeStart, rangeEnd + 1);
     const isSelectedMonthVisible = selectedMonth !== null && (selectByMonth
         ? visibleData.some(row => row.iso_fecha?.slice(5, 7) === selectedMonth)
         : visibleData.some(row => (row.iso_fecha || row.fecha) === selectedMonth));
     const activeMonth = isSelectedMonthVisible ? selectedMonth : null;
-    const validAreaKeys = new Set(activeAreas.map(area => area.legendKey || area.key));
-    const highlightedAreas = new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(key => validAreaKeys.has(key)));
 
     useEffect(() => {
         if (!isClient) return;
@@ -274,13 +217,6 @@ export default function IndicatorCompositeView({
         window.addEventListener('resize', checkMobile);
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
-
-    const leftAxisDomain: ChartAxisDomain = Array.isArray(activeLeftYAxisDomain)
-        ? activeLeftYAxisDomain
-        : paddedAxisDomain(activeLeftYAxisDomain, [
-            ...collectAxisExtentValues(visibleData, activeAreas, { yAxisId: 'left', highlightedAreas }),
-            ...activeReferenceLines.map(reference => reference.value),
-        ]);
 
     const viewSelector = (views && views.length > 1) || selectedView?.rebaseable || selectedView?.modeSelector === 'select' ? (
         <div className="no-capture flex w-full flex-wrap items-center gap-2 sm:w-auto">

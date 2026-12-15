@@ -3,9 +3,10 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IndicatorCompositeView from '../components/IndicatorCompositeView';
 import CompositeChartCard from '../components/indicators/CompositeChartCard';
-import type { ChartDataRow, ChartViewConfig } from '@/types';
+import type { ChartAxisDomain, ChartDataRow, ChartReferenceLine, ChartViewConfig } from '@/types';
 
-const received = vi.hoisted(() => [] as Array<{ selectedMonth: string | null; committedRange: [number, number]; visibleCount: number; chartTitle: string; rangeSelectControl: unknown; rangeResetControl: unknown; rangeSelection: unknown; chartSize: { width: number; height: number } }>);
+type Handed = { visibleData: ChartDataRow[]; sortedData: ChartDataRow[]; labelByXAxisValue: Map<string, string>; highlightedAreas: Set<string>; leftAxisDomain: ChartAxisDomain; referenceLines: ChartReferenceLine[] };
+const received = vi.hoisted(() => [] as Array<{ selectedMonth: string | null; committedRange: [number, number]; visibleCount: number; chartTitle: string; rangeSelectControl: unknown; rangeResetControl: unknown; rangeSelection: unknown; chartSize: { width: number; height: number } } & Handed>);
 
 vi.mock('../components/indicators/CompositeChartCard', () => ({
     default: (props: ComponentProps<typeof CompositeChartCard>) => {
@@ -18,6 +19,12 @@ vi.mock('../components/indicators/CompositeChartCard', () => ({
             rangeResetControl: props.rangeResetControl,
             rangeSelection: props.rangeSelection,
             chartSize: props.chartSize,
+            visibleData: props.visibleData,
+            sortedData: props.sortedData,
+            labelByXAxisValue: props.labelByXAxisValue,
+            highlightedAreas: props.highlightedAreas,
+            leftAxisDomain: props.leftAxisDomain,
+            referenceLines: props.referenceLines,
         });
         return (
             <div ref={props.chartContainerRef}>
@@ -25,6 +32,8 @@ vi.mock('../components/indicators/CompositeChartCard', () => ({
                 {props.rangeSelectControl}
                 {props.rangeResetControl}
                 <button type="button" onClick={() => props.onSelectMonth('2017-02-01')}>Elegir febrero</button>
+                <button type="button" onClick={() => props.onToggleHighlight('valor')}>Destacar valor</button>
+                <button type="button" onClick={() => props.onToggleHighlight('otro')}>Destacar otro</button>
             </div>
         );
     },
@@ -226,5 +235,133 @@ describe('chart derived state', () => {
         expect(received.at(-1)?.visibleCount).toBe(6);
         expect(received.at(-1)?.rangeSelection).toBeFalsy();
         vi.unstubAllGlobals();
+    });
+
+    describe('derived data identity', () => {
+        const sameData = (a: Handed, b: Handed) => a.visibleData === b.visibleData && a.sortedData === b.sortedData
+            && a.labelByXAxisValue === b.labelByXAxisValue && a.highlightedAreas === b.highlightedAreas;
+
+        it('hands the chart the same data after a re-render that changes nothing in it', () => {
+            renderChart(monthlyRows(12));
+            const before = received.at(-1)!;
+
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir febrero' }));
+
+            expect(received.at(-1)).not.toBe(before);
+            expect(received.at(-1)?.selectedMonth).toBe('2017-02-01');
+            expect(sameData(received.at(-1)!, before)).toBe(true);
+        });
+
+        it('hands a rebaseable chart the same data after a re-render that changes nothing in it', () => {
+            const rows = monthlyRows(12).map((row, index) => ({ ...row, valor: index + 1 }));
+            renderChart(rows, { views: [{ ...view('indice', 'Índice', rows), rebaseable: true, defaultBaseDate: '2017-01-01' }] });
+            const before = received.at(-1)!;
+
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir febrero' }));
+
+            expect(received.at(-1)?.selectedMonth).toBe('2017-02-01');
+            expect(sameData(received.at(-1)!, before)).toBe(true);
+        });
+
+        it('keeps the highlighted selection stable while the legend selection does not change', () => {
+            renderChart(monthlyRows(12));
+            fireEvent.click(screen.getByRole('button', { name: 'Destacar valor' }));
+            const before = received.at(-1)!;
+            expect([...before.highlightedAreas]).toEqual(['valor']);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir febrero' }));
+
+            expect(received.at(-1)?.selectedMonth).toBe('2017-02-01');
+            expect(sameData(received.at(-1)!, before)).toBe(true);
+        });
+
+        it('slices a new visible range when the stored range changes', () => {
+            renderChart(monthlyRows(12));
+            const picker = () => received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void } | undefined;
+            fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
+            act(() => picker()?.onCommit([3, 8]));
+
+            expect(received.at(-1)?.visibleData).toHaveLength(6);
+            expect(received.at(-1)?.visibleData[0]).toBe(received.at(-1)?.sortedData[3]);
+        });
+    });
+    describe('axis inputs identity', () => {
+        const rebaseRows = () => monthlyRows(12).map((row, index) => ({ ...row, valor: index + 1 }));
+        const rebaseView = (): ChartViewConfig => ({ ...view('indice', 'Índice', rebaseRows()), rebaseable: true, defaultBaseDate: '2017-01-01', referenceLines: [{ value: 50 }] });
+        const upperBound = () => (received.at(-1)!.leftAxisDomain as [number, number])[1];
+
+        it('hands the chart the same left domain after a re-render that changes nothing in it', () => {
+            renderChart(monthlyRows(12));
+            const before = received.at(-1)!;
+
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir febrero' }));
+
+            expect(received.at(-1)).not.toBe(before);
+            expect(received.at(-1)?.leftAxisDomain).toBe(before.leftAxisDomain);
+            expect(received.at(-1)?.referenceLines).toBe(before.referenceLines);
+        });
+
+        it('hands a rebaseable chart the same domain and reference lines after a re-render that changes nothing in them', () => {
+            renderChart(rebaseRows(), { views: [rebaseView()] });
+            const before = received.at(-1)!;
+
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir febrero' }));
+
+            expect(received.at(-1)?.selectedMonth).toBe('2017-02-01');
+            expect(received.at(-1)?.leftAxisDomain).toBe(before.leftAxisDomain);
+            expect(received.at(-1)?.referenceLines).toBe(before.referenceLines);
+        });
+
+        it('recomputes the domain when the visible range changes', () => {
+            vi.stubGlobal('innerWidth', 375);
+            renderChart(monthlyRows(12));
+            const before = received.at(-1)!.leftAxisDomain;
+            expect(upperBound()).toBeCloseTo(11.55);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
+            act(() => (received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void }).onCommit([3, 8]));
+
+            expect(received.at(-1)?.leftAxisDomain).not.toBe(before);
+            expect(upperBound()).toBeCloseTo(8.25);
+            vi.unstubAllGlobals();
+        });
+
+        it('recomputes the domain to the highlighted series when the legend selection changes', () => {
+            const rows = monthlyRows(12).map(row => ({ ...row, otro: 100 }));
+            const twoLines = [...areas, { key: 'otro', name: 'Otro', color: '#0ff', type: 'line' as const }];
+            renderChart(rows, { areas: twoLines });
+            expect(upperBound()).toBeCloseTo(105);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Destacar valor' }));
+
+            expect(upperBound()).toBeCloseTo(11.55);
+        });
+
+        it('recomputes the domain when the rebase date changes', () => {
+            renderChart(rebaseRows(), { views: [rebaseView()] });
+            const before = received.at(-1)!.leftAxisDomain;
+            expect(upperBound()).toBeCloseTo(1257.5); // 50 (reference line) to 1200, plus 5%
+
+            fireEvent.change(screen.getByLabelText('Mes base del índice'), { target: { value: '2017-04-01' } });
+
+            expect(received.at(-1)?.leftAxisDomain).not.toBe(before);
+            expect(upperBound()).toBeCloseTo(313.75); // 25 to 300, plus 5%
+        });
+
+        it('recomputes the reference lines when the view stops or starts being rebased, and keeps them when only the base date moves', () => {
+            const plain = { ...view('plano', 'Plano', rebaseRows()), referenceLines: [{ value: 50 }] };
+            renderChart(rebaseRows(), { views: [rebaseView(), plain] });
+            expect(received.at(-1)?.referenceLines.map(line => line.value)).toEqual([50, 100]);
+            const rebased = received.at(-1)!.referenceLines;
+
+            fireEvent.change(screen.getByLabelText('Mes base del índice'), { target: { value: '2017-04-01' } });
+            expect(received.at(-1)?.referenceLines).toBe(rebased);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Plano' }));
+            expect(received.at(-1)?.referenceLines.map(line => line.value)).toEqual([50]);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Índice' }));
+            expect(received.at(-1)?.referenceLines.map(line => line.value)).toEqual([50, 100]);
+        });
     });
 });

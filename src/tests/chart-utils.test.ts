@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AreaConfig, ChartDataRow } from '@/types';
 import { chartTickShapes } from './chart-tick-shapes';
-import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, parseActiveTooltipIndex, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
+import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
 
 describe('collectAxisExtentValues', () => {
     it('uses positive and negative stack totals for mixed-sign columns', () => {
@@ -338,5 +339,42 @@ describe('x tick density on a wide chart', () => {
         expect(ticks.length).toBeGreaterThan(12);
         expect(12 % step).toBe(0);
         expect(new Set(ticks.map(tick => tick.slice(5, 7))).size).toBe(12 / step);
+    });
+});
+
+describe('paddedAxisDomain', () => {
+    it('falls back to a fixed domain without values', () => {
+        expect(paddedAxisDomain('auto', [])).toEqual([0, 10]);
+    });
+
+    it('anchors at zero with 5% headroom by default, and follows negatives down', () => {
+        expect(paddedAxisDomain(undefined, [10, 110])).toEqual([0, 115]);
+        expect(paddedAxisDomain('auto', [-20, 80])).toEqual([-25, 85]);
+    });
+
+    it('pads both ends by 10% in auto-pad, and keeps a flat series visible', () => {
+        expect(paddedAxisDomain('auto-pad', [10, 110])).toEqual([0, 120]);
+        expect(paddedAxisDomain('auto-pad', [50, 50])).toEqual([45, 55]);
+    });
+});
+
+describe('resolveLeftAxisDomain', () => {
+    const rows = [{ fecha: 'A', a: 10, b: 500 }, { fecha: 'B', a: 110, b: 500 }];
+    const areas: AreaConfig[] = [
+        { key: 'a', name: 'A', color: '#111', type: 'line' },
+        { key: 'b', name: 'B', color: '#222', type: 'line' },
+    ];
+
+    it('returns a fixed domain as given, by reference', () => {
+        const fixed: [number, number] = [0, 7];
+        expect(resolveLeftAxisDomain(fixed, rows, areas, new Set(), [])).toBe(fixed);
+    });
+
+    it('spans the visible rows of every series plus the reference lines', () => {
+        expect(resolveLeftAxisDomain('auto', rows, areas, new Set(), [{ value: 800 }])).toEqual([0, 800 + 790 * 0.05]);
+    });
+
+    it('rescales to the highlighted series only', () => {
+        expect(resolveLeftAxisDomain('auto', rows, areas, new Set(['a']), [])).toEqual([0, 110 + 100 * 0.05]);
     });
 });
