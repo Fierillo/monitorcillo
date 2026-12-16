@@ -1,7 +1,6 @@
 import type { InflacionRawRow } from '@/types';
-import * as XLSX from 'xlsx';
 import { unstable_cache } from 'next/cache';
-import { excelSerialToIsoMonth, extractFileLinks, fetchJson, fetchTableSeries, readWorkbook, type TableSeriesSpec } from './protocols';
+import { excelSerialToIsoMonth, extractFileLinks, fetchJson, fetchTableSeries, readWorkbook, sheetRows, type TableSeriesSpec } from './protocols';
 import { parsePdf } from './protocols/pdf';
 import { addMonths, argentinaToday, isoDate, isoToMonthLabel, latestDate, MONTH_NAMES_ES, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
@@ -390,8 +389,7 @@ function parseExcelDate(serial: unknown): string | null {
 
 /** Monthly IPC medians of every REM survey, from the "Base de Datos Completa" sheet of BCRA's historical workbook. */
 function parseRemHistory(buffer: Buffer): RemExpectationSurvey[] {
-    const sheet = readWorkbook(buffer).Sheets['Base de Datos Completa'];
-    const rows = sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null }) as unknown[][] : [];
+    const rows = sheetRows(readWorkbook(buffer).Sheets['Base de Datos Completa'], { raw: true });
     const bySurvey = new Map<string, RemExpectationSurvey>();
     for (const [surveyed, variable, reference, period, median] of rows) {
         const surveyDate = parseExcelDate(surveyed);

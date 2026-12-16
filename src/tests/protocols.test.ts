@@ -26,6 +26,16 @@ describe('ingest protocols', () => {
         ]);
     });
 
+    it('keeps the stored cell values instead of their displayed text when asked for raw rows', () => {
+        const buffer = Buffer.from(XLSX.write(buildWorkbook(), { type: 'buffer', bookType: 'xlsx' }));
+
+        expect(sheetRows(readWorkbook(buffer).Sheets.Serie, { raw: true })).toEqual([
+            ['fecha', 'valor'],
+            ['2026-01-01', 1.2],
+            [null, 3],
+        ]);
+    });
+
     it('reports no rows for a sheet the workbook does not have', () => {
         const buffer = Buffer.from(XLSX.write(buildWorkbook(), { type: 'buffer', bookType: 'xlsx' }));
 

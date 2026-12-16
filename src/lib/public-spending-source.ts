@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { ChartDataRow } from '@/types';
-import { extractFileLinks, readWorkbook } from './protocols';
+import { extractFileLinks, readWorkbook, sheetRows } from './protocols';
 import { ARGENTINA_GOB_ORIGIN } from './sync/constants';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './sync/http-client';
 import { PRESUPUESTO_PBI_BY_YEAR } from './presupuesto-source';
@@ -53,7 +53,7 @@ export function parsePublicSpendingWorkbook(buffer: ArrayBuffer | Uint8Array): P
     const sheet = workbook.Sheets['% del PIB'];
     if (!sheet) throw new Error('Failed to parse public spending workbook. Missing "% del PIB" sheet.');
 
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
+    const rows = sheetRows(sheet, { raw: true });
     const headers = rows[3] ?? [];
     const totalRow = rows.find(row => row[0] === '1.0');
     const debtServiceRow = rows.find(row => row[0] === '1.4');
@@ -81,7 +81,7 @@ export function parsePublicSpendingAbsoluteWorkbook(
     const sheet = workbook.Sheets['$ corrientes'];
     if (!sheet) throw new Error('Failed to parse public spending workbook. Missing "$ corrientes" sheet.');
 
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
+    const rows = sheetRows(sheet, { raw: true });
     const headers = rows[3] ?? [];
     const column = headers.findIndex(header => String(header) === String(year));
     const totalRow = rows.find(row => row[0] === '1.0');
@@ -138,9 +138,7 @@ export function parseProvincialExecutionWorkbook(buffer: ArrayBuffer | Uint8Arra
     const sheetName = workbook.SheetNames.find(name => /\bTRIM\b/i.test(name));
     const quarters = QUARTER_NUMERALS.indexOf(sheetName?.match(/\b(IV|I{1,3})\s+TRIM/i)?.[1].toLowerCase() ?? '') + 1;
     if (!sheetName || quarters === 0) throw new Error('Failed to parse provincial execution workbook. Missing quarterly TRIM sheet.');
-    const sheet = workbook.Sheets[sheetName];
-
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
+    const rows = sheetRows(workbook.Sheets[sheetName], { raw: true });
     const headerRow = rows.find(row => row.some(cell => String(cell).trim() === 'Total'));
     const totalColumn = headerRow?.findIndex(cell => String(cell).trim() === 'Total') ?? -1;
     const primaryRow = rows.find(row => String(row[0]).toLowerCase().includes('gastos primarios'));
