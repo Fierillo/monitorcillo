@@ -1,5 +1,5 @@
 export type { ProtocolDocument } from './document';
-export { extractFileLinks, parseUtdtAssetDate, type HtmlFileLink } from './html';
+export { absoluteUrl, extractFileLinks, parseUtdtAssetDate, type HtmlFileLink } from './html';
 export { fetchJson, parseJson } from './json';
 export { fetchPdf, parsePdf, type PdfContent } from './pdf';
 export { excelSerialToIsoMonth, firstSheetRows, readWorkbook, sheetRows } from './workbook';

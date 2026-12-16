@@ -1,12 +1,12 @@
 import type { IcgRawRow } from '@/types';
 import { extractFileLinks, readWorkbook, sheetRows } from './protocols';
+import { UTDT_ORIGIN } from './sync/constants';
 import { fetchBufferFromUrl } from './sync/http-client';
 import { parsePeriod } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { UTDT_ICG_CALENDAR_URL, decodeUtdtPageHtml, fetchIcgCalendarSchedule, icgNextPublicationFromSchedule, icgPublicationDateFromSchedule, readIcgCalendarImageText, type IcgDiffusionEntry } from './release-calendars';
 
-const UTDT_ICG_DATA_PAGE_URL = 'https://www.utdt.edu/listado_contenidos.php?id_item_menu=28756';
-const UTDT_ORIGIN = 'https://www.utdt.edu';
+const UTDT_ICG_DATA_PAGE_URL = `${UTDT_ORIGIN}/listado_contenidos.php?id_item_menu=28756`;
 type IcgSourceReport = {
     rows: IcgRawRow[];
     publishedAt: string | null;

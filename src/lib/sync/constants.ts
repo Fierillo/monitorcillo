@@ -1,3 +1,4 @@
+export const UTDT_ORIGIN = 'https://www.utdt.edu';
 export const EMAE_WORKBOOK_URL = 'https://www.indec.gob.ar/ftp/cuadros/economia/sh_emae_mensual_base2004.xls';
 export const EMAE_SECTOR_WORKBOOK_URL = 'https://www.indec.gob.ar/ftp/cuadros/economia/sh_emae_actividad_base2004.xls';
 export const EMAE_PUBLICATION_PAGE_URL = 'https://www.indec.gob.ar/Nivel4/Tema/3/9/48';

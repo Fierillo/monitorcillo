@@ -1,14 +1,14 @@
 import type { PobrezaRawRow } from '@/types';
 import { argentinaToday, isoDate, latestDate, monthNumber } from './normalize/dates';
-import { extractFileLinks, fetchJson, fetchPdf, parseUtdtAssetDate } from './protocols';
+import { absoluteUrl, extractFileLinks, fetchJson, fetchPdf, parseUtdtAssetDate } from './protocols';
+import { UTDT_ORIGIN } from './sync/constants';
 import { fetchLastModifiedDate, fetchTextFromUrl } from './sync/http-client';
 import { mergeByFecha } from './sync/merge-raw';
 import { firstUsable, minLatestAnnualPeriod } from './sync/source-chain';
 import { fetchTimeSeries } from './sync/time-series-client';
 
 const INDEC_POBREZA_SERIES_ID = '64.2_POBLACION_NUA_0_0_34_74';
-const UTDT_POBREZA_URL = 'https://www.utdt.edu/ver_contenido.php?id_contenido=22217&id_item_menu=36605';
-const UTDT_ORIGIN = 'https://www.utdt.edu';
+const UTDT_POBREZA_URL = `${UTDT_ORIGIN}/ver_contenido.php?id_contenido=22217&id_item_menu=36605`;
 const UTDT_SHINY_URL = 'https://mrozada.shinyapps.io/shinynowcast/';
 const UCA_REPO_ORIGIN = 'https://repositorio.uca.edu.ar';
 const UCA_POBREZA_SEARCH_URL = `${UCA_REPO_ORIGIN}/simple-search?query=%22privaciones+socio-econ%C3%B3micas+de+los+hogares+urbanos%22+OR+%22condiciones+materiales+de+vida+de+los+hogares+y+la+poblaci%C3%B3n%22&sort_by=dc.date.issued_dt&order=desc&rpp=20`;
@@ -49,10 +49,6 @@ type PobrezaSourceReport = {
     sourcePublications?: Array<{ id: string; publishedAt: string; periodDate: string | null }>;
 };
 
-function absoluteUtdtUrl(url: string): string {
-    return url.startsWith('http') ? url : `${UTDT_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
-}
-
 function stripHtml(html: string): string {
     return html.replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -68,7 +64,7 @@ export function parseUtdtChartImageUrl(html: string): string | null {
         ?? Array.from(html.matchAll(/<img\s+src=["']([^"']+\.(?:png|webp|jpe?g))["']/gi))
             .map(match => match[1])
             .find(src => /\/imagen\/_\d+\.(?:png|webp|jpe?g)$/i.test(src));
-    return matched ? absoluteUtdtUrl(matched) : null;
+    return matched ? absoluteUrl(matched, UTDT_ORIGIN) : null;
 }
 
 /** Archive of monthly nowcast reports linked on the UTDT page (period label → PDF). */

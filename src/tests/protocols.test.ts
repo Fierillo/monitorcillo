@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
-import { excelSerialToIsoMonth, extractFileLinks, firstSheetRows, parseJson, readWorkbook, sheetRows } from '../lib/protocols';
+import { absoluteUrl, excelSerialToIsoMonth, extractFileLinks, firstSheetRows, parseJson, readWorkbook, sheetRows } from '../lib/protocols';
 
 describe('ingest protocols', () => {
     it('parses JSON payloads', () => {
@@ -62,5 +62,12 @@ describe('ingest protocols', () => {
             { href: 'https://www.utdt.edu/download.php?fname=nowcast.pdf', label: 'Mar26Ago26' },
             { href: 'https://www.indec.gob.ar/ftp/sh_ipc.xls', label: 'IPC' },
         ]);
+    });
+
+    it('resolves a relative link against an origin and keeps absolute links', () => {
+        expect(absoluteUrl('/imagen/_1.png', 'https://www.utdt.edu')).toBe('https://www.utdt.edu/imagen/_1.png');
+        expect(absoluteUrl('imagen/_1.png', 'https://www.utdt.edu')).toBe('https://www.utdt.edu/imagen/_1.png');
+        expect(absoluteUrl('https://cdn.example.org/a.png', 'https://www.utdt.edu')).toBe('https://cdn.example.org/a.png');
+        expect(absoluteUrl('http://cdn.example.org/a.png', 'https://www.utdt.edu')).toBe('http://cdn.example.org/a.png');
     });
 });

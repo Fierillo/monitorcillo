@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { MONTH_NAMES_ES, isoDate } from './normalize/dates';
+import { absoluteUrl } from './protocols/html';
 import { readPdfLayout, type PdfLayout } from './protocols/pdf-layout';
+import { UTDT_ORIGIN } from './sync/constants';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './sync/http-client';
 
-export const UTDT_ICG_CALENDAR_URL = 'https://www.utdt.edu/ver_contenido.php?id_contenido=25418&id_item_menu=41666';
+export const UTDT_ICG_CALENDAR_URL = `${UTDT_ORIGIN}/ver_contenido.php?id_contenido=25418&id_item_menu=41666`;
 
 export type IcgDiffusionEntry = {
     period: string;
@@ -124,8 +126,7 @@ export function parseIcgCalendarImageUrl(html: string): string | null {
     const section = html.match(/Cronograma de difusi[oó]n[\s\S]{0,2000}?<img[^>]+src=["']([^"']+)["']/i);
     const src = section?.[1];
     if (!src) return null;
-    if (src.startsWith('http://') || src.startsWith('https://')) return src;
-    return `https://www.utdt.edu${src.startsWith('/') ? '' : '/'}${src}`;
+    return absoluteUrl(src, UTDT_ORIGIN);
 }
 
 export function icgPublicationDateFromSchedule(schedule: IcgDiffusionEntry[], periodIso: string): string | null {

@@ -12,7 +12,8 @@ function stripTags(value: string): string {
     return value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function absoluteUrl(href: string, origin?: string): string {
+/** A link as an absolute URL: kept when it already is one, else resolved against the origin (when given). */
+export function absoluteUrl(href: string, origin?: string): string {
     if (href.startsWith('http://') || href.startsWith('https://')) return href;
     if (!origin) return href;
     return `${origin}${href.startsWith('/') ? '' : '/'}${href}`;
