@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { DepositosPrestamosRawRow } from '@/types';
-import { excelSerialToIsoMonth, readWorkbook } from './protocols';
+import { excelSerialToIsoMonth, parseJson, readWorkbook } from './protocols';
 import { isoDate } from './normalize/dates';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './sync/http-client';
 
@@ -54,7 +54,7 @@ function addDebtorSectorRatios(sheet: XLSX.WorkSheet, groupName: string, rawKey:
 export function parseLatestBankReportPageUrl(text: string): string {
     let response: unknown;
     try {
-        response = JSON.parse(text);
+        response = parseJson(text);
     } catch {
         throw new Error('Failed to find the latest BCRA bank report. The publication catalog returned invalid JSON.');
     }

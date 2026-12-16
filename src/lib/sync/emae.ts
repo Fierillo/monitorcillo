@@ -7,15 +7,15 @@ import { EMAE_PUBLICATION_PAGE_URL } from './constants';
 import { fetchEmaeSectorWorkbookRows, fetchEmaeWorkbookRows } from './cache';
 import { fetchTextFromUrl } from './http-client';
 import { mergeByFecha } from './merge-raw';
-import { fetchTableSeries } from '../protocols';
+import { fetchJson, fetchTableSeries } from '../protocols';
 
 export async function fetchEmaeRaw(): Promise<{ rows: EmaeRawRow[]; publishedAt: string | null }> {
-    const [rows, sectorRows, publicationHtml, historicalRows, populationText] = await Promise.all([
+    const [rows, sectorRows, publicationHtml, historicalRows, populationResponse] = await Promise.all([
         fetchEmaeWorkbookRows(),
         fetchEmaeSectorWorkbookRows(),
         fetchTextFromUrl(EMAE_PUBLICATION_PAGE_URL),
         fetchTableSeries(EMAE_HISTORICAL_CSV),
-        fetchTextFromUrl('https://api.worldbank.org/v2/country/ARG/indicator/SP.POP.TOTL?format=json&date=1992:2025&per_page=100'),
+        fetchJson('https://api.worldbank.org/v2/country/ARG/indicator/SP.POP.TOTL?format=json&date=1992:2025&per_page=100'),
     ]);
 
     const publishedAt = parseEmaePublicationDate(publicationHtml);
@@ -28,7 +28,7 @@ export async function fetchEmaeRaw(): Promise<{ rows: EmaeRawRow[]; publishedAt:
         throw new Error(`Failed to extend EMAE history to 1993. Verify dates and seasonally adjusted indices in ${EMAE_HISTORICAL_CSV.url}, including overlap with the INDEC workbook.`);
     }
 
-    const populationRows = parseWorldBankPopulation(JSON.parse(populationText));
+    const populationRows = parseWorldBankPopulation(populationResponse.content);
     if (populationRows.length < 2) {
         throw new Error('Failed to parse Argentina population history. Verify World Bank series SP.POP.TOTL.');
     }

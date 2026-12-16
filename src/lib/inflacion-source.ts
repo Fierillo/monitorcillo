@@ -1,7 +1,7 @@
 import type { InflacionRawRow } from '@/types';
 import * as XLSX from 'xlsx';
 import { unstable_cache } from 'next/cache';
-import { excelSerialToIsoMonth, extractFileLinks, fetchTableSeries, readWorkbook, type TableSeriesSpec } from './protocols';
+import { excelSerialToIsoMonth, extractFileLinks, fetchJson, fetchTableSeries, readWorkbook, type TableSeriesSpec } from './protocols';
 import { parsePdf } from './protocols/pdf';
 import { addMonths, argentinaToday, isoDate, isoToMonthLabel, latestDate, MONTH_NAMES_ES, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
@@ -248,7 +248,7 @@ async function equilibraRowsFromPosts(posts: EquilibraPost[]): Promise<Equilibra
 }
 
 async function fetchEquilibraWpJsonRows(): Promise<EquilibraRow[]> {
-    const posts = JSON.parse(await fetchTextFromUrl(`${EQUILIBRA_ORIGIN}/wp-json/wp/v2/posts?categories=19&per_page=100`)) as Array<{ date?: string; title?: { rendered?: string }; link?: string }>;
+    const posts = (await fetchJson(`${EQUILIBRA_ORIGIN}/wp-json/wp/v2/posts?categories=19&per_page=100`)).content as Array<{ date?: string; title?: { rendered?: string }; link?: string }>;
     return equilibraRowsFromPosts(posts
         .filter(post => /mensual/i.test(post.title?.rendered ?? ''))
         .map(post => ({ title: post.title?.rendered ?? '', link: post.link ?? '', publishedAt: isoDateFromHttpDate(post.date) })));
@@ -358,8 +358,7 @@ export async function fetchRemRows(): Promise<InflacionRawRow[]> {
 
 async function fetchRemReport(): Promise<InflacionSourceReport> {
     try {
-        const text = await fetchTextFromUrl(REM_BCRA_API_URL);
-        const json = JSON.parse(text) as RemApiResponse;
+        const json = (await fetchJson(REM_BCRA_API_URL)).content as RemApiResponse;
         const rows: InflacionRawRow[] = [];
 
         for (const entry of json.datos ?? []) {

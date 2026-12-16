@@ -1,5 +1,5 @@
 import { PBI_USD_ANNUAL_SERIES_ID, PBI_USD_QUARTERLY_SERIES_ID } from './balanza/schema';
-import { fetchTextFromUrl } from './sync/http-client';
+import { fetchJson } from './protocols';
 import { seriesValueMap } from './sync/series';
 import { fetchTimeSeries } from './sync/time-series-client';
 
@@ -23,12 +23,12 @@ export function parseWorldBankGdpUsdMillions(payload: unknown): Map<string, numb
 }
 
 export async function fetchAnnualPbiUsdMillions(): Promise<Map<string, number>> {
-    const [worldBankText, indec] = await Promise.all([
-        fetchTextFromUrl(WORLD_BANK_GDP_URL),
+    const [worldBank, indec] = await Promise.all([
+        fetchJson(WORLD_BANK_GDP_URL),
         fetchTimeSeries({ ids: [PBI_USD_QUARTERLY_SERIES_ID, PBI_USD_ANNUAL_SERIES_ID] }),
     ]);
 
-    const values = parseWorldBankGdpUsdMillions(JSON.parse(worldBankText));
+    const values = parseWorldBankGdpUsdMillions(worldBank.content);
     const quarterly = seriesValueMap(indec.data || []);
     for (const [fecha, pbi] of quarterly) {
         if (fecha >= '2004-01-01') values.set(fecha, pbi);
