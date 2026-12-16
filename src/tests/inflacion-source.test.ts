@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { describe, expect, it, vi } from 'vitest';
-import { fetchRemExpectationsHistory, fetchRemRows, INDEC_IPC_CSV, parseEquilibraRssItem, parseIndecIpcPressRelease, parseIpcOnlineRssItem } from '../lib/inflacion-source';
+import { fetchIpcOnlineRows, fetchRemExpectationsHistory, fetchRemRows, INDEC_IPC_CSV, parseEquilibraRssItem, parseIndecIpcPressRelease, parseIpcOnlineRssItem } from '../lib/inflacion-source';
 
 const http = vi.hoisted(() => ({ fetchTextFromUrl: vi.fn(), fetchBufferFromUrl: vi.fn() }));
 vi.mock('../lib/sync/http-client', async (importOriginal) => ({ ...await importOriginal<object>(), ...http }));
@@ -134,6 +134,37 @@ describe('parseIpcOnlineRssItem', () => {
         const xml = '<title>Octubre 2026</title><description><![CDATA[Inflación: 1,65% en el mes]]></description>';
 
         expect(parseIpcOnlineRssItem(xml)).toEqual({ fecha: '2026-10-01', ipc_online: 1.65 });
+    });
+});
+
+describe('fetchIpcOnlineRows', () => {
+    const item = (month: string, value: string) => `<item><title>${month} 2026</title><description><![CDATA[Inflación: ${value}% en el mes]]></description></item>`;
+    const feed = (url: string, pages: Record<string, string>) => {
+        const page = new URL(url).searchParams.get('paged') ?? '1';
+        return pages[page] === undefined ? Promise.reject(new Error(`page ${page} failed`)) : Promise.resolve(pages[page]);
+    };
+
+    it('walks the feed pages, skipping repeated months, until a page brings no new month', async () => {
+        http.fetchTextFromUrl.mockReset();
+        http.fetchTextFromUrl.mockImplementation((url: string) => feed(url, {
+            1: item('Octubre', '1,65') + item('Septiembre', '2'),
+            2: item('Septiembre', '2') + item('Agosto', '1,9'),
+            3: item('Agosto', '1,9'),
+        }));
+
+        expect(await fetchIpcOnlineRows()).toEqual([
+            { fecha: '2026-08-01', ipc_online: 1.9 },
+            { fecha: '2026-09-01', ipc_online: 2 },
+            { fecha: '2026-10-01', ipc_online: 1.65 },
+        ]);
+        expect(http.fetchTextFromUrl).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps the months of the first pages when a later page fails', async () => {
+        http.fetchTextFromUrl.mockReset();
+        http.fetchTextFromUrl.mockImplementation((url: string) => feed(url, { 1: item('Octubre', '1,65') }));
+
+        expect(await fetchIpcOnlineRows()).toEqual([{ fecha: '2026-10-01', ipc_online: 1.65 }]);
     });
 });
 

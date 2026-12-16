@@ -37,6 +37,7 @@ const INDEC_IPIM_CSV: TableSeriesSpec<'ipim'> = {
     fields: { ipim: { column: 'indice_ipim' } },
 };
 const IPC_ONLINE_FEED_URL = 'https://ipconlinebb.wordpress.com/feed/';
+const IPC_ONLINE_MAX_PAGES = 10;
 const REM_BCRA_API_URL = 'https://bcra-rem-api.facujallia.workers.dev/api/ipc_general';
 
 type InflacionSourceReport = {
@@ -254,9 +255,9 @@ async function fetchEquilibraWpJsonRows(): Promise<EquilibraRow[]> {
         .map(post => ({ title: post.title?.rendered ?? '', link: post.link ?? '', publishedAt: isoDateFromHttpDate(post.date) })));
 }
 
-/** Fetches a paginated WordPress page/feed; only the first page is required, later pages end the walk when they fail or are empty. */
-async function fetchPages(pageUrl: (page: number) => string, maxPages: number, extract: (text: string) => string[]): Promise<string[]> {
-    const results: string[] = [];
+/** Fetches a paginated WordPress page/feed; only the first page is required, later pages end the walk when they fail or bring nothing new. */
+async function fetchPages<T>(pageUrl: (page: number) => string, maxPages: number, extract: (text: string) => T[]): Promise<T[]> {
+    const results: T[] = [];
     for (let page = 1; page <= maxPages; page++) {
         const text = await fetchTextFromUrl(pageUrl(page)).catch(error => {
             if (page === 1) throw error;
@@ -319,29 +320,19 @@ export async function fetchIpcOnlineRows(): Promise<InflacionRawRow[]> {
 
 async function fetchIpcOnlineReport(): Promise<InflacionSourceReport> {
     try {
-        const rows: InflacionRawRow[] = [];
         const seenFechas = new Set<string>();
-        let publishedAt: string | null = null;
+        const newPosts = (xml: string) => (xml.match(/<item>[\s\S]*?<\/item>/g) ?? []).flatMap(item => {
+            const row = parseIpcOnlineRssItem(item);
+            if (!row || seenFechas.has(row.fecha)) return [];
+            seenFechas.add(row.fecha);
+            return [{ row, publishedAt: isoDateFromHttpDate(item.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1]) }];
+        });
+        const posts = await fetchPages(page => `${IPC_ONLINE_FEED_URL}${page > 1 ? `?paged=${page}` : ''}`, IPC_ONLINE_MAX_PAGES, newPosts);
 
-        const pages = [IPC_ONLINE_FEED_URL, `${IPC_ONLINE_FEED_URL}?paged=2`, `${IPC_ONLINE_FEED_URL}?paged=3`, `${IPC_ONLINE_FEED_URL}?paged=4`, `${IPC_ONLINE_FEED_URL}?paged=5`, `${IPC_ONLINE_FEED_URL}?paged=6`, `${IPC_ONLINE_FEED_URL}?paged=7`, `${IPC_ONLINE_FEED_URL}?paged=8`, `${IPC_ONLINE_FEED_URL}?paged=9`, `${IPC_ONLINE_FEED_URL}?paged=10`];
-        for (const url of pages) {
-            const xml = await fetchTextFromUrl(url);
-            const items = xml.match(/<item>[\s\S]*?<\/item>/g) ?? [];
-            if (items.length === 0) break;
-
-            let newItems = 0;
-            for (const item of items) {
-                const row = parseIpcOnlineRssItem(item);
-                if (!row || seenFechas.has(row.fecha)) continue;
-                seenFechas.add(row.fecha);
-                rows.push(row);
-                publishedAt = latestDate(publishedAt, isoDateFromHttpDate(item.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1]));
-                newItems++;
-            }
-            if (newItems === 0) break;
-        }
-
-        return { rows: rows.sort((a, b) => a.fecha.localeCompare(b.fecha)), publishedAt };
+        return {
+            rows: posts.map(post => post.row).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+            publishedAt: posts.reduce<string | null>((latest, post) => latestDate(latest, post.publishedAt), null),
+        };
     } catch (error) {
         console.error('[inflacion-source] Failed to fetch IPC Online:', error);
         return { rows: [], publishedAt: null };
