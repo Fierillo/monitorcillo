@@ -1,7 +1,7 @@
 import type { RecaudacionOfficialReport, RecaudacionRawRow } from '@/types';
 import { firstSheetRows } from './protocols';
 import { normalizeText } from './normalize/text';
-import { isoDate, monthNumber } from './normalize/dates';
+import { dayMonthYearDate, isoDate, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { conceptToTaxField, RECAUDACION_TAX_RAW_KEYS } from './recaudacion/schema';
 import { absoluteArgentinaGobUrl } from './sync/constants';
@@ -17,12 +17,7 @@ function parsePublicationDate(value: unknown): string | null {
         return month ? isoDate(Number(englishMatch[3]), month, Number(englishMatch[1])) : null;
     }
 
-    const numericMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
-    if (!numericMatch) return null;
-
-    const parsedYear = Number(numericMatch[3]);
-    const year = numericMatch[3].length === 2 ? 2000 + parsedYear : parsedYear;
-    return isoDate(year, Number(numericMatch[2]), Number(numericMatch[1]));
+    return dayMonthYearDate(raw);
 }
 
 function parsePeriodDate(value: unknown): string | null {

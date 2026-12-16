@@ -33,18 +33,23 @@ export function latestDate(a: string | null, b: string | null): string | null {
     return a > b ? a : b;
 }
 
-/** Date (YYYY-MM-DD) an official page writes as «d/m/yy. Title» or «d/m/yyyy. Title» before a report title; null when absent. */
-export function publicationDateBeforeTitle(html: string, title: string): string | null {
-    const match = html.match(new RegExp(`(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2}|\\d{4})\\.\\s*${title}`, 'i'));
+/** Date (YYYY-MM-DD) of a whole «d/m/yy» or «d/m/yyyy» text (two-digit years are 20yy); null for anything else. */
+export function dayMonthYearDate(text: string): string | null {
+    const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
     if (!match) return null;
 
     const day = Number(match[1]);
     const month = Number(match[2]);
-    const parsedYear = Number(match[3]);
-    if (!day || !month || Number.isNaN(parsedYear)) return null;
+    if (!day || !month) return null;
 
-    const year = match[3].length === 2 ? 2000 + parsedYear : parsedYear;
+    const year = Number(match[3]) + (match[3].length === 2 ? 2000 : 0);
     return isoDate(year, month, day);
+}
+
+/** Date (YYYY-MM-DD) an official page writes as «d/m/yy. Title» or «d/m/yyyy. Title» before a report title; null when absent. */
+export function publicationDateBeforeTitle(html: string, title: string): string | null {
+    const match = html.match(new RegExp(`(\\d{1,2}\\/\\d{1,2}\\/(?:\\d{2}|\\d{4}))\\.\\s*${title}`, 'i'));
+    return match ? dayMonthYearDate(match[1]) : null;
 }
 
 /** First day of the month `offset` months after (or before) a YYYY-MM-DD date. */

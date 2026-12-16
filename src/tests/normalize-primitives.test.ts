@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, latestDate, monthNumber, parsePeriod, publicationDateBeforeTitle } from '@/lib/normalize/dates';
+import { addMonths, dayMonthYearDate, latestDate, monthNumber, parsePeriod, publicationDateBeforeTitle } from '@/lib/normalize/dates';
 import { parseNumber, toNullableNumber, toPositiveNumber } from '@/lib/normalize/numbers';
 
 describe('toNullableNumber', () => {
@@ -91,6 +91,14 @@ describe('latestDate', () => {
         expect(latestDate(null, '2026-03-01')).toBe('2026-03-01');
         expect(latestDate('2026-03-01', null)).toBe('2026-03-01');
         expect(latestDate(null, null)).toBeNull();
+    });
+});
+
+describe('dayMonthYearDate', () => {
+    it('reads a whole d/m/yy or d/m/yyyy text, and returns null for anything else', () => {
+        expect(dayMonthYearDate('5/3/26')).toBe('2026-03-05');
+        expect(dayMonthYearDate('15/03/2026')).toBe('2026-03-15');
+        for (const text of ['0/03/2026', '15/0/2026', '15/03', 'publicado 15/03/2026']) expect(dayMonthYearDate(text)).toBeNull();
     });
 });
 
