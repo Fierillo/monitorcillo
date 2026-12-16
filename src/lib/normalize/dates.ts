@@ -33,6 +33,20 @@ export function latestDate(a: string | null, b: string | null): string | null {
     return a > b ? a : b;
 }
 
+/** Date (YYYY-MM-DD) an official page writes as «d/m/yy. Title» or «d/m/yyyy. Title» before a report title; null when absent. */
+export function publicationDateBeforeTitle(html: string, title: string): string | null {
+    const match = html.match(new RegExp(`(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2}|\\d{4})\\.\\s*${title}`, 'i'));
+    if (!match) return null;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const parsedYear = Number(match[3]);
+    if (!day || !month || Number.isNaN(parsedYear)) return null;
+
+    const year = match[3].length === 2 ? 2000 + parsedYear : parsedYear;
+    return isoDate(year, month, day);
+}
+
 /** First day of the month `offset` months after (or before) a YYYY-MM-DD date. */
 export function addMonths(fecha: string, offset: number): string {
     const [year, month] = fecha.split('-').map(Number);

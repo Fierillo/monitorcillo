@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, latestDate, monthNumber, parsePeriod } from '@/lib/normalize/dates';
+import { addMonths, latestDate, monthNumber, parsePeriod, publicationDateBeforeTitle } from '@/lib/normalize/dates';
 import { parseNumber, toPositiveNumber } from '@/lib/normalize/numbers';
 
 describe('parseNumber es-AR', () => {
@@ -83,6 +83,16 @@ describe('latestDate', () => {
         expect(latestDate(null, '2026-03-01')).toBe('2026-03-01');
         expect(latestDate('2026-03-01', null)).toBe('2026-03-01');
         expect(latestDate(null, null)).toBeNull();
+    });
+});
+
+describe('publicationDateBeforeTitle', () => {
+    it('reads the d/m/yy or d/m/yyyy date written before a report title, ignoring case', () => {
+        expect(publicationDateBeforeTitle('<li>17/04/26. Índice de salarios</li>', 'Índice de salarios')).toBe('2026-04-17');
+        expect(publicationDateBeforeTitle('<li>3/9/2026.  intercambio comercial argentino</li>', 'Intercambio comercial')).toBe('2026-09-03');
+        for (const html of ['<li>17/04/26. Otro informe</li>', '<li>0/04/26. Índice de salarios</li>', '<li>17/04. Índice de salarios</li>']) {
+            expect(publicationDateBeforeTitle(html, 'Índice de salarios')).toBeNull();
+        }
     });
 });
 

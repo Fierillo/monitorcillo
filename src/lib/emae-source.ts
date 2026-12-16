@@ -2,7 +2,7 @@ import type { EmaeRawRow } from '@/types';
 import { readWorkbook, sheetRows, type TableSeriesRow, type TableSeriesSpec } from './protocols';
 import { EMAE_SECTORS } from './emae/schema';
 import { normalizeText } from './normalize/text';
-import { isoDate, monthNumber } from './normalize/dates';
+import { isoDate, monthNumber, publicationDateBeforeTitle } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 
 function normalizedIncludes(value: unknown, expected: string): boolean {
@@ -100,14 +100,5 @@ export function parseEmaeSectorWorkbook(buffer: Buffer): EmaeRawRow[] {
 }
 
 export function parseEmaePublicationDate(html: string): string | null {
-    const match = html.match(/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\.\s*Estimador mensual de actividad/i);
-    if (!match) return null;
-
-    const day = Number(match[1]);
-    const month = Number(match[2]);
-    const parsedYear = Number(match[3]);
-    if (!day || !month || Number.isNaN(parsedYear)) return null;
-
-    const year = match[3].length === 2 ? 2000 + parsedYear : parsedYear;
-    return isoDate(year, month, day);
+    return publicationDateBeforeTitle(html, 'Estimador mensual de actividad');
 }
