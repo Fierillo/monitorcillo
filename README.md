@@ -66,23 +66,22 @@ El sistema tiene cinco flujos principales. En el diagrama general cada uno tiene
 
 ```mermaid
 flowchart TD
-    cron["GitHub Actions<br/>cada 6 h, solo por cron"] --> sync
-    local["pnpm sync local"] --> sync
+    cron["Cron 6 h"] --> sync
+    local["pnpm sync"] --> sync
 
-    sync["<b>Sync de fuentes</b><br/>descarga por indicador → tablas crudas (upsert por fecha)<br/>→ normalizadores → tablas normalizadas (se borran y se rearman)"]
-    cal["<b>Calendarios y próximas publicaciones</b><br/>publicaciones de las fuentes, calendarios oficiales,<br/>cronograma ICG (OCR) → indicator_publications<br/>→ próxima fecha oficial, o estimada (*)"]
-    adm["<b>Carga manual y admin</b><br/>panel /admin: emisión, catálogo y rutas<br/>scripts: inversiones y rutas<br/>presupuesto: cifras fijas en el código"]
-    fb["<b>Feedback</b><br/>formulario del visitante → POST /api/feedback<br/>(límites y campo trampa) → feedback<br/>→ lista en el panel admin"]
-    cat["<b>Catálogo y sitio</b><br/>armado del catálogo: último dato + próxima fecha<br/>portada (rearma el catálogo) y páginas de indicador<br/>(leen indicators_catalog guardado por el sync)"]
+    sync["Sync de fuentes"]
+    cal["Calendarios"]
+    adm["Admin"]
+    fb["Feedback"]
+    cat["Catálogo y sitio"]
 
-    sync -->|"publicación y último período<br/>(algunos indicadores)"| cal
-    sync -->|"calendarios oficiales"| cal
-    sync -->|"datos normalizados"| cat
+    sync -->|"publicaciones"| cal
+    sync --> cat
     cal -->|"próxima fecha"| cat
-    adm -->|"emisión renormalizada, rutas,<br/>inversiones, catálogo"| cat
-    sync -.->|"POST /api/revalidate<br/>si alguna tarea salió bien"| cat
+    adm --> cat
+    sync -.->|"revalida"| cat
     adm -.->|"revalida"| cat
-    fb -.->|"pedidos a implementar"| adm
+    fb -.->|"pedidos"| adm
 
     classDef sync fill:#bfdbfe,stroke:#1d4ed8,color:#0b1f3a,stroke-width:3px
     classDef cal fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:3px
