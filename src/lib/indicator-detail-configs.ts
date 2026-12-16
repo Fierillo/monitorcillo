@@ -307,7 +307,7 @@ async function depositosPrestamosConfig(indicator: Indicator): Promise<DetailCon
         if (privateValue == null || publicValue == null) return null;
         return Number(privateValue) + Number(publicValue);
     };
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = argentinaToday().slice(0, 7);
     const withPreliminaryLines = (rows: ChartDataRow[]) => rows.map((row, index) => {
         const isPreliminary = row.iso_fecha?.slice(0, 7) === currentMonth;
         const precedesPreliminary = rows[index + 1]?.iso_fecha?.slice(0, 7) === currentMonth;
