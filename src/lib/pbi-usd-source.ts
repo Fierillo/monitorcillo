@@ -1,8 +1,11 @@
 import { PBI_USD_ANNUAL_SERIES_ID, PBI_USD_QUARTERLY_SERIES_ID } from './balanza/schema';
 import { fetchJson } from './protocols';
+import { mergeByFecha } from './sync/merge-raw';
 import { seriesValueMap } from './sync/series';
 import { fetchTimeSeries } from './sync/time-series-client';
 
+/** From this fecha INDEC's USD GDP is preferred over the World Bank's. */
+const INDEC_PBI_USD_FROM = '2004-01-01';
 const WORLD_BANK_GDP_URL = 'https://api.worldbank.org/v2/country/ARG/indicator/NY.GDP.MKTP.CD?format=json&per_page=80';
 
 export function parseWorldBankGdpUsdMillions(payload: unknown): Map<string, number> {
@@ -28,15 +31,15 @@ export async function fetchAnnualPbiUsdMillions(): Promise<Map<string, number>> 
         fetchTimeSeries({ ids: [PBI_USD_QUARTERLY_SERIES_ID, PBI_USD_ANNUAL_SERIES_ID] }),
     ]);
 
-    const values = parseWorldBankGdpUsdMillions(worldBank.content);
-    const quarterly = seriesValueMap(indec.data || []);
-    for (const [fecha, pbi] of quarterly) {
-        if (fecha >= '2004-01-01') values.set(fecha, pbi);
-    }
+    const rows = (values: Iterable<[string, number]>) => [...values].map(([fecha, pbi]) => ({ fecha, pbi }));
+    const merged = mergeByFecha<{ fecha: string; pbi: number }>(
+        rows(parseWorldBankGdpUsdMillions(worldBank.content)),
+        rows(seriesValueMap(indec.data || [])).filter(row => row.fecha >= INDEC_PBI_USD_FROM),
+    );
 
-    if (values.size === 0) {
+    if (merged.length === 0) {
         throw new Error('Failed to build USD GDP series from 1992. World Bank and INDEC returned no usable observations.');
     }
 
-    return new Map([...values.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+    return new Map(merged.map(row => [row.fecha, row.pbi]));
 }
