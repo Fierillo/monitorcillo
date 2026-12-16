@@ -16,7 +16,7 @@ export default function IndicatorsEditor({ data, msg, onAdd, onPop, onSave, onCe
                 <p className="text-imperial-cyan font-bold uppercase tracking-widest text-lg">Editor de Indicadores</p>
                 <div className="flex gap-4">
                     <button onClick={onAdd} className="bg-imperial-blue border border-imperial-cyan text-imperial-cyan font-bold py-1 px-4 cursor-pointer hover:bg-imperial-cyan hover:text-imperial-blue transition-colors">+ Agregar Fila</button>
-                    <button onClick={onPop} className="border border-red-500 text-red-500 font-bold py-1 px-4 cursor-pointer hover:bg-red-500 hover:text-imperial-ivory transition-colors">- Eliminar Fila</button>
+                    <button onClick={onPop} className="border border-negative text-negative font-bold py-1 px-4 cursor-pointer hover:bg-negative hover:text-imperial-ivory transition-colors">- Eliminar Fila</button>
                 </div>
             </div>
             <div className="overflow-x-auto imperial-frame">
@@ -32,8 +32,8 @@ export default function IndicatorsEditor({ data, msg, onAdd, onPop, onSave, onCe
                 </table>
             </div>
             <div className="flex items-center gap-4 mt-2">
-                <button onClick={onSave} className="bg-imperial-gold text-background font-bold py-2 px-6 uppercase cursor-pointer hover:bg-yellow-500 transition-colors">Guardar Cambios</button>
-                {msg && <span className={`font-bold ${msg.includes('Error') ? 'text-red-500' : 'text-green-500'}`}>{msg}</span>}
+                <button onClick={onSave} className="bg-imperial-gold text-background font-bold py-2 px-6 uppercase cursor-pointer hover:bg-imperial-gold-light transition-colors">Guardar Cambios</button>
+                {msg && <span className={`font-bold ${msg.includes('Error') ? 'text-negative' : 'text-positive'}`}>{msg}</span>}
             </div>
         </div>
     );
@@ -46,7 +46,7 @@ function IndicatorRow({ row, index, onCellChange }: { row: Indicator; index: num
             <td className="p-1 border-r border-imperial-cyan/30"><input type="text" value={row.fuente} onChange={e => onCellChange(index, 'fuente', e.target.value)} className="w-full bg-transparent text-imperial-ivory font-semibold p-1 outline-none" /></td>
             <td className="p-1 border-r border-imperial-cyan/30"><input type="text" value={row.indicador} onChange={e => onCellChange(index, 'indicador', e.target.value)} className="w-full bg-transparent text-imperial-ivory font-bold p-1 outline-none" /></td>
             <td className="p-1 border-r border-imperial-cyan/30"><input type="text" value={row.referencia} onChange={e => onCellChange(index, 'referencia', e.target.value)} className="w-full bg-transparent text-imperial-cyan p-1 outline-none" /></td>
-            <td className="p-1 border-r border-imperial-cyan/30"><input type="text" value={row.dato} onChange={e => onCellChange(index, 'dato', e.target.value)} className={`w-full bg-transparent font-bold p-1 outline-none ${row.trend === 'down' ? 'text-red-500' : 'text-imperial-gold'}`} /></td>
+            <td className="p-1 border-r border-imperial-cyan/30"><input type="text" value={row.dato} onChange={e => onCellChange(index, 'dato', e.target.value)} className={`w-full bg-transparent font-bold p-1 outline-none ${row.trend === 'down' ? 'text-negative' : 'text-imperial-gold'}`} /></td>
             <td className="p-1 border-r border-imperial-cyan/30">
                 <select value={row.trend || 'neutral'} onChange={e => onCellChange(index, 'trend', e.target.value)} className="w-full bg-background border border-imperial-cyan text-imperial-ivory p-1 outline-none">
                     <option value="up">Up</option>

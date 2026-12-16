@@ -21,6 +21,7 @@ import { argentinaToday, MONTH_NAMES_ES } from './normalize/dates';
 import { PRESUPUESTO_EXPENSE_SERIES, PRESUPUESTO_RESOURCE_SERIES } from './presupuesto/schema';
 import { fetchPresupuestoRubrosChartData } from './presupuesto-source';
 import { prepareEmisionChartData } from './emision-chart';
+import { SEMANTIC_COLORS, SERIES_PALETTE, UI_COLORS, withAlpha } from '@/lib/theme/colors';
 
 type DetailConfig = Omit<IndicatorCompositeViewProps, 'title' | 'subtitle'> & { subtitle?: string };
 
@@ -61,30 +62,30 @@ async function publicSpendingConfig(indicator: Indicator): Promise<DetailConfig>
     const projectionTooltip = (key: string, name: string, tooltipColor: string): AreaConfig => ({ key, name, color: 'transparent', tooltipColor, tooltipSection: projectionSection, type: 'line', strokeWidth: 0, showDots: false, hideInLegend: true });
     const projectionAreas: AreaConfig[] = hasProjection ? [
         // Dotted ghost segment stacked on the accumulated bar, up to the annualized total.
-        { key: 'annualizedGap', name: 'Anualizado (proyección lineal)', color: '#C9A44C', type: 'bar', stackId: 'spending', fill: false, dash: [3, 3], borderColor: '#C9A44C', borderWidth: 1.5, openBottom: true, preliminaryBlink: true, hideInLegend: true, hideInTooltip: true },
-        projectionTooltip('nationAnnualized', 'Nación', '#8B5CF6'),
-        projectionTooltip('provincesAnnualized', 'Provincias', '#0284C7'),
-        projectionTooltip('municipalitiesAnnualized', 'Municipios', '#7DD3FC'),
-        projectionTooltip('interestAnnualized', 'Intereses', '#94A3B8'),
+        { key: 'annualizedGap', name: 'Anualizado (proyección lineal)', color: UI_COLORS.imperialGold, type: 'bar', stackId: 'spending', fill: false, dash: [3, 3], borderColor: UI_COLORS.imperialGold, borderWidth: 1.5, openBottom: true, preliminaryBlink: true, hideInLegend: true, hideInTooltip: true },
+        projectionTooltip('nationAnnualized', 'Nación', SERIES_PALETTE.violet),
+        projectionTooltip('provincesAnnualized', 'Provincias', SERIES_PALETTE.blueMid),
+        projectionTooltip('municipalitiesAnnualized', 'Municipios', SERIES_PALETTE.skyLight),
+        projectionTooltip('interestAnnualized', 'Intereses', SEMANTIC_COLORS.muted),
         // Separate key: the dotted line's 2025 connector point must not list the projection in the 2025 tooltip.
-        projectionTooltip('totalProjected', 'Total', '#C9A44C'),
-        { key: 'totalAnnualized', name: 'Total anualizado', hideInTooltip: true, color: 'rgba(201, 164, 76, 0.9)', type: 'line', strokeWidth: 2, showDots: true, dash: [2, 3], legendKey: 'total', hideInLegend: true },
+        projectionTooltip('totalProjected', 'Total', UI_COLORS.imperialGold),
+        { key: 'totalAnnualized', name: 'Total anualizado', hideInTooltip: true, color: withAlpha(UI_COLORS.imperialGold, 0.9), type: 'line', strokeWidth: 2, showDots: true, dash: [2, 3], legendKey: 'total', hideInLegend: true },
     ] : [];
     const areas: AreaConfig[] = [
-        { key: 'nation', name: 'Nación', color: '#8B5CF6', type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes', preliminaryLabel: 'Preliminar: cifras MECON' },
-        { key: 'provinces', name: 'Provincias', color: '#0284C7', type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
-        { key: 'municipalities', name: 'Municipios', color: '#7DD3FC', type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
-        { key: 'interest', name: 'Intereses', color: '#94A3B8', type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
-        { key: 'nationEstimate', name: 'Nación', color: '#8B5CF6', type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: 'rgba(139, 92, 246, 0.45)', legendKey: 'nation', hideInLegend: true, preliminaryLabel: `Estimación ${estimateYears}: ejecución anual DGSIAF y APNF` },
-        { key: 'provincesEstimate', name: 'Provincias', color: '#0284C7', type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: 'rgba(2, 132, 199, 0.45)', legendKey: 'provinces', hideInLegend: true },
-        { key: 'municipalitiesEstimate', name: 'Municipios (estimado)', color: '#7DD3FC', type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: 'rgba(125, 211, 252, 0.45)', legendKey: 'municipalities', hideInLegend: true },
-        { key: 'interestEstimate', name: 'Intereses', color: '#94A3B8', type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: 'rgba(148, 163, 184, 0.45)', legendKey: 'interest', hideInLegend: true },
-        { key: 'nationPartial', name: 'Nación', color: '#8B5CF6', type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: 'rgba(139, 92, 246, 0.45)', preliminaryBlink: true, legendKey: 'nation', hideInLegend: true, preliminaryLabel: `${partialYear} parcial: ${cutsLabel}` },
-        { key: 'provincesPartial', name: 'Provincias', color: '#0284C7', type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: 'rgba(2, 132, 199, 0.45)', preliminaryBlink: true, legendKey: 'provinces', hideInLegend: true },
-        { key: 'municipalitiesPartial', name: 'Municipios (estimado)', color: '#7DD3FC', type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: 'rgba(125, 211, 252, 0.45)', preliminaryBlink: true, legendKey: 'municipalities', hideInLegend: true },
-        { key: 'interestPartial', name: 'Intereses', color: '#94A3B8', type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: 'rgba(148, 163, 184, 0.45)', preliminaryBlink: true, legendKey: 'interest', hideInLegend: true },
-        { key: 'total', name: 'Gasto total', color: '#C9A44C', type: 'line', strokeWidth: 3, showDots: false, hideInTooltip: true },
-        { key: 'totalEstimate', name: 'Gasto total estimado', color: 'rgba(201, 164, 76, 0.7)', type: 'line', strokeWidth: 3, showDots: false, dash: [6, 3], legendKey: 'total', hideInLegend: true, hideInTooltip: true },
+        { key: 'nation', name: 'Nación', color: SERIES_PALETTE.violet, type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes', preliminaryLabel: 'Preliminar: cifras MECON' },
+        { key: 'provinces', name: 'Provincias', color: SERIES_PALETTE.blueMid, type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
+        { key: 'municipalities', name: 'Municipios', color: SERIES_PALETTE.skyLight, type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
+        { key: 'interest', name: 'Intereses', color: SEMANTIC_COLORS.muted, type: 'bar', stackId: 'spending', preliminaryKey: 'preliminary', preliminaryFillPattern: 'diagonal-stripes' },
+        { key: 'nationEstimate', name: 'Nación', color: SERIES_PALETTE.violet, type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: withAlpha(SERIES_PALETTE.violet, 0.45), legendKey: 'nation', hideInLegend: true, preliminaryLabel: `Estimación ${estimateYears}: ejecución anual DGSIAF y APNF` },
+        { key: 'provincesEstimate', name: 'Provincias', color: SERIES_PALETTE.blueMid, type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: withAlpha(SERIES_PALETTE.blueMid, 0.45), legendKey: 'provinces', hideInLegend: true },
+        { key: 'municipalitiesEstimate', name: 'Municipios (estimado)', color: SERIES_PALETTE.skyLight, type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: withAlpha(SERIES_PALETTE.skyLight, 0.45), legendKey: 'municipalities', hideInLegend: true },
+        { key: 'interestEstimate', name: 'Intereses', color: SEMANTIC_COLORS.muted, type: 'bar', stackId: 'spending', preliminaryKey: 'estimate', preliminaryColor: withAlpha(SEMANTIC_COLORS.muted, 0.45), legendKey: 'interest', hideInLegend: true },
+        { key: 'nationPartial', name: 'Nación', color: SERIES_PALETTE.violet, type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: withAlpha(SERIES_PALETTE.violet, 0.45), preliminaryBlink: true, legendKey: 'nation', hideInLegend: true, preliminaryLabel: `${partialYear} parcial: ${cutsLabel}` },
+        { key: 'provincesPartial', name: 'Provincias', color: SERIES_PALETTE.blueMid, type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: withAlpha(SERIES_PALETTE.blueMid, 0.45), preliminaryBlink: true, legendKey: 'provinces', hideInLegend: true },
+        { key: 'municipalitiesPartial', name: 'Municipios (estimado)', color: SERIES_PALETTE.skyLight, type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: withAlpha(SERIES_PALETTE.skyLight, 0.45), preliminaryBlink: true, legendKey: 'municipalities', hideInLegend: true },
+        { key: 'interestPartial', name: 'Intereses', color: SEMANTIC_COLORS.muted, type: 'bar', stackId: 'spending', preliminaryKey: 'partial', preliminaryColor: withAlpha(SEMANTIC_COLORS.muted, 0.45), preliminaryBlink: true, legendKey: 'interest', hideInLegend: true },
+        { key: 'total', name: 'Gasto total', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 3, showDots: false, hideInTooltip: true },
+        { key: 'totalEstimate', name: 'Gasto total estimado', color: withAlpha(UI_COLORS.imperialGold, 0.7), type: 'line', strokeWidth: 3, showDots: false, dash: [6, 3], legendKey: 'total', hideInLegend: true, hideInTooltip: true },
         ...projectionAreas,
     ];
     const methodology: MethodologyItem[] = [
@@ -148,7 +149,7 @@ async function presupuestoNacionalConfig(indicator: Indicator): Promise<DetailCo
             proposalKey: 'proyecto',
             proposalFillPattern: 'diagonal-stripes' as const,
         })),
-        { key: 'resultado', name: 'Resultado financiero', color: '#C9A44C', type: 'line', strokeWidth: 2 },
+        { key: 'resultado', name: 'Resultado financiero', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2 },
     ];
     const methodology: MethodologyItem[] = [
         { title: 'Fuente', description: 'Presupuesto anual de la Administración Nacional según informes ciudadano ONP (crédito/recurso vigente). 2026 toma la Ley de Presupuesto. 2027 toma el proyecto de ley enviado al Congreso el 15/09/2026.' },
@@ -184,7 +185,7 @@ async function presupuestoNacionalConfig(indicator: Indicator): Promise<DetailCo
             yAxisLabel: '% del PBI',
             leftYAxisDomain: 'auto-pad',
             showTooltipTotal: false,
-            referenceLines: [{ value: 0, color: '#64748B', dash: [4, 4] }],
+            referenceLines: [{ value: 0, color: SERIES_PALETTE.slateDark, dash: [4, 4] }],
         }],
     };
 }
@@ -194,10 +195,10 @@ async function investmentsConfig(indicator: Indicator): Promise<DetailConfig> {
     const totals = rigiTotals(stored.observations);
     const updatedAt = totals ? fechaLarga(totals.updatedAt) : 'sin datos';
     const areas: AreaConfig[] = [
-        { key: 'aprobadas', name: 'Aprobadas acumuladas', color: '#C9A44C', type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
-        { key: 'en_evaluacion', name: 'En evaluación', color: '#7FA7C4', type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
-        { key: 'anunciadas', name: 'Otras anunciadas', color: '#A855F7', type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
-        { key: 'confirmadas', name: 'Otras confirmadas', color: '#22C55E', type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
+        { key: 'aprobadas', name: 'Aprobadas acumuladas', color: UI_COLORS.imperialGold, type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
+        { key: 'en_evaluacion', name: 'En evaluación', color: UI_COLORS.imperialCyan, type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
+        { key: 'anunciadas', name: 'Otras anunciadas', color: SERIES_PALETTE.purple, type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
+        { key: 'confirmadas', name: 'Otras confirmadas', color: SEMANTIC_COLORS.positive, type: 'bar', stackId: 'inversiones', maxBarSize: 54 },
     ];
     const methodology = [
         { title: 'Lectura', description: 'Cada barra mensual apila la inversión aprobada acumulada y la inversión en evaluación. Si durante un mes no se publica ninguna novedad, se repite el valor del mes anterior.' },
@@ -250,10 +251,10 @@ function fechaLarga(iso: string): string {
 
 async function bmaConfig(indicator: Indicator): Promise<DetailConfig> {
     const areas: AreaConfig[] = [
-        { key: 'BMAmplia', name: 'Base Monetaria AMPLIA', color: '#C9A44C', stackId: '2', type: 'monotone' },
-        { key: 'BaseMonetaria', name: 'Base Monetaria', color: '#8888cc' },
-        { key: 'PasivosRemunerados', name: 'Pasivos Remunerados', color: '#cc4444' },
-        { key: 'DepositosTesoro', name: 'Depósitos del Gobierno Nac. y Otros', color: '#44aa66' },
+        { key: 'BMAmplia', name: 'Base Monetaria AMPLIA', color: UI_COLORS.imperialGold, stackId: '2', type: 'monotone' },
+        { key: 'BaseMonetaria', name: 'Base Monetaria', color: SERIES_PALETTE.periwinkle },
+        { key: 'PasivosRemunerados', name: 'Pasivos Remunerados', color: SERIES_PALETTE.redMuted },
+        { key: 'DepositosTesoro', name: 'Depósitos del Gobierno Nac. y Otros', color: SERIES_PALETTE.greenMuted },
     ];
     const methodology: MethodologyItem[] = [
         { title: 'Base Monetaria', description: 'Promedio mensual de los saldos diarios nominales informados por el BCRA (variable 15).' },
@@ -292,16 +293,16 @@ async function depositosPrestamosConfig(indicator: Indicator): Promise<DetailCon
         { title: 'Porcentaje del PBI real', description: 'Los saldos constantes se dividen por el PBI real desestacionalizado mensual, estimado con los anclajes trimestrales de PBI y el EMAE de INDEC.' },
     ];
     const areas: AreaConfig[] = [
-        { key: 'depositosPrivadosPesos', name: 'Depósitos privados en pesos', color: '#438FC7', type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: '#9CCBEA', preliminaryLabel: 'Preliminar: mes en curso' },
-        { key: 'depositosPublicosPesos', name: 'Depósitos públicos en pesos', color: '#A7C8E3', type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: '#D6E7F3' },
-        { key: 'depositosPrivadosUsd', name: 'Depósitos privados en dólares', color: '#2F7D16', type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: '#90BD80' },
-        { key: 'depositosPublicosUsd', name: 'Depósitos públicos en dólares', color: '#A3BE57', type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: '#D2DFA9' },
-        { key: 'depositosTotales', name: 'Depósitos totales', color: '#C99F00', type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'depositosTotalesPreliminary' },
-        { key: 'depositosTotalesPreliminary', name: 'Depósitos totales', color: '#FFE66D', type: 'line', strokeWidth: 4, showDots: false, legendKey: 'depositosTotales', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
-        { key: 'prestamosTotales', name: 'Préstamos totales', color: '#B91C1C', type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'prestamosTotalesPreliminary' },
-        { key: 'prestamosTotalesPreliminary', name: 'Préstamos totales', color: '#FF8A80', type: 'line', strokeWidth: 4, showDots: false, legendKey: 'prestamosTotales', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
-        { key: 'prestamosUsd', name: 'Préstamos en dólares', color: '#4D7C0F', type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'prestamosUsdPreliminary' },
-        { key: 'prestamosUsdPreliminary', name: 'Préstamos en dólares', color: '#D9F99D', type: 'line', strokeWidth: 4, showDots: false, legendKey: 'prestamosUsd', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
+        { key: 'depositosPrivadosPesos', name: 'Depósitos privados en pesos', color: SERIES_PALETTE.blue, type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.skySoft, preliminaryLabel: 'Preliminar: mes en curso' },
+        { key: 'depositosPublicosPesos', name: 'Depósitos públicos en pesos', color: SERIES_PALETTE.skyPale, type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.skyFaint },
+        { key: 'depositosPrivadosUsd', name: 'Depósitos privados en dólares', color: SERIES_PALETTE.greenDark, type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.limeSoft },
+        { key: 'depositosPublicosUsd', name: 'Depósitos públicos en dólares', color: SERIES_PALETTE.olive, type: 'bar', stackId: 'depositos', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.limeFaint },
+        { key: 'depositosTotales', name: 'Depósitos totales', color: SERIES_PALETTE.goldDark, type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'depositosTotalesPreliminary' },
+        { key: 'depositosTotalesPreliminary', name: 'Depósitos totales', color: SERIES_PALETTE.goldBright, type: 'line', strokeWidth: 4, showDots: false, legendKey: 'depositosTotales', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
+        { key: 'prestamosTotales', name: 'Préstamos totales', color: SERIES_PALETTE.redDeep, type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'prestamosTotalesPreliminary' },
+        { key: 'prestamosTotalesPreliminary', name: 'Préstamos totales', color: SERIES_PALETTE.redSoft, type: 'line', strokeWidth: 4, showDots: false, legendKey: 'prestamosTotales', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
+        { key: 'prestamosUsd', name: 'Préstamos en dólares', color: SERIES_PALETTE.greenDeep, type: 'line', strokeWidth: 3, showDots: false, tooltipFallbackKey: 'prestamosUsdPreliminary' },
+        { key: 'prestamosUsdPreliminary', name: 'Préstamos en dólares', color: SERIES_PALETTE.limePale, type: 'line', strokeWidth: 4, showDots: false, legendKey: 'prestamosUsd', hideInLegend: true, hideInTooltip: true, revealStrokeAfterPercent: 50 },
     ];
     const add = (privateValue: unknown, publicValue: unknown) => {
         if (privateValue == null || publicValue == null) return null;
@@ -369,9 +370,9 @@ async function depositosPrestamosConfig(indicator: Indicator): Promise<DetailCon
         },
     ];
     const moraAreas: AreaConfig[] = [
-        { key: 'moraIrregular', name: 'Irregular (situaciones 2 a 4)', color: '#F59E0B', type: 'bar', stackId: 'situacion', maxBarSize: 72 },
-        { key: 'moraIncobrable', name: 'Incobrable (situaciones 5 y 6)', color: '#DC2626', type: 'bar', stackId: 'situacion', maxBarSize: 72 },
-        { key: 'moraTotalActual', name: 'Ratio de irregularidad desde oct-2020', color: '#FFFFFF', type: 'line', strokeWidth: 3, showDots: false },
+        { key: 'moraIrregular', name: 'Irregular (situaciones 2 a 4)', color: SEMANTIC_COLORS.warning, type: 'bar', stackId: 'situacion', maxBarSize: 72 },
+        { key: 'moraIncobrable', name: 'Incobrable (situaciones 5 y 6)', color: SERIES_PALETTE.redDark, type: 'bar', stackId: 'situacion', maxBarSize: 72 },
+        { key: 'moraTotalActual', name: 'Ratio de irregularidad desde oct-2020', color: UI_COLORS.white, type: 'line', strokeWidth: 3, showDots: false },
     ];
     const moraData = data.filter(row => row.moraIrregularPct != null || row.moraTotalIrregularPct != null).map(row => ({
         ...row,
@@ -380,8 +381,8 @@ async function depositosPrestamosConfig(indicator: Indicator): Promise<DetailCon
         moraTotalActual: row.moraTotalIrregularPct,
     }));
     const debtorSectorAreas: AreaConfig[] = [
-        { key: 'moraFamiliasPct', name: 'Familias', color: '#F59E0B', type: 'line', strokeWidth: 2.5, showDots: false },
-        { key: 'moraEmpresasPct', name: 'Empresas', color: '#38BDF8', type: 'line', strokeWidth: 2.5, showDots: false },
+        { key: 'moraFamiliasPct', name: 'Familias', color: SEMANTIC_COLORS.warning, type: 'line', strokeWidth: 2.5, showDots: false },
+        { key: 'moraEmpresasPct', name: 'Empresas', color: SERIES_PALETTE.sky, type: 'line', strokeWidth: 2.5, showDots: false },
     ];
     const debtorSectorData = data.filter(row => row.moraFamiliasPct != null || row.moraEmpresasPct != null);
     const situationMethodology: MethodologyItem[] = [
@@ -486,12 +487,12 @@ async function poderConfig(indicator: Indicator): Promise<DetailConfig> {
         fetchCostOfLivingIndices(),
     ]);
     const areas: AreaConfig[] = [
-        { key: 'blanco', name: 'PA [IS blanco/IPCC]', color: '#FFFFFF', type: 'line', transparentTooltip: true },
-        { key: 'negro', name: 'PA [IS negro/IPCC]', color: '#000000', type: 'line', borderColor: '#FFFFFF', borderWidth: 5, transparentTooltip: true },
-        { key: 'privado', name: 'PA [IS privado/IPCC]', color: '#2E64FE', type: 'line', transparentTooltip: true },
-        { key: 'publico', name: 'PA [IS publico/IPCC]', color: '#81BEF7', type: 'line', transparentTooltip: true },
-        { key: 'ripte', name: 'PA [RIPTE/IPCC]', color: '#31B404', type: 'line', transparentTooltip: true },
-        { key: 'jubilacion', name: 'PA [Jubilacion minima/IPCC]', color: '#FF0000', type: 'line', transparentTooltip: true },
+        { key: 'blanco', name: 'PA [IS blanco/IPCC]', color: UI_COLORS.white, type: 'line', transparentTooltip: true },
+        { key: 'negro', name: 'PA [IS negro/IPCC]', color: UI_COLORS.black, type: 'line', borderColor: UI_COLORS.white, borderWidth: 5, transparentTooltip: true },
+        { key: 'privado', name: 'PA [IS privado/IPCC]', color: SERIES_PALETTE.blueBright, type: 'line', transparentTooltip: true },
+        { key: 'publico', name: 'PA [IS publico/IPCC]', color: SERIES_PALETTE.blueLight, type: 'line', transparentTooltip: true },
+        { key: 'ripte', name: 'PA [RIPTE/IPCC]', color: SERIES_PALETTE.greenBright, type: 'line', transparentTooltip: true },
+        { key: 'jubilacion', name: 'PA [Jubilacion minima/IPCC]', color: SEMANTIC_COLORS.negative, type: 'line', transparentTooltip: true },
     ];
     const methodology: MethodologyItem[] = [
         { title: 'IPC Núcleo', description: 'Índice de Precios al Consumidor (INDEC 148.3_INUCLEONAL_DICI_M_19).' },
@@ -503,12 +504,12 @@ async function poderConfig(indicator: Indicator): Promise<DetailConfig> {
     ];
     const costData = calculateCostOfLivingBurden(rawData, costIndices);
     const costAreas: AreaConfig[] = [
-        { key: 'alquiler', name: 'Alquiler', color: '#F97316', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
-        { key: 'alimentos', name: 'Alimentos', color: '#FACC15', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
-        { key: 'transporte', name: 'Transporte', color: '#38BDF8', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
-        { key: 'servicios', name: 'Servicios', color: '#A855F7', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
-        { key: 'salud', name: 'Salud y medicamentos', color: '#22C55E', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
-        { key: 'impuestos', name: 'Impuestos y aportes', color: '#EF4444', type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'alquiler', name: 'Alquiler', color: SERIES_PALETTE.orange, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'alimentos', name: 'Alimentos', color: SERIES_PALETTE.yellow, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'transporte', name: 'Transporte', color: SERIES_PALETTE.sky, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'servicios', name: 'Servicios', color: SERIES_PALETTE.purple, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'salud', name: 'Salud y medicamentos', color: SEMANTIC_COLORS.positive, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
+        { key: 'impuestos', name: 'Impuestos y aportes', color: SEMANTIC_COLORS.negative, type: 'bar', stackId: 'canasta', maxBarSize: 72, transparentTooltip: true },
     ];
     const costMethodology: MethodologyItem[] = [
         { title: 'Lectura', description: 'Cada barra muestra qué porcentaje de un salario privado formal bruto ocupa la canasta modelo. La línea de 100% representa el salario completo; un total superior indica déficit.' },
@@ -541,7 +542,7 @@ async function poderConfig(indicator: Indicator): Promise<DetailConfig> {
                 yAxisLabel: '% del salario privado formal',
                 leftYAxisDomain: [0, 'dataMax + 10'],
                 showTooltipTotal: true,
-                referenceLines: [{ value: 100, color: '#C9A44C', dash: [8, 6] }],
+                referenceLines: [{ value: 100, color: UI_COLORS.imperialGold, dash: [8, 6] }],
             },
         ],
     };
@@ -560,9 +561,9 @@ async function emaeConfig(indicator: Indicator): Promise<DetailConfig> {
             : null;
     };
     const areas: AreaConfig[] = [
-        { key: 'emae', name: 'EMAE Original', color: '#C9A44C', type: 'line' },
-        { key: 'emae_desestacionalizado', name: 'EMAE Desestacionalizado', color: '#7FA7C4', type: 'line' },
-        { key: 'emae_tendencia', name: 'EMAE Tendencia-Ciclo', color: '#FF6B6B', type: 'line' },
+        { key: 'emae', name: 'EMAE Original', color: UI_COLORS.imperialGold, type: 'line' },
+        { key: 'emae_desestacionalizado', name: 'EMAE Desestacionalizado', color: UI_COLORS.imperialCyan, type: 'line' },
+        { key: 'emae_tendencia', name: 'EMAE Tendencia-Ciclo', color: SEMANTIC_COLORS.negative, type: 'line' },
     ];
     const aggregatePerCapitaData: ChartDataRow[] = data.map(row => {
         const seasonallyAdjustedPerCapita = row.emae_per_capita;
@@ -702,16 +703,16 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const cached = await getIndicatorData('emision');
     const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
-        { key: 'ACUMULADO', name: 'TOTAL', color: '#ff0000', type: 'line', cumulativeOf: 'stack', transparentTooltip: true },
-        { key: 'TC', name: 'TC oficial', color: '#22c55e', type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
-        { key: 'BCRA_POS', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
-        { key: 'Licitaciones_POS', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
-        { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true },
-        { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: '#14b8a6', type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true },
-        { key: 'BCRA_NEG', name: 'BCRA', color: '#ffcc33', type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true },
-        { key: 'Licitaciones_NEG', name: 'Licitaciones', color: '#0055aa', type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true },
-        { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: '#7952b3', type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true },
-        { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: '#14b8a6', type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true },
+        { key: 'ACUMULADO', name: 'TOTAL', color: SEMANTIC_COLORS.negative, type: 'line', cumulativeOf: 'stack', transparentTooltip: true },
+        { key: 'TC', name: 'TC oficial', color: SEMANTIC_COLORS.positive, type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
+        { key: 'BCRA_POS', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
+        { key: 'Licitaciones_POS', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
+        { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true },
+        { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true },
+        { key: 'BCRA_NEG', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true },
+        { key: 'Licitaciones_NEG', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true },
+        { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true },
+        { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true },
     ];
     const methodology = [
         { title: 'BCRA (Divisas)', description: 'Compra y venta de USD (var. 78) al tipo de cambio minorista (var. 4).' },
@@ -730,7 +731,7 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
         methodology,
         valueFormat: 'millions',
         yAxisLabel: 'millones de pesos',
-        secondaryYAxis: { label: 'TC oficial', color: '#22c55e', includeZero: false },
+        secondaryYAxis: { label: 'TC oficial', color: SEMANTIC_COLORS.positive, includeZero: false },
     };
 }
 
@@ -739,8 +740,8 @@ async function recaudacionConfig(indicator: Indicator): Promise<DetailConfig> {
     const emaeDates = new Set(emaeData.map(row => row.iso_fecha));
     const data: ChartDataRow[] = recaudacionData.map(row => ({ ...row, preliminary: typeof row.iso_fecha === 'string' && !emaeDates.has(row.iso_fecha) }));
     const areas: AreaConfig[] = [
-        { key: 'pctPbi', name: '% PBI mensual real', color: '#C9A44C', type: 'bar', yAxisId: 'left', preliminaryKey: 'preliminary', preliminaryColor: 'rgba(201, 164, 76, 0.45)', preliminaryLabel: 'Preliminar: sin EMAE del mes' },
-        { key: 'pctPbiMm12', name: '% PBI real MM12 log.', color: '#7FA7C4', type: 'line', yAxisId: 'left' },
+        { key: 'pctPbi', name: '% PBI mensual real', color: UI_COLORS.imperialGold, type: 'bar', yAxisId: 'left', preliminaryKey: 'preliminary', preliminaryColor: withAlpha(UI_COLORS.imperialGold, 0.45), preliminaryLabel: 'Preliminar: sin EMAE del mes' },
+        { key: 'pctPbiMm12', name: '% PBI real MM12 log.', color: UI_COLORS.imperialCyan, type: 'line', yAxisId: 'left' },
     ];
     const methodology = [
         { title: 'Recaudación Total', description: 'Recursos tributarios mensuales consolidados. El último dato se toma del informe oficial de Hacienda.' },
@@ -808,11 +809,11 @@ async function deudaConfig(indicator: Indicator): Promise<DetailConfig> {
     const nextLine = next ? ` | Vencen USD ${Math.round(next.capital + next.interes).toLocaleString('es-AR')} M en los próximos 12 meses (${next12MonthsLabel(vencimientos!.corte)})` : '';
     const anchorLabel = gdpAnchor ? String(gdpAnchor.fecha) : 'sin dato';
 
-    const stockArea: AreaConfig = { key: 'stock_usd', name: 'Deuda bruta', color: '#C9A44C', type: 'line', strokeWidth: 2.5, showDots: false };
-    const ratioArea: AreaConfig = { key: 'deuda_pbi_oficial', name: 'Deuda bruta / PBI', color: '#C9A44C', type: 'line', strokeWidth: 2.5, connectNulls: true };
+    const stockArea: AreaConfig = { key: 'stock_usd', name: 'Deuda bruta', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2.5, showDots: false };
+    const ratioArea: AreaConfig = { key: 'deuda_pbi_oficial', name: 'Deuda bruta / PBI', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2.5, connectNulls: true };
     const maturityAreas: AreaConfig[] = [
-        { key: 'capital', name: 'Capital', color: '#60A5FA', type: 'bar', stackId: 'vencimientos' },
-        { key: 'interes', name: 'Interés', color: '#E3C77A', type: 'bar', stackId: 'vencimientos' },
+        { key: 'capital', name: 'Capital', color: SERIES_PALETTE.blueSoft, type: 'bar', stackId: 'vencimientos' },
+        { key: 'interes', name: 'Interés', color: UI_COLORS.imperialGoldLight, type: 'bar', stackId: 'vencimientos' },
     ];
     const pbiMethodology = { title: '% del PBI', description: `Stock: ratio oficial Deuda Bruta de la Administración Central / PIB de la hoja A.4.7 de los datos trimestrales (anual hasta el último año cerrado, trimestral después). Vencimientos: cada año se divide por el PBI en dólares implícito en el último ratio de A.4.7 (${anchorLabel}): deuda bruta de ese mes del boletín mensual dividida por ese ratio. Es el mismo PBI para todos los años porque no hay proyección oficial del PBI en dólares.` };
     const stockMethodology = [
@@ -825,11 +826,11 @@ async function deudaConfig(indicator: Indicator): Promise<DetailConfig> {
         pbiMethodology,
     ];
     const flowAreas: AreaConfig[] = [
-        { key: 'toma_deuda', name: 'Toma deuda', color: '#C9A44C', type: 'bar', stackId: 'deuda' },
-        { key: 'vencimientos', name: 'Vencimientos', color: '#60A5FA', type: 'bar', stackId: 'deuda' },
-        { key: 'pagos', name: 'Pagos', color: '#1D4ED8', type: 'bar', stackId: 'deuda' },
-        { key: 'deuda_pbi', name: 'Deuda/PBI', color: '#EF4444', type: 'line', yAxisId: 'right', strokeWidth: 2 },
-        { key: 'deuda_proyectada', name: 'Deuda/PBI proyectada', color: '#EF4444', type: 'line', yAxisId: 'right', dash: [4, 4], strokeWidth: 1 },
+        { key: 'toma_deuda', name: 'Toma deuda', color: UI_COLORS.imperialGold, type: 'bar', stackId: 'deuda' },
+        { key: 'vencimientos', name: 'Vencimientos', color: SERIES_PALETTE.blueSoft, type: 'bar', stackId: 'deuda' },
+        { key: 'pagos', name: 'Pagos', color: SERIES_PALETTE.blueDeep, type: 'bar', stackId: 'deuda' },
+        { key: 'deuda_pbi', name: 'Deuda/PBI', color: SEMANTIC_COLORS.negative, type: 'line', yAxisId: 'right', strokeWidth: 2 },
+        { key: 'deuda_proyectada', name: 'Deuda/PBI proyectada', color: SEMANTIC_COLORS.negative, type: 'line', yAxisId: 'right', dash: [4, 4], strokeWidth: 1 },
     ];
     const flowMethodology = [
         { title: 'Fuente Nación', description: 'Ministerio de Economía, Secretaría de Finanzas, datos trimestrales de deuda, boletín mensual y colocaciones de deuda.' },
@@ -860,16 +861,16 @@ async function deudaConfig(indicator: Indicator): Promise<DetailConfig> {
                 modes: [usd(stockTitle, stockRows, [stockArea]), pbi(stockTitle, ratioRows, [ratioArea])] },
             { id: 'vencimientos', label: 'Vencimientos por año', chartTitle: maturityTitle, data: maturityRows, areas: maturityAreas, methodology: maturityMethodology, valueFormat: 'millions', yAxisLabel: 'millones de USD', leftYAxisDomain: [0, 'auto'], showTooltipTotal: true,
                 modes: [usd(maturityTitle, maturityRows, maturityAreas), pbi(maturityTitle, maturityPbiRows, maturityAreas)] },
-            { id: 'flujos', label: 'Flujos', chartTitle: 'Perfil de compromisos de deuda pública', data: rows, areas: flowAreas, methodology: flowMethodology, valueFormat: 'percent', yAxisDecimals: 1, yAxisLabel: 'Flujo mensual (% PBI real)', secondaryYAxis: { label: 'Deuda / PBI real', color: '#FF4D4D', format: 'percent' } },
+            { id: 'flujos', label: 'Flujos', chartTitle: 'Perfil de compromisos de deuda pública', data: rows, areas: flowAreas, methodology: flowMethodology, valueFormat: 'percent', yAxisDecimals: 1, yAxisLabel: 'Flujo mensual (% PBI real)', secondaryYAxis: { label: 'Deuda / PBI real', color: SEMANTIC_COLORS.negative, format: 'percent' } },
         ],
     };
 }
 
 async function pobrezaConfig(indicator: Indicator): Promise<DetailConfig> {
     const areas: AreaConfig[] = [
-        { key: 'pobreza_indec', name: 'Pobreza INDEC', color: '#C9A44C', type: 'line', strokeWidth: 2.5, connectNulls: true },
-        { key: 'pobreza_utdt', name: 'Nowcast UTDT', color: '#FF4D4D', type: 'line', dash: [6, 4], strokeWidth: 2, connectNulls: true, showDots: false },
-        { key: 'pobreza_uca', name: 'Pobreza UCA', color: '#38BDF8', type: 'line', strokeWidth: 2, connectNulls: true, showDots: true },
+        { key: 'pobreza_indec', name: 'Pobreza INDEC', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2.5, connectNulls: true },
+        { key: 'pobreza_utdt', name: 'Nowcast UTDT', color: SEMANTIC_COLORS.negative, type: 'line', dash: [6, 4], strokeWidth: 2, connectNulls: true, showDots: false },
+        { key: 'pobreza_uca', name: 'Pobreza UCA', color: SERIES_PALETTE.sky, type: 'line', strokeWidth: 2, connectNulls: true, showDots: true },
     ];
     const methodology = [
         { title: 'INDEC', description: 'Serie oficial semestral de población con ingresos debajo de la línea de pobreza, total EPH continua. Línea amarilla sólida; los puntos marcan el mes exacto de publicación.' },
@@ -882,14 +883,14 @@ async function pobrezaConfig(indicator: Indicator): Promise<DetailConfig> {
 
 /** Share of the REM color kept by the oldest branch, so it fades without vanishing into the panel. */
 const REM_OLDEST_BRANCH_WEIGHT = 0.25;
-const REM_COLOR = '#22C55E';
+const REM_COLOR = SEMANTIC_COLORS.positive;
 
 async function inflacionConfig(indicator: Indicator): Promise<DetailConfig> {
     const areas: AreaConfig[] = [
-        { key: 'ipc_indec', name: 'IPC INDEC', color: '#C9A44C', type: 'line', strokeWidth: 2, showValueLabels: true, labelOffsetY: -12, labelLeader: true },
-        { key: 'ipc_nucleo_indec', name: 'IPC Núcleo INDEC', color: '#F59E0B', type: 'line', strokeWidth: 2, dash: [6, 3], showValueLabels: true, labelOffsetY: 20, labelLeader: true },
-        { key: 'ipim', name: 'IPIM', color: '#38BDF8', type: 'line', strokeWidth: 2, dash: [4, 3], showValueLabels: true, labelOffsetY: -48, labelLeader: true },
-        { key: 'ipc_equilibra', name: 'IPC Equilibra', color: '#FF6B6B', type: 'line', strokeWidth: 2, showValueLabels: true, labelOffsetY: -30, labelLeader: true },
+        { key: 'ipc_indec', name: 'IPC INDEC', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2, showValueLabels: true, labelOffsetY: -12, labelLeader: true },
+        { key: 'ipc_nucleo_indec', name: 'IPC Núcleo INDEC', color: SEMANTIC_COLORS.warning, type: 'line', strokeWidth: 2, dash: [6, 3], showValueLabels: true, labelOffsetY: 20, labelLeader: true },
+        { key: 'ipim', name: 'IPIM', color: SERIES_PALETTE.sky, type: 'line', strokeWidth: 2, dash: [4, 3], showValueLabels: true, labelOffsetY: -48, labelLeader: true },
+        { key: 'ipc_equilibra', name: 'IPC Equilibra', color: SEMANTIC_COLORS.negative, type: 'line', strokeWidth: 2, showValueLabels: true, labelOffsetY: -30, labelLeader: true },
         { key: 'rem', name: 'REM BCRA', color: REM_COLOR, type: 'line', strokeWidth: 2, showValueLabels: true, labelOffsetY: 34, labelLeader: true },
     ];
     const methodology = [
@@ -917,7 +918,7 @@ async function inflacionConfig(indicator: Indicator): Promise<DetailConfig> {
 
     const expectationData = normalizeRemExpectations(surveys, actualIpcByMonth) as ChartDataRow[];
     const expectationAreas: AreaConfig[] = [
-        { key: 'ipc_indec', name: 'IPC INDEC (dato real)', color: '#C9A44C', type: 'line', strokeWidth: 3, showDots: false },
+        { key: 'ipc_indec', name: 'IPC INDEC (dato real)', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 3, showDots: false },
         ...surveys.map((survey, i) => ({
             key: `enc_${survey.surveyDate}`,
             name: `Enc. ${survey.surveyLabel}`,
@@ -1001,7 +1002,7 @@ async function icgConfig(indicator: Indicator): Promise<DetailConfig> {
         };
     });
     const areas: AreaConfig[] = [
-        { key: 'icg', name: 'ICG', color: '#C9A44C', type: 'line', strokeWidth: 2.5, comparisonMode: 'mandate-month' },
+        { key: 'icg', name: 'ICG', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2.5, comparisonMode: 'mandate-month' },
     ];
     const methodology = [
         { title: 'Índice', description: 'El Índice de Confianza en el Gobierno de la Universidad Torcuato Di Tella mide mensualmente la opinión pública sobre la labor del gobierno nacional.' },
@@ -1072,7 +1073,7 @@ async function sipaConfig(indicator: Indicator): Promise<DetailConfig> {
             preliminaryColor: `${series.color}99`,
             ...(index === 0 ? { preliminaryLabel: 'Provisorio: declaración AFIP incompleta' } : {}),
         })),
-        { key: 'total', name: 'Total registrado', color: '#C9A44C', type: 'line', strokeWidth: 3, showDots: false, hideInTooltip: true },
+        { key: 'total', name: 'Total registrado', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 3, showDots: false, hideInTooltip: true },
     ];
     const methodology: MethodologyItem[] = [
         { title: 'Fuente', description: 'Situación y evolución del trabajo registrado (SIPA) de la Secretaría de Trabajo, Empleo y Seguridad Social, sobre registros administrativos de ARCA.' },
@@ -1104,9 +1105,9 @@ async function balanzaConfig(indicator: Indicator): Promise<DetailConfig> {
         ...Object.fromEntries(BALANZA_SERIES_KEYS.map(key => [key, usdMillionsToPctPbi(row[key], row.pbi_usd)])),
     }));
     const areas: AreaConfig[] = [
-        { key: 'exportaciones', name: 'Exportaciones', color: '#22C55E', type: 'bar', stackId: 'balanza' },
-        { key: 'importaciones', name: 'Importaciones', color: '#EF4444', type: 'bar', stackId: 'balanza' },
-        { key: 'saldo', name: 'Saldo', color: '#C9A44C', type: 'line', strokeWidth: 2 },
+        { key: 'exportaciones', name: 'Exportaciones', color: SEMANTIC_COLORS.positive, type: 'bar', stackId: 'balanza' },
+        { key: 'importaciones', name: 'Importaciones', color: SEMANTIC_COLORS.negative, type: 'bar', stackId: 'balanza' },
+        { key: 'saldo', name: 'Saldo', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2 },
     ];
     const breakdownAreas: AreaConfig[] = [
         ...BALANZA_EXPORT_RUBROS.map(item => ({ key: item.key, name: item.label, color: item.color, type: 'bar' as const, stackId: 'balanza' })),
@@ -1147,7 +1148,7 @@ async function balanzaConfig(indicator: Indicator): Promise<DetailConfig> {
                 valueFormat: 'millions',
                 yAxisLabel: 'millones de USD',
                 leftYAxisDomain: 'auto-pad',
-                referenceLines: [{ value: 0, color: '#64748B', dash: [4, 4] }],
+                referenceLines: [{ value: 0, color: SERIES_PALETTE.slateDark, dash: [4, 4] }],
                 modes: [usdMode('Balanza comercial'), pbiMode('Balanza comercial')],
             },
             {
@@ -1161,7 +1162,7 @@ async function balanzaConfig(indicator: Indicator): Promise<DetailConfig> {
                 yAxisLabel: 'millones de USD',
                 leftYAxisDomain: 'auto-pad',
                 showTooltipTotal: true,
-                referenceLines: [{ value: 0, color: '#64748B', dash: [4, 4] }],
+                referenceLines: [{ value: 0, color: SERIES_PALETTE.slateDark, dash: [4, 4] }],
                 modes: [usdMode('Balanza comercial por rubro y uso'), { ...pbiMode('Balanza comercial por rubro y uso'), showTooltipTotal: true }],
             },
             {
@@ -1170,9 +1171,9 @@ async function balanzaConfig(indicator: Indicator): Promise<DetailConfig> {
                 chartTitle: 'Apertura comercial',
                 data: buildAperturaComercial(data),
                 areas: [
-                    { key: 'exportaciones', name: 'Exportaciones', color: '#22C55E', type: 'bar', stackId: 'apertura', preliminaryKey: 'preliminary', preliminaryColor: '#86EFAC', preliminaryLabel: 'Preliminar: año en curso anualizado' },
-                    { key: 'importaciones', name: 'Importaciones', color: '#EF4444', type: 'bar', stackId: 'apertura', preliminaryKey: 'preliminary', preliminaryColor: '#FCA5A5' },
-                    { key: 'apertura', name: 'Total', color: '#C9A44C', type: 'line', strokeWidth: 2, hideInTooltip: true },
+                    { key: 'exportaciones', name: 'Exportaciones', color: SEMANTIC_COLORS.positive, type: 'bar', stackId: 'apertura', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.greenPale, preliminaryLabel: 'Preliminar: año en curso anualizado' },
+                    { key: 'importaciones', name: 'Importaciones', color: SEMANTIC_COLORS.negative, type: 'bar', stackId: 'apertura', preliminaryKey: 'preliminary', preliminaryColor: SERIES_PALETTE.redPale },
+                    { key: 'apertura', name: 'Total', color: UI_COLORS.imperialGold, type: 'line', strokeWidth: 2, hideInTooltip: true },
                 ],
                 showTooltipTotal: true,
                 methodology: [

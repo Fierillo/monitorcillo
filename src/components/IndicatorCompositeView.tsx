@@ -13,6 +13,7 @@ import { desktopExportLayout } from './chart/export-layout';
 import { useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
 import { beginRangeSelection } from '@/lib/chart-range-selection';
 import type { RangeSelection } from '@/lib/chart-range-selection';
+import { UI_COLORS } from '@/lib/theme/colors';
 
 type PersistedChartConfig = {
     selectedViewId?: string;
@@ -324,7 +325,7 @@ export default function IndicatorCompositeView({
             const target = exportCaptureRef.current;
             if (!target) return;
             const dataUrl = await toPng(target, {
-                backgroundColor: '#0B1426',
+                backgroundColor: UI_COLORS.imperialNight,
                 pixelRatio: 2,
                 filter: (node) => {
                     if (node.classList?.contains('no-capture')) return false;
@@ -335,7 +336,7 @@ export default function IndicatorCompositeView({
 
             const link = document.createElement('a');
             link.download = `${title.replace(/\s+/g, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.png`;
-            link.href = await addImagePadding(dataUrl, 32, 24, '#0B1426');
+            link.href = await addImagePadding(dataUrl, 32, 24, UI_COLORS.imperialNight);
             link.click();
         } catch (err) {
             console.error('Error al descargar el gráfico:', err);
@@ -395,7 +396,7 @@ export default function IndicatorCompositeView({
                             onClick={handleRangeReset}
                             aria-label="Restablecer rango"
                             title="Restablecer rango"
-                            className="no-capture flex size-9 shrink-0 items-center justify-center border border-red-500/70 text-red-500 transition-colors hover:bg-red-500 hover:text-imperial-ivory"
+                            className="no-capture flex size-9 shrink-0 items-center justify-center border border-negative/70 text-negative transition-colors hover:bg-negative hover:text-imperial-ivory"
                         >
                             <RotateCcw size={16} aria-hidden="true" />
                         </button>

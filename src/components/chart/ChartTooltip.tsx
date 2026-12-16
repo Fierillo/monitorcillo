@@ -2,18 +2,19 @@
 
 import type { ChartDataRow, ChartTooltipProps } from '@/types/chart';
 import { SPANISH_MONTHS, formatValueByType } from './utils';
+import { NEUTRAL_COLORS, SERIES_PALETTE, UI_COLORS, withAlpha } from '@/lib/theme/colors';
 
-export const TOOLTIP_BACKGROUND = 'rgba(11, 20, 38, 0.4)';
+export const TOOLTIP_BACKGROUND = withAlpha(UI_COLORS.imperialNight, 0.4);
 export const TOOLTIP_BLUR = 'blur(2px)';
-export const TOOLTIP_OUTLINE_DARK = '3px rgba(0, 0, 0, 0.85)';
-export const TOOLTIP_BOX = { backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid #C9A44C', padding: '10px', color: '#E8E2D0', backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR } as const;
-const TOOLTIP_OUTLINE_LIGHT = '3px rgba(255, 255, 255, 0.9)';
+export const TOOLTIP_OUTLINE_DARK = '3px ' + withAlpha(UI_COLORS.black, 0.85);
+export const TOOLTIP_BOX = { backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid ' + UI_COLORS.imperialGold, padding: '10px', color: UI_COLORS.imperialIvory, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR } as const;
+const TOOLTIP_OUTLINE_LIGHT = '3px ' + withAlpha(UI_COLORS.white, 0.9);
 
 /** Long headers and names wrap to the next line inside this width instead of widening (and being clipped). */
 const tooltipMaxWidth = (compact: boolean) => compact ? 'min(176px, 70vw)' : 'min(260px, 90vw)';
 const WRAP = { whiteSpace: 'normal', overflowWrap: 'anywhere' } as const;
 
-function tooltipTextOutline(color = '#C9A44C') {
+function tooltipTextOutline(color: string = UI_COLORS.imperialGold) {
     return {
         WebkitTextStroke: isNearBlack(color) ? TOOLTIP_OUTLINE_LIGHT : TOOLTIP_OUTLINE_DARK,
         paintOrder: 'stroke fill',
@@ -22,7 +23,8 @@ function tooltipTextOutline(color = '#C9A44C') {
 
 function isNearBlack(color: string) {
     const normalized = color.trim().toLowerCase();
-    if (normalized === '#000' || normalized === '#000000' || normalized === 'black') return true;
+    const expanded = normalized.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3');
+    if (expanded === UI_COLORS.black.toLowerCase() || normalized === 'black') return true;
     const match = /^#([0-9a-f]{6})$/i.exec(normalized);
     if (!match) return false;
     const value = Number.parseInt(match[1], 16);
@@ -51,10 +53,10 @@ export default function ChartTooltip({
     if (areaConfigs.some(area => area.comparisonMode === 'mandate-month') && typeof rowData.comparison_group === 'string') {
         const comparisons = chartData.filter(row => row.comparison_group === rowData.comparison_group && typeof row.icg === 'number');
         return (
-            <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid #C9A44C', padding: compact ? '4px' : '10px', color: '#E8E2D0', maxWidth: compact ? '176px' : undefined, maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, fontSize: compact ? '12px' : '14px', lineHeight: compact ? 1.05 : undefined, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
+            <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid ' + UI_COLORS.imperialGold, padding: compact ? '4px' : '10px', color: UI_COLORS.imperialIvory, maxWidth: compact ? '176px' : undefined, maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, fontSize: compact ? '12px' : '14px', lineHeight: compact ? 1.05 : undefined, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
                 <div style={{ fontWeight: 'bold', marginBottom: compact ? '2px' : '4px', ...tooltipTextOutline() }}>{rowData.fecha}</div>
                 {comparisons.map(row => {
-                    const primaryColor = String(row.mandate_color ?? '#C9A44C');
+                    const primaryColor = String(row.mandate_color ?? UI_COLORS.imperialGold);
                     const secondaryColor = typeof row.mandate_secondary_color === 'string' ? row.mandate_secondary_color : primaryColor;
                     return (
                         <div key={String(row.iso_fecha)} style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
@@ -82,11 +84,11 @@ export default function ChartTooltip({
                     style={{
                         fontSize: compact ? (isCurrent ? '13px' : '12px') : (isCurrent ? '15px' : '14px'),
                         fontWeight: isCurrent ? 'bold' : 'normal',
-                        color: isCurrent ? '#C9A44C' : '#9B59B6',
+                        color: isCurrent ? UI_COLORS.imperialGold : SERIES_PALETTE.purpleTooltip,
                         marginBottom: compact ? '1px' : '2px',
-                        borderBottom: isCurrent ? '1px solid #666' : 'none',
+                        borderBottom: isCurrent ? '1px solid ' + NEUTRAL_COLORS.dimmed : 'none',
                         paddingBottom: isCurrent ? (compact ? '2px' : '4px') : '0',
-                        ...tooltipTextOutline(isCurrent ? '#C9A44C' : '#9B59B6'),
+                        ...tooltipTextOutline(isCurrent ? UI_COLORS.imperialGold : SERIES_PALETTE.purpleTooltip),
                     }}
                 >
                     {SPANISH_MONTHS[month]} {String(row.year).slice(-2)}: {Number(row.pctPbi ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% PIB
@@ -95,7 +97,7 @@ export default function ChartTooltip({
         });
 
         return (
-            <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid #C9A44C', padding: compact ? '4px' : '10px', color: '#E8E2D0', minWidth: compact ? '112px' : '180px', maxWidth: compact ? '176px' : undefined, maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
+            <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid ' + UI_COLORS.imperialGold, padding: compact ? '4px' : '10px', color: UI_COLORS.imperialIvory, minWidth: compact ? '112px' : '180px', maxWidth: compact ? '176px' : undefined, maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
                 {rows}
             </div>
         );
@@ -127,22 +129,22 @@ export default function ChartTooltip({
     ) : row.node;
 
     return (
-        <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid #C9A44C', padding: compact ? '4px' : '10px', color: '#E8E2D0', maxWidth: tooltipMaxWidth(compact), maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, fontSize: compact ? '12px' : '14px', lineHeight: compact ? 1.2 : 1.35, ...WRAP, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
-            <div style={{ height: isCapturing ? '24px' : undefined, lineHeight: isCapturing ? '20px' : undefined, color: '#C9A44C', fontWeight: 'bold', marginBottom: compact ? '2px' : '4px', ...tooltipTextOutline() }}>{header}</div>
+        <div key={tooltipLabel} data-crosshair-tip="" data-compact={compact || undefined} style={{ backgroundColor: TOOLTIP_BACKGROUND, border: '1px solid ' + UI_COLORS.imperialGold, padding: compact ? '4px' : '10px', color: UI_COLORS.imperialIvory, maxWidth: tooltipMaxWidth(compact), maxHeight: compact ? '38vh' : undefined, overflowY: compact ? 'auto' : undefined, fontSize: compact ? '12px' : '14px', lineHeight: compact ? 1.2 : 1.35, ...WRAP, backdropFilter: TOOLTIP_BLUR, WebkitBackdropFilter: TOOLTIP_BLUR }}>
+            <div style={{ height: isCapturing ? '24px' : undefined, lineHeight: isCapturing ? '20px' : undefined, color: UI_COLORS.imperialGold, fontWeight: 'bold', marginBottom: compact ? '2px' : '4px', ...tooltipTextOutline() }}>{header}</div>
             {(separateFooter ? stackRows : valueRows).map(renderRow)}
             {separateFooter ? (
-                <div style={{ marginTop: compact ? '3px' : '6px', paddingTop: compact ? '3px' : '6px', borderTop: '1px solid #666' }}>
+                <div style={{ marginTop: compact ? '3px' : '6px', paddingTop: compact ? '3px' : '6px', borderTop: '1px solid ' + NEUTRAL_COLORS.dimmed }}>
                     {separatedRows.map(renderRow)}
                 </div>
             ) : null}
             {showStackTotal && total != null ? (
-                <div style={{ marginTop: compact ? '3px' : '6px', paddingTop: compact ? '3px' : '6px', borderTop: '1px solid #666', color: '#C9A44C', fontWeight: 'bold', ...tooltipTextOutline() }}>
+                <div style={{ marginTop: compact ? '3px' : '6px', paddingTop: compact ? '3px' : '6px', borderTop: '1px solid ' + NEUTRAL_COLORS.dimmed, color: UI_COLORS.imperialGold, fontWeight: 'bold', ...tooltipTextOutline() }}>
                     Total: {formatValueByType(total, totalFormat, 1)}
                 </div>
             ) : null}
             {sections.map(section => (
-                <div key={section} data-tooltip-section="" style={{ marginTop: compact ? '4px' : '8px', padding: compact ? '2px 4px' : '4px 6px', border: '1px dotted #C9A44C', borderRadius: '3px' }}>
-                    <div style={{ color: '#C9A44C', fontWeight: 'bold', marginBottom: compact ? '1px' : '2px', ...tooltipTextOutline() }}>{section}</div>
+                <div key={section} data-tooltip-section="" style={{ marginTop: compact ? '4px' : '8px', padding: compact ? '2px 4px' : '4px 6px', border: '1px dotted ' + UI_COLORS.imperialGold, borderRadius: '3px' }}>
+                    <div style={{ color: UI_COLORS.imperialGold, fontWeight: 'bold', marginBottom: compact ? '1px' : '2px', ...tooltipTextOutline() }}>{section}</div>
                     {allRows.filter(row => row.section === section).map(renderRow)}
                 </div>
             ))}

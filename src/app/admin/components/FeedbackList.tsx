@@ -11,7 +11,7 @@ function sortFeedback(items: FeedbackRecord[]): FeedbackRecord[] {
 }
 
 function articleTone(feedback: FeedbackRecord): string {
-    if (feedback.rejected) return 'border-red-800/45 bg-red-950/35 text-red-200/75';
+    if (feedback.rejected) return 'border-negative-strong/45 bg-negative-strong/35 text-negative/75';
     if (feedback.implemented) return 'border-imperial-gold/25 bg-imperial-gold/8 text-imperial-gold/70';
     return 'border-imperial-gold/40 bg-imperial-blue text-imperial-ivory';
 }
@@ -74,8 +74,8 @@ function FeedbackItem({ feedback, onStatusChange }: { feedback: FeedbackRecord; 
         <article className={`border p-4 ${articleTone(feedback)}`}>
             <div className="flex flex-col gap-2 border-b border-current/10 pb-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <span className={`inline-block px-2 py-1 text-xs font-bold uppercase tracking-wider ${feedback.rejected ? 'bg-red-900/80 text-red-100/80' : feedback.implemented ? 'bg-imperial-gold/20 text-imperial-gold/80' : 'bg-red-800 text-imperial-ivory'}`}>{environment}</span>
-                    {details.length > 0 ? <p className={`mt-2 text-sm font-bold ${feedback.rejected ? 'text-red-300/70' : feedback.implemented ? 'text-imperial-gold/65' : 'text-imperial-cyan'}`}>{details.join(' · ')}</p> : null}
+                    <span className={`inline-block px-2 py-1 text-xs font-bold uppercase tracking-wider ${feedback.rejected ? 'bg-negative-strong/80 text-negative/80' : feedback.implemented ? 'bg-imperial-gold/20 text-imperial-gold/80' : 'bg-negative-strong text-imperial-ivory'}`}>{environment}</span>
+                    {details.length > 0 ? <p className={`mt-2 text-sm font-bold ${feedback.rejected ? 'text-negative/70' : feedback.implemented ? 'text-imperial-gold/65' : 'text-imperial-cyan'}`}>{details.join(' · ')}</p> : null}
                     <p className="mt-1 text-xs opacity-50">{feedback.path}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -93,7 +93,7 @@ function FeedbackItem({ feedback, onStatusChange }: { feedback: FeedbackRecord; 
                             type="checkbox"
                             checked={feedback.rejected}
                             onChange={event => persist({ implemented: false, rejected: event.target.checked })}
-                            className="size-4 accent-red-700"
+                            className="size-4 accent-negative-strong"
                         />
                         Rechazado
                     </label>

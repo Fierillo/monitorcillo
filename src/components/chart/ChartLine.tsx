@@ -4,6 +4,7 @@ import { Line } from 'recharts';
 import type { ChartDataRow, ChartLineProps } from '@/types/chart';
 import { handleSeriesCtrlClick } from './seriesInteraction';
 import { formatValueByType } from './utils';
+import { UI_COLORS } from '@/lib/theme/colors';
 
 type LineLabelProps = {
     index?: number;
@@ -97,7 +98,7 @@ export default function ChartLine({ areaConfig, isDimmed, data, chartData, allSe
                 cx={dotProps.cx}
                 cy={dotProps.cy}
                 r={showAllDots ? 5 : 4}
-                fill={showAllDots ? color : '#fff'}
+                fill={showAllDots ? color : UI_COLORS.white}
                 stroke={color}
                 strokeWidth={2}
             />
@@ -136,7 +137,7 @@ export default function ChartLine({ areaConfig, isDimmed, data, chartData, allSe
                         } fill={color} stroke="none" />
                     </>
                 ) : null}
-                <text x={labelProps.x} y={labelY} fill={color} fontSize={11} fontWeight={700} textAnchor="middle" paintOrder="stroke" stroke="#0B1426" strokeWidth={3} strokeOpacity={0.85}>
+                <text x={labelProps.x} y={labelY} fill={color} fontSize={11} fontWeight={700} textAnchor="middle" paintOrder="stroke" stroke={UI_COLORS.imperialNight} strokeWidth={3} strokeOpacity={0.85}>
                     {formatValueByType(value, areaConfig.valueFormat, 1)}
                 </text>
             </g>

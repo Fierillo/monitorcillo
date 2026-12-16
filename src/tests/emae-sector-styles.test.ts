@@ -30,10 +30,10 @@ describe('EMAE sector styles', () => {
         expect(sector('administracion_publica')).toMatchObject({ color: '#7FA7C4' });
         expect(sector('salud')).toMatchObject({ color: '#F97316' });
         expect(sector('hoteles')).toMatchObject({ color: '#A855F7' });
-        expect(sector('construccion')).toMatchObject({ color: '#9CA3AF' });
+        expect(sector('construccion')).toMatchObject({ color: '#94A3B8' });
         expect(sector('finanzas')).toMatchObject({ color: '#2563EB' });
         expect(sector('transporte')).toMatchObject({ color: '#FACC15' });
-        expect(sector('inmobiliarias')).toMatchObject({ color: '#9CA3AF' });
+        expect(sector('inmobiliarias')).toMatchObject({ color: '#94A3B8' });
         expect(sector('comercio')).toMatchObject({ color: '#EF4444' });
     });
 });

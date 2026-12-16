@@ -11,7 +11,7 @@ type Props = {
 };
 
 const COLUMNS = [
-    ['ACUMULADO', true, 'text-red-500'],
+    ['ACUMULADO', true, 'text-negative'],
     ['TOTAL', true, 'text-imperial-ivory/50'],
     ['CompraDolares', false, 'text-imperial-ivory'],
     ['TC', false, 'text-imperial-ivory'],
@@ -62,13 +62,13 @@ function EmisionActions({ msg, onAdd, onPop, onSave }: Pick<Props, 'msg' | 'onAd
                 <button onClick={onAdd} className="bg-imperial-blue border border-imperial-cyan text-imperial-cyan font-bold py-2 px-4 cursor-pointer hover:bg-imperial-cyan hover:text-imperial-blue transition-colors">
                     + Agregar Día
                 </button>
-                <button onClick={onPop} className="border border-red-500 text-red-500 font-bold py-2 px-4 cursor-pointer hover:bg-red-500 hover:text-imperial-ivory transition-colors">
+                <button onClick={onPop} className="border border-negative text-negative font-bold py-2 px-4 cursor-pointer hover:bg-negative hover:text-imperial-ivory transition-colors">
                     - Eliminar Día
                 </button>
             </div>
             <div className="flex items-center gap-4">
-                {msg && <span className={`font-bold ${msg.includes('Error') ? 'text-red-500' : 'text-green-500'}`}>{msg}</span>}
-                <button onClick={onSave} className="bg-imperial-gold text-imperial-blue font-bold py-2 px-6 uppercase cursor-pointer hover:bg-yellow-500 transition-colors">
+                {msg && <span className={`font-bold ${msg.includes('Error') ? 'text-negative' : 'text-positive'}`}>{msg}</span>}
+                <button onClick={onSave} className="bg-imperial-gold text-imperial-blue font-bold py-2 px-6 uppercase cursor-pointer hover:bg-imperial-gold-light transition-colors">
                     Guardar
                 </button>
             </div>

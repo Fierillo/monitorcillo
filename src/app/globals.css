@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0B1426;
-  --foreground: #E3C77A;
+  --background: var(--color-imperial-night);
+  --foreground: var(--color-imperial-gold-light);
 }
 
 @theme {
@@ -12,14 +12,23 @@
   --color-imperial-night: #0B1426;
   --color-imperial-cyan: #7FA7C4;
   --color-imperial-ivory: #E8E2D0;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  --color-feedback-field: #000D2A;
+
+  --color-positive: #22C55E;
+  --color-negative: #EF4444;
+  --color-negative-strong: #9F0712;
+  --color-warning: #F59E0B;
+  --color-muted: #94A3B8;
   
   --font-cinzel: var(--font-cinzel);
   --font-baskerville: var(--font-libre-baskerville);
 }
 
 :root {
-  --background: #0B1426;
-  --foreground: #E3C77A;
+  --background: var(--color-imperial-night);
+  --foreground: var(--color-imperial-gold-light);
 }
 
 body {
@@ -56,7 +65,7 @@ h1, h2, h3, h4, h5, h6, .imperial-title {
 .route-scroll,
 html:has(.route-scroll) {
   scrollbar-width: thin;
-  scrollbar-color: #C9A44C #0B1426;
+  scrollbar-color: var(--color-imperial-gold) var(--color-imperial-night);
 }
 
 .route-scroll::-webkit-scrollbar,
@@ -66,12 +75,12 @@ html:has(.route-scroll)::-webkit-scrollbar {
 
 .route-scroll::-webkit-scrollbar-track,
 html:has(.route-scroll)::-webkit-scrollbar-track {
-  background: #0B1426;
+  background: var(--color-imperial-night);
 }
 
 .route-scroll::-webkit-scrollbar-thumb,
 html:has(.route-scroll)::-webkit-scrollbar-thumb {
-  background: #C9A44C;
+  background: var(--color-imperial-gold);
 }
 
 .route-scroll::-webkit-scrollbar-button,
@@ -83,7 +92,7 @@ html:has(.route-scroll)::-webkit-scrollbar-button {
 
 /* Sober imperial additions */
 html {
-  background: #0B1426;
+  background: var(--color-imperial-night);
 }
 
 .imperial-title {
@@ -93,10 +102,10 @@ html {
 }
 
 .imperial-frame {
-  border: 1px solid rgba(201, 164, 76, 0.55);
-  outline: 1px solid rgba(201, 164, 76, 0.18);
+  border: 1px solid color-mix(in srgb, var(--color-imperial-gold) 55%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--color-imperial-gold) 18%, transparent);
   outline-offset: 3px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-black) 35%, transparent);
 }
 
 .imperial-divider {
@@ -113,26 +122,26 @@ html {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #C9A44C);
+  background: linear-gradient(90deg, transparent, var(--color-imperial-gold));
 }
 .imperial-divider::after {
-  background: linear-gradient(90deg, #C9A44C, transparent);
+  background: linear-gradient(90deg, var(--color-imperial-gold), transparent);
 }
 .imperial-divider > span {
   width: 7px;
   height: 7px;
   transform: rotate(45deg);
-  border: 1px solid #C9A44C;
-  background: #0B1426;
+  border: 1px solid var(--color-imperial-gold);
+  background: var(--color-imperial-night);
 }
 
 input, select, textarea {
-  background-color: #0B1426;
-  color: #E8E2D0;
-  border-color: rgba(201, 164, 76, 0.45);
+  background-color: var(--color-imperial-night);
+  color: var(--color-imperial-ivory);
+  border-color: color-mix(in srgb, var(--color-imperial-gold) 45%, transparent);
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
-  outline: 1px solid #E3C77A !important;
+  outline: 1px solid var(--color-imperial-gold-light) !important;
   outline-offset: 2px;
 }
 

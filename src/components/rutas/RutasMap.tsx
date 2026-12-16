@@ -38,12 +38,13 @@ import { legendFor } from '@/lib/rutas/legend';
 import { LEGEND_OUTLINE_COLOR, needsLegendOutline } from '@/lib/color-contrast';
 import { tipAt, tipOferta, tipRow } from '@/lib/rutas/tooltip';
 import type { RutaOferta } from '@/lib/rutas/ofertas';
+import { MAP_COLORS, UI_COLORS } from '@/lib/theme/colors';
 
 const STORED_GEOMETRY = geometryAsset as RutasGeometry;
 const DEFAULT_VIEW: RutasView = { mode: 'concesion', filterBy: 'ninguno', selected: [], pick: null };
 const GOLD = 'var(--color-imperial-gold)';
-const OUTLINE_FILL = '#0B2A66';
-const ROUTE_GAP = '#020617';
+const OUTLINE_FILL = MAP_COLORS.outlineFill;
+const ROUTE_GAP = MAP_COLORS.routeGap;
 const SIN_DATO_OPACITY = 0.5;
 const DIMMED_ROUTE_OPACITY = 0.14;
 const DIMMED_SEGMENT_OPACITY = 0.12;
@@ -51,11 +52,11 @@ const ROUTE_CASING_WIDTH = 3;
 const ROUTE_STROKE_WIDTH = 1.5;
 const HIT_STROKE_WIDTH = 5;
 const GAP_DASH = '3 3';
-const SHARE_OUTLINE = '1px #000';
+const SHARE_OUTLINE = '1px ' + MAP_COLORS.shareOutline;
 const SHARE_FORMAT = new Intl.NumberFormat('es-AR', { style: 'percent', maximumFractionDigits: 1 });
 const KM_FORMAT = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 const HOVER_FILTER = 'brightness(1.6)';
-const PICKED_FILTER = 'brightness(1.6) drop-shadow(0 0 1.5px #ffffff)';
+const PICKED_FILTER = 'brightness(1.6) drop-shadow(0 0 1.5px ' + MAP_COLORS.pickedGlow.toLowerCase() + ')';
 const HOVER_HIT_PX = 8;
 const TEXT_OUTLINE = { WebkitTextStroke: TOOLTIP_OUTLINE_DARK, paintOrder: 'stroke fill' as const };
 
@@ -444,15 +445,15 @@ function SignFace({ code, sign }: { code: string; sign: 'nacional' | 'provincial
     if (sign === 'provincial') {
         return (
             <svg data-sign="provincial" viewBox="0 0 48 48" className="h-16 w-16 shrink-0">
-                <circle cx="24" cy="24" r="20" fill="#FFFFFF" stroke="#111827" strokeWidth={1.4} />
-                <text x="24" y="25" textAnchor="middle" dominantBaseline="middle" fill="#111827" fontSize={fontSize} fontWeight="700" fontFamily="Arial, Helvetica, sans-serif">{code}</text>
+                <circle cx="24" cy="24" r="20" fill={UI_COLORS.white} stroke={MAP_COLORS.markerInk} strokeWidth={1.4} />
+                <text x="24" y="25" textAnchor="middle" dominantBaseline="middle" fill={MAP_COLORS.markerInk} fontSize={fontSize} fontWeight="700" fontFamily="Arial, Helvetica, sans-serif">{code}</text>
             </svg>
         );
     }
     return (
         <svg data-sign="nacional" viewBox="0 0 48 54" className="h-16 w-14 shrink-0">
-            <path d="M7 4h34v24c0 8-8 16-17 22C15 44 7 36 7 28V4z" fill="#FFFFFF" stroke="#111827" strokeWidth={1.4} />
-            <text x="24" y="24" textAnchor="middle" dominantBaseline="middle" fill="#111827" fontSize={fontSize} fontWeight="700" fontFamily="Arial, Helvetica, sans-serif">{code}</text>
+            <path d="M7 4h34v24c0 8-8 16-17 22C15 44 7 36 7 28V4z" fill={UI_COLORS.white} stroke={MAP_COLORS.markerInk} strokeWidth={1.4} />
+            <text x="24" y="24" textAnchor="middle" dominantBaseline="middle" fill={MAP_COLORS.markerInk} fontSize={fontSize} fontWeight="700" fontFamily="Arial, Helvetica, sans-serif">{code}</text>
         </svg>
     );
 }

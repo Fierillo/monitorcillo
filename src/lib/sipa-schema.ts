@@ -1,3 +1,4 @@
+import { SEMANTIC_COLORS, SERIES_PALETTE } from '@/lib/theme/colors';
 export const SIPA_BREAKDOWN_KEYS = [
     'privado',
     'publico',
@@ -18,10 +19,10 @@ export const SIPA_NORMALIZED_COLUMNS = ['fecha', ...SIPA_VALUE_KEYS, 'provisiona
 export const SIPA_PAGE_URL = 'https://www.argentina.gob.ar/trabajo/estadisticas';
 
 export const SIPA_BREAKDOWN_SERIES = [
-    { key: 'privado', name: 'Asalariados privados', color: '#438FC7' },
-    { key: 'publico', name: 'Asalariados públicos', color: '#7DD3FC' },
-    { key: 'casas_particulares', name: 'Casas particulares', color: '#F59E0B' },
-    { key: 'autonomos', name: 'Autónomos', color: '#22C55E' },
-    { key: 'monotributo', name: 'Monotributo', color: '#A855F7' },
-    { key: 'monotributo_social', name: 'Monotributo social', color: '#94A3B8' },
+    { key: 'privado', name: 'Asalariados privados', color: SERIES_PALETTE.blue },
+    { key: 'publico', name: 'Asalariados públicos', color: SERIES_PALETTE.skyLight },
+    { key: 'casas_particulares', name: 'Casas particulares', color: SEMANTIC_COLORS.warning },
+    { key: 'autonomos', name: 'Autónomos', color: SEMANTIC_COLORS.positive },
+    { key: 'monotributo', name: 'Monotributo', color: SERIES_PALETTE.purple },
+    { key: 'monotributo_social', name: 'Monotributo social', color: SEMANTIC_COLORS.muted },
 ] as const satisfies ReadonlyArray<{ key: SipaBreakdownKey; name: string; color: string }>;

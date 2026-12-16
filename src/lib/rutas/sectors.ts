@@ -1,3 +1,5 @@
+import { COMPANY_PALETTE } from '@/lib/theme/colors';
+
 export type SectorRange = {
     ruta: string;
     desdeKm: number;
@@ -10,24 +12,6 @@ export type RouteSector = SectorRange & {
     tramoId: string;
     km: number;
 };
-
-export const COMPANY_PALETTE = [
-    '#FF595E',
-    '#FF924C',
-    '#FFCA3A',
-    '#8AC926',
-    '#2EC4B6',
-    '#1982C4',
-    '#6A4C93',
-    '#FF70A6',
-    '#00BBF9',
-    '#9B5DE5',
-    '#F15BB5',
-    '#00F5D4',
-    '#C77DFF',
-    '#FF9F1C',
-    '#80FFDB',
-];
 
 export function companyColors(names: string[]): Map<string, string> {
     const colors = new Map<string, string>();

@@ -1,3 +1,4 @@
+import { UI_COLORS } from '@/lib/theme/colors';
 function channelToLinear(channel: number): number {
     const normalized = channel / 255;
     return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
@@ -38,11 +39,11 @@ export function contrastRatio(foreground: string, background: string): number {
 
 export function readableTextColor(foreground: string, background: string, minimumRatio = 4.5): string {
     if (contrastRatio(foreground, background) >= minimumRatio) return foreground;
-    return relativeLuminance(background) > 0.5 ? '#000000' : '#FFFFFF';
+    return relativeLuminance(background) > 0.5 ? UI_COLORS.black : UI_COLORS.white;
 }
 
-export const LEGEND_BACKGROUND = '#101C33';
-export const LEGEND_OUTLINE_COLOR = '#FFFFFF';
+export const LEGEND_BACKGROUND = UI_COLORS.imperialBlue;
+export const LEGEND_OUTLINE_COLOR = UI_COLORS.white;
 
 /** True when a legend marker color is hard to see on the chart/map panel (< 3:1). Non-hex colors are left as-is. */
 export function needsLegendOutline(color: string | undefined, background = LEGEND_BACKGROUND, minimumRatio = 3): boolean {

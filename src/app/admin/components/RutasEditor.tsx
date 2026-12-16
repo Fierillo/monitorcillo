@@ -40,8 +40,8 @@ export default function RutasEditor({ data, stored = [], msg, onAdd, onDelete, o
             <div className="flex items-center justify-between gap-4">
                 <button type="button" onClick={onAdd} className="bg-imperial-blue border border-imperial-cyan text-imperial-cyan font-bold py-2 px-4 cursor-pointer hover:bg-imperial-cyan hover:text-imperial-blue transition-colors">+ Agregar tramo</button>
                 <div className="flex items-center gap-4">
-                    {msg ? <span className={`font-bold ${msg === 'Tramos guardados' ? 'text-green-500' : 'text-red-500'}`}>{msg}</span> : null}
-                    <button type="button" onClick={save} className="bg-imperial-gold text-imperial-blue font-bold py-2 px-6 uppercase cursor-pointer hover:bg-yellow-500 transition-colors">Guardar</button>
+                    {msg ? <span className={`font-bold ${msg === 'Tramos guardados' ? 'text-positive' : 'text-negative'}`}>{msg}</span> : null}
+                    <button type="button" onClick={save} className="bg-imperial-gold text-imperial-blue font-bold py-2 px-6 uppercase cursor-pointer hover:bg-imperial-gold-light transition-colors">Guardar</button>
                 </div>
             </div>
             <div className="overflow-x-auto border border-imperial-gold/60">
@@ -77,7 +77,7 @@ function ConfirmDelete({ tramos, onCancel, onConfirm }: { tramos: RutaTramoDraft
                 </div>
                 <div className="mt-4 flex justify-end gap-3">
                     <button type="button" autoFocus onClick={onCancel} className="border border-white/40 px-4 py-2 text-sm font-bold text-imperial-ivory hover:bg-white/10">Cancelar</button>
-                    <button type="button" onClick={onConfirm} className="bg-red-700 px-5 py-2 text-sm font-bold uppercase text-imperial-ivory hover:bg-red-600">Eliminar y guardar</button>
+                    <button type="button" onClick={onConfirm} className="bg-negative-strong px-5 py-2 text-sm font-bold uppercase text-imperial-ivory hover:brightness-125">Eliminar y guardar</button>
                 </div>
             </section>
         </div>
@@ -109,7 +109,7 @@ function RutaRow({ row, index, onCellChange, onDelete }: { row: RutaTramoDraft; 
                 </select>
             </td>
             <td className="p-1">
-                <button type="button" onClick={() => onDelete(index)} className="border border-red-500 px-2 py-1 text-red-500">Eliminar {row.nombre}</button>
+                <button type="button" onClick={() => onDelete(index)} className="border border-negative px-2 py-1 text-negative">Eliminar {row.nombre}</button>
             </td>
         </tr>
     );

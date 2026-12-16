@@ -20,6 +20,7 @@ import MethodologySection from '../chart/MethodologySection';
 import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, collectAxisExtentValues, createRoundTicks, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
 import { desktopExportLayout } from '../chart/export-layout';
 import type { ChartLayout } from '../chart/utils';
+import { UI_COLORS, withAlpha } from '@/lib/theme/colors';
 
 type Props = {
     title: string;
@@ -240,7 +241,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                     ) : null}
                 </div>
             </div>
-            {!props.isMobile && props.secondaryYAxis && <AxisLabel label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || '#7FA7C4'} right />}
+            {!props.isMobile && props.secondaryYAxis && <AxisLabel label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}
         </div>
     );
 }
@@ -311,7 +312,7 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
             y={tickProps.y}
             textAnchor={tickProps.index === 0 ? 'start' : tickProps.index === tickProps.visibleTicksCount - 1 ? 'end' : 'middle'}
             dy={4}
-            fill="#C9A44C"
+            fill={UI_COLORS.imperialGold}
             fontSize={xTickFontSize}
         >
             {tickProps.tickFormatter?.(tickProps.payload.value, tickProps.index) ?? String(tickProps.payload.value ?? '')}
@@ -321,8 +322,8 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
     const formatLeftTick = useCallback((value: number) => formatAxisValueByType(value, props.valueFormat, props.yAxisDecimals), [props.valueFormat, props.yAxisDecimals]);
     const rightAxisFormat = props.secondaryYAxis?.format;
     const formatRightTick = useCallback((value: number) => formatValueByType(value, rightAxisFormat), [rightAxisFormat]);
-    const leftTickStyle = useMemo(() => ({ fill: '#C9A44C', fontSize: 10 }), []);
-    const rightTickStyle = useMemo(() => ({ fill: props.secondaryYAxis?.color || '#7FA7C4', fontSize: 10 }), [props.secondaryYAxis?.color]);
+    const leftTickStyle = useMemo(() => ({ fill: UI_COLORS.imperialGold, fontSize: 10 }), []);
+    const rightTickStyle = useMemo(() => ({ fill: props.secondaryYAxis?.color || UI_COLORS.imperialCyan, fontSize: 10 }), [props.secondaryYAxis?.color]);
 
     const visibleReferenceLines = useMemo(() => props.referenceLines.filter(reference => reference.value >= 0), [props.referenceLines]);
     const backgroundReferenceLines = useMemo(() => visibleReferenceLines.filter(reference => !reference.foreground), [visibleReferenceLines]);
@@ -330,12 +331,12 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
         key={key}
         y={reference.value}
         yAxisId="left"
-        stroke={outline ? reference.outlineColor : reference.color ?? '#C9A44C'}
+        stroke={outline ? reference.outlineColor : reference.color ?? UI_COLORS.imperialGold}
         strokeWidth={outline ? 4 : reference.foreground ? 1.5 : 1.25}
         strokeDasharray={reference.dash?.join(' ')}
         strokeLinecap="round"
         zIndex={reference.foreground ? (outline ? 1000 : 1001) : undefined}
-        label={!outline && reference.label ? { value: `${reference.label}: ${formatValueByType(reference.value, props.valueFormat)}`, position: 'insideTopRight', fill: reference.color ?? '#C9A44C', fontSize: 10, fontWeight: 700 } : undefined}
+        label={!outline && reference.label ? { value: `${reference.label}: ${formatValueByType(reference.value, props.valueFormat)}`, position: 'insideTopRight', fill: reference.color ?? UI_COLORS.imperialGold, fontSize: 10, fontWeight: 700 } : undefined}
     />;
 
     const hideHoverCrosshair = useCallback(() => {
@@ -497,10 +498,10 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
                 if (resolveChartHoverPoint(e, props.visibleData) == null) props.onSelectMonth(null);
             }}
         >
-            <CartesianGrid vertical={false} horizontal={!props.secondaryYAxis} stroke="#ffffff66" strokeWidth={0.75} />
+            <CartesianGrid vertical={false} horizontal={!props.secondaryYAxis} stroke={withAlpha(UI_COLORS.white, 0.4)} strokeWidth={0.75} />
             <XAxis
                 dataKey={props.xAxisKey}
-                stroke="#C9A44C"
+                stroke={UI_COLORS.imperialGold}
                 tick={renderXAxisTick}
                 tickFormatter={formatXAxisTick}
                 ticks={xTicks}
@@ -510,12 +511,12 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
                 height={xAxisHeight}
                 tickMargin={props.isMobile ? 6 : 4}
             />
-            <YAxis orientation="left" stroke="#C9A44C" tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile} />
-            {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || '#7FA7C4'} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={props.isMobile} />}
-            {props.secondaryYAxis ? leftTicks.map(tick => <ReferenceLine key={`tick-grid-${tick}`} y={tick} yAxisId="left" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={0.5} />) : null}
+            <YAxis orientation="left" stroke={UI_COLORS.imperialGold} tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile} />
+            {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || UI_COLORS.imperialCyan} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={props.isMobile} />}
+            {props.secondaryYAxis ? leftTicks.map(tick => <ReferenceLine key={`tick-grid-${tick}`} y={tick} yAxisId="left" stroke={UI_COLORS.white} strokeOpacity={0.35} strokeWidth={0.5} />) : null}
             {backgroundReferenceLines.map((reference, index) => renderReferenceLine(reference, reference.label ?? `${reference.value}-${index}`))}
             {renderedAreas.map(areaConfig => <ChartSeries key={areaConfig.key} areaConfig={areaConfig} props={props} animate={areaConfig.type === 'bar' ? animateBars : animateLines} />)}
-            {comparisonRows.map(row => <MandatePoint key={String(row.iso_fecha)} x={row[props.xAxisKey] as string | number} y={Number(row.icg)} yAxisId="left" primaryColor={String(row.mandate_color ?? '#C9A44C')} secondaryColor={typeof row.mandate_secondary_color === 'string' ? row.mandate_secondary_color : undefined} />)}
+            {comparisonRows.map(row => <MandatePoint key={String(row.iso_fecha)} x={row[props.xAxisKey] as string | number} y={Number(row.icg)} yAxisId="left" primaryColor={String(row.mandate_color ?? UI_COLORS.imperialGold)} secondaryColor={typeof row.mandate_secondary_color === 'string' ? row.mandate_secondary_color : undefined} />)}
             {lockedSeriesPoints.map(({ area, value }) => <MandatePoint key={`locked-${area.key}`} x={lockedRow![props.xAxisKey] as string | number} y={value} yAxisId={area.yAxisId ?? 'left'} primaryColor={area.color} secondaryColor={area.secondaryColor} />)}
             <Customized component={(chartState: unknown) => <RangePreviewGuides previewRange={props.rangePreview} committedRange={props.committedRange} sortedData={props.sortedData} xAxisKey={props.xAxisKey} chartState={chartState} />} />
             {visibleReferenceLines.filter(reference => reference.foreground).flatMap((reference, index) => {
@@ -613,7 +614,7 @@ function RangePreviewGuides({ previewRange, committedRange, sortedData, xAxisKey
     return (
         <g className="recharts-range-preview-guide" pointerEvents="none">
             {lines.map((x, index) => (
-                <line key={`${index}-${x}`} x1={x} x2={x} y1={top} y2={top + height} stroke="#7FA7C4" strokeWidth={1.5} strokeDasharray="4 4" />
+                <line key={`${index}-${x}`} x1={x} x2={x} y1={top} y2={top + height} stroke={UI_COLORS.imperialCyan} strokeWidth={1.5} strokeDasharray="4 4" />
             ))}
         </g>
     );
@@ -631,7 +632,7 @@ function HoverCrosshair({ verticalRef, horizontalRef, width, height }: { vertica
 function ChartCrosshair({ crosshair, width, height, onUnlock, isControlPressed }: { crosshair: ChartCrosshairState | null; width: number; height: number; onUnlock: () => void; isControlPressed: boolean }) {
     const [isHovered, setIsHovered] = useState(false);
     if (!crosshair) return null;
-    const stroke = crosshair.locked ? (isHovered ? '#FFFFFF' : '#C9A44CAA') : CROSSHAIR_STROKE;
+    const stroke = crosshair.locked ? (isHovered ? UI_COLORS.white : withAlpha(UI_COLORS.imperialGold, 0.6667)) : CROSSHAIR_STROKE;
     const strokeWidth = crosshair.locked && isHovered ? 1.5 : CROSSHAIR_STROKE_WIDTH;
     const handleClick = (event: MouseEvent<SVGLineElement>) => {
         event.stopPropagation();
@@ -648,8 +649,8 @@ function ChartCrosshair({ crosshair, width, height, onUnlock, isControlPressed }
         <g className="recharts-crosshair-guide">
             <line x1={crosshair.x} x2={crosshair.x} y1={0} y2={height} stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={CROSSHAIR_DASH} pointerEvents="none" />
             <line x1={0} x2={width} y1={crosshair.y} y2={crosshair.y} stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={CROSSHAIR_DASH} pointerEvents="none" />
-            {crosshair.locked && !isControlPressed ? <line x1={crosshair.x} x2={crosshair.x} y1={0} y2={height} stroke="rgba(255,255,255,0.01)" strokeWidth={14} pointerEvents="stroke" {...interactionProps} /> : null}
-            {crosshair.locked && !isControlPressed ? <line x1={0} x2={width} y1={crosshair.y} y2={crosshair.y} stroke="rgba(255,255,255,0.01)" strokeWidth={14} pointerEvents="stroke" {...interactionProps} /> : null}
+            {crosshair.locked && !isControlPressed ? <line x1={crosshair.x} x2={crosshair.x} y1={0} y2={height} stroke={withAlpha(UI_COLORS.white, 0.01)} strokeWidth={14} pointerEvents="stroke" {...interactionProps} /> : null}
+            {crosshair.locked && !isControlPressed ? <line x1={0} x2={width} y1={crosshair.y} y2={crosshair.y} stroke={withAlpha(UI_COLORS.white, 0.01)} strokeWidth={14} pointerEvents="stroke" {...interactionProps} /> : null}
         </g>
     );
 }
@@ -740,8 +741,8 @@ function ChartSeries({ areaConfig, props, animate }: { areaConfig: AreaConfig; p
 function MandatePoint({ x, y, yAxisId, primaryColor, secondaryColor }: { x: string | number; y: number; yAxisId: 'left' | 'right'; primaryColor: string; secondaryColor?: string }) {
     return (
         <>
-            <ReferenceDot x={x} y={y} yAxisId={yAxisId} r={7} fill={secondaryColor ?? primaryColor} stroke="#000000" strokeWidth={1} pointerEvents="none" />
-            <ReferenceDot x={x} y={y} yAxisId={yAxisId} r={4} fill={primaryColor} stroke="#000000" strokeWidth={1} pointerEvents="none" />
+            <ReferenceDot x={x} y={y} yAxisId={yAxisId} r={7} fill={secondaryColor ?? primaryColor} stroke={UI_COLORS.black} strokeWidth={1} pointerEvents="none" />
+            <ReferenceDot x={x} y={y} yAxisId={yAxisId} r={4} fill={primaryColor} stroke={UI_COLORS.black} strokeWidth={1} pointerEvents="none" />
         </>
     );
 }

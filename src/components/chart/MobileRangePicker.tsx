@@ -91,7 +91,7 @@ export default function MobileRangePicker({
         >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-imperial-gold/25" style={{ top: 5 }} />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-imperial-gold/25" />
-            <div ref={guideRef} data-testid="range-picker-guide" className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-imperial-gold shadow-[0_0_6px_rgba(201,164,76,0.5)]" style={{ left: `${guideX}px` }}>
+            <div ref={guideRef} data-testid="range-picker-guide" className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-imperial-gold shadow-[0_0_6px_color-mix(in_srgb,var(--color-imperial-gold)_50%,transparent)]" style={{ left: `${guideX}px` }}>
                 <div className="absolute -top-0.5 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-imperial-gold" />
             </div>
             {selection.phase === 'end' ? (

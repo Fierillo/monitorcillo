@@ -59,7 +59,7 @@ export default function FeedbackButton({ context }: { context: FeedbackContext }
                     setStatus('');
                     setIsOpen(true);
                 }}
-                className="no-capture inline-flex items-center justify-center gap-2 border-2 border-red-400 bg-red-800 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-red-700"
+                className="no-capture inline-flex items-center justify-center gap-2 border-2 border-negative bg-negative-strong px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:brightness-125"
                 aria-label="Enviar feedback"
             >
                 <FeedbackIcon />
@@ -88,7 +88,7 @@ export default function FeedbackButton({ context }: { context: FeedbackContext }
                                 required
                                 autoFocus
                                 rows={5}
-                                className="w-full resize-y border border-imperial-cyan bg-[#000d2a] p-3 text-sm text-imperial-ivory placeholder:text-imperial-ivory/40 focus:border-imperial-gold"
+                                className="w-full resize-y border border-imperial-cyan bg-feedback-field p-3 text-sm text-imperial-ivory placeholder:text-imperial-ivory/40 focus:border-imperial-gold"
                                 placeholder="Ej.: En este gráfico no se distingue la serie..."
                             />
                             <div className="mt-1 text-right text-xs text-imperial-ivory/50">{message.length}/{MAX_MESSAGE_LENGTH}</div>
@@ -100,7 +100,7 @@ export default function FeedbackButton({ context }: { context: FeedbackContext }
                                 onChange={event => setTwitterHandle(event.target.value)}
                                 maxLength={80}
                                 autoComplete="username"
-                                className="w-full border border-imperial-cyan bg-[#000d2a] p-3 text-sm text-imperial-ivory placeholder:text-imperial-ivory/40 focus:border-imperial-gold"
+                                className="w-full border border-imperial-cyan bg-feedback-field p-3 text-sm text-imperial-ivory placeholder:text-imperial-ivory/40 focus:border-imperial-gold"
                                 placeholder="@usuario"
                             />
                             <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
@@ -108,10 +108,10 @@ export default function FeedbackButton({ context }: { context: FeedbackContext }
                                 <input id="feedback-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={event => setWebsite(event.target.value)} />
                             </div>
                             <p className="mt-1 text-xs text-imperial-ivory/50">Si querés créditos cuando implementemos tu idea.</p>
-                            {status ? <p role="status" className={`mt-3 text-sm font-bold ${status.startsWith('Feedback enviado') ? 'text-green-400' : 'text-red-300'}`}>{status}</p> : null}
+                            {status ? <p role="status" className={`mt-3 text-sm font-bold ${status.startsWith('Feedback enviado') ? 'text-positive' : 'text-negative'}`}>{status}</p> : null}
                             <div className="mt-4 flex justify-end gap-3">
                                 <button type="button" onClick={close} disabled={isSubmitting} className="border border-white/40 px-4 py-2 text-sm font-bold text-imperial-ivory hover:bg-white/10 disabled:opacity-50">Cancelar</button>
-                                <button type="submit" disabled={isSubmitting || message.trim().length < 3} className="bg-red-700 px-5 py-2 text-sm font-bold uppercase text-imperial-ivory hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50">
+                                <button type="submit" disabled={isSubmitting || message.trim().length < 3} className="bg-negative-strong px-5 py-2 text-sm font-bold uppercase text-imperial-ivory hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50">
                                     {isSubmitting ? 'Enviando...' : 'Enviar'}
                                 </button>
                             </div>

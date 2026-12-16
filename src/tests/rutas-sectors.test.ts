@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import geometry from '@/lib/rutas/geometry.json';
-import { COMPANY_PALETTE, companyColors, sectorsForTramo, sliceRouteByKm } from '@/lib/rutas/sectors';
+import { COMPANY_PALETTE } from '@/lib/theme/colors';
+import { companyColors, sectorsForTramo, sliceRouteByKm } from '@/lib/rutas/sectors';
 import { paintRoutes } from '@/lib/rutas/status';
 import { RUTAS_SECTORES as ROUTE_SECTORS, RUTAS_SEED, seedTramos } from './fixtures/rutas';
 

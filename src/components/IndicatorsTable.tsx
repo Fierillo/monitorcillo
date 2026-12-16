@@ -247,7 +247,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                             <FitText>{reference}</FitText>
                                         </span>
                                     </td>
-                                    <td title={row.dato} className={`p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-bold whitespace-nowrap align-middle lg:overflow-hidden ${row.trend === 'down' ? 'text-red-500' : 'text-imperial-gold'}`}>
+                                    <td title={row.dato} className={`p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-bold whitespace-nowrap align-middle lg:overflow-hidden ${row.trend === 'down' ? 'text-negative' : 'text-imperial-gold'}`}>
                                         <FitText>{value}</FitText>
                                     </td>
                                 </tr>

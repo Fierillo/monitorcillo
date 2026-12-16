@@ -8,9 +8,13 @@ type Rgba = [number, number, number, number];
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 
 function token(name: string): string {
-    const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,8}|rgba?\\([^)]*\\))`));
-    if (!match) throw new Error(`missing token --${name}`);
-    return match[1];
+    // Follows var(--alias) so tokens may point at another token instead of repeating its value.
+    const prefix = `--${name}:`;
+    const line = css.split(/\r?\n/).map(l => l.trim()).find(l => l.startsWith(prefix));
+    if (!line) throw new Error(`missing token --${name}`);
+    const value = line.slice(prefix.length).replace(';', '').trim();
+    const alias = value.startsWith('var(--') ? value.slice(6, -1) : null;
+    return alias ? token(alias) : value;
 }
 
 function parse(color: string): Rgba {

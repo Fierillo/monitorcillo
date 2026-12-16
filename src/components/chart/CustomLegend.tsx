@@ -3,6 +3,7 @@
 import type { CustomLegendProps } from '@/types/chart';
 import SeriesColorMarker from './SeriesColorMarker';
 import { LEGEND_OUTLINE_COLOR, needsLegendOutline } from '@/lib/color-contrast';
+import { NEUTRAL_COLORS, UI_COLORS } from '@/lib/theme/colors';
 
 export default function CustomLegend({ areas, highlightedAreas, onToggleHighlight, compact = false }: CustomLegendProps) {
     const legendAreas = areas.filter((area, index) => {
@@ -20,14 +21,14 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                 const toggleKey = area.legendKey || area.key;
                 const isHighlighted = highlightedAreas.has(toggleKey);
                 const isDimmed = hasHighlights && !isHighlighted;
-                const markerColor = isDimmed ? '#666' : area.color;
-                const secondaryMarkerColor = isDimmed ? '#666' : area.secondaryColor;
+                const markerColor = isDimmed ? NEUTRAL_COLORS.dimmed : area.color;
+                const secondaryMarkerColor = isDimmed ? NEUTRAL_COLORS.dimmed : area.secondaryColor;
                 return (
                     <span
                         key={toggleKey}
                         onClick={() => onToggleHighlight(toggleKey)}
                         style={{
-                            color: isDimmed ? '#666' : '#C9A44C',
+                            color: isDimmed ? NEUTRAL_COLORS.dimmed : UI_COLORS.imperialGold,
                             opacity: isDimmed ? 0.45 : 1,
                             cursor: 'pointer',
                             display: 'flex',
@@ -49,7 +50,7 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                 <span
                     key={`${area.key}-preliminary`}
                     style={{
-                        color: '#C9A44C',
+                        color: UI_COLORS.imperialGold,
                         opacity: 0.8,
                         display: 'flex',
                         alignItems: 'center',
@@ -62,7 +63,7 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                             <defs>
                                 <pattern id={`legend-pattern-${area.key}`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                                     <rect width="4" height="4" fill={area.preliminaryColor ?? area.color} />
-                                    <line x1="0" y1="0" x2="0" y2="4" stroke="#0B1426" strokeOpacity="0.55" strokeWidth="1.5" />
+                                    <line x1="0" y1="0" x2="0" y2="4" stroke={UI_COLORS.imperialNight} strokeOpacity="0.55" strokeWidth="1.5" />
                                 </pattern>
                             </defs>
                         ) : null}
@@ -75,7 +76,7 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                 <span
                     key={`${area.key}-proposal`}
                     style={{
-                        color: '#C9A44C',
+                        color: UI_COLORS.imperialGold,
                         opacity: 0.8,
                         display: 'flex',
                         alignItems: 'center',
@@ -88,7 +89,7 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                             <defs>
                                 <pattern id={`legend-proposal-pattern-${area.key}`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                                     <rect width="4" height="4" fill={area.color} />
-                                    <line x1="0" y1="0" x2="0" y2="4" stroke="#0B1426" strokeOpacity="0.55" strokeWidth="1.5" />
+                                    <line x1="0" y1="0" x2="0" y2="4" stroke={UI_COLORS.imperialNight} strokeOpacity="0.55" strokeWidth="1.5" />
                                 </pattern>
                             </defs>
                         ) : null}

@@ -1,3 +1,4 @@
+import { SEMANTIC_COLORS, SERIES_PALETTE, UI_COLORS } from '@/lib/theme/colors';
 export const RECAUDACION_TAX_TYPES = [
     {
         key: 'iva',
@@ -5,7 +6,7 @@ export const RECAUDACION_TAX_TYPES = [
         pctKey: 'ivaPctPbi',
         mm12Key: 'ivaPctPbiMm12',
         label: 'IVA',
-        color: '#C9A44C',
+        color: UI_COLORS.imperialGold,
         seriesId: '142.3_IVA_2001_M_3',
         concepts: ['iva', 'impuesto al valor agregado'],
     },
@@ -15,7 +16,7 @@ export const RECAUDACION_TAX_TYPES = [
         pctKey: 'gananciasPctPbi',
         mm12Key: 'gananciasPctPbiMm12',
         label: 'Ganancias',
-        color: '#7FA7C4',
+        color: UI_COLORS.imperialCyan,
         seriesId: '142.3_GANAN_2001_M_9',
         concepts: ['ganancias', 'impuesto a las ganancias', 'iigg'],
     },
@@ -25,7 +26,7 @@ export const RECAUDACION_TAX_TYPES = [
         pctKey: 'aportesPctPbi',
         mm12Key: 'aportesPctPbiMm12',
         label: 'Aportes personales',
-        color: '#22C55E',
+        color: SEMANTIC_COLORS.positive,
         seriesId: '142.3_APORT_2001_M_18',
         concepts: ['aportes personales'],
     },
@@ -35,7 +36,7 @@ export const RECAUDACION_TAX_TYPES = [
         pctKey: 'contribucionesPctPbi',
         mm12Key: 'contribucionesPctPbiMm12',
         label: 'Contribuciones patronales',
-        color: '#F97316',
+        color: SERIES_PALETTE.orange,
         seriesId: '142.3_CONTR_2001_M_25',
         concepts: ['contribuciones patronales'],
     },
@@ -47,7 +48,7 @@ export const RECAUDACION_RESIDUAL = {
     pctKey: 'otrosPctPbi',
     mm12Key: 'otrosPctPbiMm12',
     label: 'Otros',
-    color: '#9CA3AF',
+    color: SEMANTIC_COLORS.muted,
 } as const;
 
 function withoutSourceFields<T extends { seriesId: unknown; concepts: unknown }>(tax: T): Omit<T, 'seriesId' | 'concepts'> {

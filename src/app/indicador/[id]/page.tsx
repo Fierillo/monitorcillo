@@ -7,6 +7,7 @@ import IndicatorCompositeView from '@/components/IndicatorCompositeView';
 import RutasMap from '@/components/rutas/RutasMap';
 import { getRutasLargos, getRutasOfertas, getRutasRed, getRutasTramos } from '@/lib/db/rutas';
 import { getIndicatorDetailConfig } from '@/lib/indicator-detail-configs';
+import { UI_COLORS } from '@/lib/theme/colors';
 
 export const revalidate = 21600;
 
@@ -37,7 +38,7 @@ export default async function IndicatorDetailPage({ params, searchParams }: Indi
     }
 
     const config = await getIndicatorDetailConfig(indicator);
-    if (!config) return <IndicatorCompositeView title={indicator.indicador} subtitle={`Fuente: ${indicator.fuente} | Dato: ${indicator.dato}`} chartTitle={`Evolución de ${indicator.indicador}`} data={[{ fecha: '2024-01', valor: 0 }]} areas={[{ key: 'valor', name: indicator.indicador, color: '#C9A44C', type: 'line' }]} methodology={[{ title: indicator.indicador, description: 'Datos históricos pendientes de integración.' }]} indicatorId={indicator.id} initialViewId={query.view} initialModeId={query.mode} />;
+    if (!config) return <IndicatorCompositeView title={indicator.indicador} subtitle={`Fuente: ${indicator.fuente} | Dato: ${indicator.dato}`} chartTitle={`Evolución de ${indicator.indicador}`} data={[{ fecha: '2024-01', valor: 0 }]} areas={[{ key: 'valor', name: indicator.indicador, color: UI_COLORS.imperialGold, type: 'line' }]} methodology={[{ title: indicator.indicador, description: 'Datos históricos pendientes de integración.' }]} indicatorId={indicator.id} initialViewId={query.view} initialModeId={query.mode} />;
 
     return <IndicatorCompositeView title={indicator.indicador} subtitle={config.subtitle} chartTitle={config.chartTitle} data={config.data} areas={config.areas} methodology={config.methodology} valueFormat={config.valueFormat} yAxisDecimals={config.yAxisDecimals} yAxisLabel={config.yAxisLabel} secondaryYAxis={config.secondaryYAxis} leftYAxisDomain={config.leftYAxisDomain} showTooltipTotal={config.showTooltipTotal} indicatorId={indicator.id} views={config.views} initialViewId={query.view} initialModeId={query.mode} />;
 }

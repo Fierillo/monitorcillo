@@ -113,7 +113,7 @@ export default function AdminDashboard({ initialData, initialFeedback }: { initi
         <div className="p-8 text-foreground bg-background min-h-screen">
             <div className="flex justify-between items-center mb-6 border-b border-imperial-gold/40 pb-4">
                 <h1 className="text-imperial-gold text-3xl font-bold uppercase tracking-widest">Dashboard Imperial</h1>
-                <button onClick={handleLogout} className="bg-red-900 border border-red-500 text-imperial-ivory px-4 py-2 font-bold cursor-pointer hover:bg-red-800 transition-colors uppercase">Cerrar Sesión</button>
+                <button onClick={handleLogout} className="bg-negative-strong border border-negative text-imperial-ivory px-4 py-2 font-bold cursor-pointer hover:brightness-125 transition-colors uppercase">Cerrar Sesión</button>
             </div>
 
             <AdminTabs activeTab={activeTab} onChange={setActiveTab} />

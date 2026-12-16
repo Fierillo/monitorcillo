@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { AreaConfig, ChartAxisDomain, ChartDataRow, ChartReferenceLine } from '@/types/chart';
 import { resolveLeftAxisDomain, withCumulativeLines } from './utils';
+import { UI_COLORS } from '@/lib/theme/colors';
 
-const REBASE_REFERENCE_LINE: ChartReferenceLine = { value: 100, color: '#C9A44C', dash: [6, 4], foreground: true, outlineColor: '#000000' };
+const REBASE_REFERENCE_LINE: ChartReferenceLine = { value: 100, color: UI_COLORS.imperialGold, dash: [6, 4], foreground: true, outlineColor: UI_COLORS.black };
 
 function clampChartRange(range: [number, number] | undefined, maxIndex: number): [number, number] {
     if (!range) return [0, maxIndex];

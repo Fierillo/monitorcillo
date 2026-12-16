@@ -48,11 +48,11 @@ export default function LoginForm() {
                     className="p-2 bg-background text-foreground border border-imperial-cyan outline-none disabled:opacity-60"
                     placeholder="Contraseña"
                 />
-                {error && <p className="text-red-500 text-sm font-bold">{error}</p>}
+                {error && <p className="text-negative text-sm font-bold">{error}</p>}
                 <button
                     type="submit"
                     disabled={loading}
-                    className="bg-imperial-gold text-imperial-blue font-bold py-2 mt-2 cursor-pointer hover:bg-yellow-500 transition-colors disabled:cursor-wait disabled:opacity-80 flex items-center justify-center gap-2"
+                    className="bg-imperial-gold text-imperial-blue font-bold py-2 mt-2 cursor-pointer hover:bg-imperial-gold-light transition-colors disabled:cursor-wait disabled:opacity-80 flex items-center justify-center gap-2"
                 >
                     {loading ? (
                         <>

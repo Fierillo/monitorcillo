@@ -1,4 +1,5 @@
 import { companyColors, sectorsForTramo, sliceRouteByKm, type SectorRange } from '@/lib/rutas/sectors';
+import { ROUTE_STATUS_COLORS } from '@/lib/theme/colors';
 
 export type ConcessionStage = 'concesionado' | 'en-licitacion' | 'sin-concesionar';
 export type PavementCondition = 'bueno' | 'regular' | 'malo' | 'sin-dato';
@@ -8,17 +9,17 @@ export const CONCESSION_STAGES: ConcessionStage[] = ['concesionado', 'en-licitac
 export const PAVEMENT_CONDITIONS: PavementCondition[] = ['bueno', 'regular', 'malo', 'sin-dato'];
 
 export const CONCESSION_COLORS: Record<ConcessionStage | 'sin-dato', string> = {
-    concesionado: '#4ADE80',
-    'en-licitacion': '#FBBF24',
-    'sin-concesionar': '#38BDF8',
-    'sin-dato': '#94A3B8',
+    concesionado: ROUTE_STATUS_COLORS.good,
+    'en-licitacion': ROUTE_STATUS_COLORS.pending,
+    'sin-concesionar': ROUTE_STATUS_COLORS.unassigned,
+    'sin-dato': ROUTE_STATUS_COLORS.noData,
 };
 
 export const PAVEMENT_COLORS: Record<PavementCondition, string> = {
-    bueno: '#4ADE80',
-    regular: '#FBBF24',
-    malo: '#F87171',
-    'sin-dato': '#94A3B8',
+    bueno: ROUTE_STATUS_COLORS.good,
+    regular: ROUTE_STATUS_COLORS.pending,
+    malo: ROUTE_STATUS_COLORS.bad,
+    'sin-dato': ROUTE_STATUS_COLORS.noData,
 };
 
 export const CONCESSION_LABELS: Record<ConcessionStage | 'sin-dato', string> = {
