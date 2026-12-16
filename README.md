@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>Monitorcillo</h1>
+  <img src="./public/og.png" alt="Monitorcillo" width="560">
   <p><em>«El precio de la libertad es la eterna vigilancia»</em></p>
   <p><strong>Monitor macroeconómico de la Argentina, actualizado con fuentes oficiales y diseñado para leer datos rápido.</strong></p>
 
@@ -26,7 +26,7 @@
 
 ## Qué Es
 
-Monitorcillo consolida indicadores económicos argentinos en una interfaz compacta, cacheada y lista para consultar. Toma datos de BCRA, INDEC, MECON y otras fuentes oficiales, los normaliza con reglas propias del proyecto y publica tablas y gráficos comparables.
+Monitorcillo junta indicadores económicos argentinos de BCRA, INDEC, MECON y otras fuentes oficiales, los normaliza con reglas propias y los muestra en tablas y gráficos comparables.
 
 ## Indicadores
 
@@ -62,9 +62,10 @@ Monitorcillo consolida indicadores económicos argentinos en una interfaz compac
 
 ## ¿Cómo funciona el sistema?
 
-El sistema tiene cinco flujos principales. En el diagrama general cada uno tiene su color, y abajo se desarrolla con ese mismo color.
+Son cinco flujos. En el diagrama general cada uno tiene su color, y abajo se desarrolla con ese mismo color.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     cron["Cron 6 h"] --> sync
     local["pnpm sync"] --> sync
@@ -83,12 +84,12 @@ flowchart TD
     adm -.->|"revalida"| cat
     fb -.->|"pedidos"| adm
 
-    classDef sync fill:#bfdbfe,stroke:#1d4ed8,color:#0b1f3a,stroke-width:3px
-    classDef cal fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:3px
-    classDef cat fill:#fed7aa,stroke:#c2410c,color:#431407,stroke-width:3px
-    classDef adm fill:#e9d5ff,stroke:#7e22ce,color:#2e1065,stroke-width:3px
-    classDef fb fill:#fecdd3,stroke:#be123c,color:#4c0519,stroke-width:3px
-    classDef ext fill:#f3f4f6,stroke:#6b7280,color:#111827
+    classDef sync fill:#101C33,stroke:#C9A44C,color:#E3C77A,stroke-width:2px
+    classDef cal fill:#101C33,stroke:#7FA7C4,color:#A9C6DC,stroke-width:2px
+    classDef cat fill:#101C33,stroke:#22C55E,color:#86EFAC,stroke-width:2px
+    classDef adm fill:#101C33,stroke:#A855F7,color:#D8B4FE,stroke-width:2px
+    classDef fb fill:#101C33,stroke:#EF4444,color:#FCA5A5,stroke-width:2px
+    classDef ext fill:#0B1426,stroke:#C9A44C,color:#E8E2D0,stroke-width:1px
     class sync sync
     class cal cal
     class cat cat
@@ -99,11 +100,10 @@ flowchart TD
 
 \* Fecha estimada: la fuente no publica calendario propio.
 
-### 🟦 Sync de fuentes
-
-GitHub Actions corre `pnpm sync` cada 6 horas (solo por cron) y también se puede correr local. Cada indicador tiene su tarea: descarga, combina lo nuevo con lo guardado por fecha y rearma su tabla normalizada. Algunas fuentes prueban varios pasos con `firstUsable`, cada una en su propio orden; si un paso falla, viene vacío o viejo, pasa al siguiente, y si fallan todos queda el resultado más fresco. Al final corre los calendarios oficiales y guarda el catálogo.
+### 🟨 Sync de fuentes
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     start["pnpm sync"] --> tasks["runSync: tareas en orden<br/>emisión, EMAE, BMA, depósitos y préstamos,<br/>recaudación, poder adquisitivo, deuda, pobreza,<br/>inflación, ICG, balanza comercial, SIPA,<br/>gasto público, calendarios oficiales"]
     tasks --> fetch["Descarga por indicador"]
@@ -121,17 +121,16 @@ flowchart TD
     rev -->|sí| post["POST /api/revalidate<br/>al sitio de producción"]
     rev -->|no| norev["No revalida"]
 
-    classDef sync fill:#bfdbfe,stroke:#1d4ed8,color:#0b1f3a,stroke-width:2px
+    classDef sync fill:#101C33,stroke:#C9A44C,color:#E3C77A,stroke-width:2px
     class start,tasks,fetch,chain,steps,single,raw,normz,normalized,note1,note2,catalog,rev,post,norev sync
 ```
 
-Presupuesto nacional, inversiones y rutas no tienen tarea en el sync: se cargan a mano o salen de cifras fijas en el código (ver «Carga manual y admin»).
+Cada indicador descarga sus datos, los combina con lo guardado y rearma su tabla normalizada. Presupuesto nacional, inversiones y rutas no se sincronizan: se cargan a mano o salen de cifras fijas en el código.
 
-### 🟩 Calendarios y próximas publicaciones
-
-La columna «Próxima» sale de `indicator_publications`. Ahí se guardan la última publicación que informa cada fuente, las próximas fechas de los calendarios oficiales y la próxima difusión del ICG, que se lee por OCR del cronograma de la UTDT. Si no hay fecha oficial próxima, se estima a partir de la última publicación o del último dato.
+### 🟦 Calendarios y próximas publicaciones
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     tasks["Tareas de indicadores"] -->|"fecha de publicación + último período<br/>(no emisión, BMA ni depósitos)"| pubs
     cals["syncOfficialCalendars<br/>INDEC, BCRA REM,<br/>Tesoro, MECON Hacienda"] -->|"próximas fechas:<br/>id, id#2, id#3"| pubs
@@ -145,17 +144,16 @@ flowchart TD
     estimate --> proxima
     proxima -.-> star["Las estimadas, y la estimación anclada<br/>a otro calendario oficial (nowcast UTDT<br/>con la canasta del INDEC), llevan *"]
 
-    classDef cal fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:2px
+    classDef cal fill:#101C33,stroke:#7FA7C4,color:#A9C6DC,stroke-width:2px
     class tasks,cals,icg,pubs,pick,events,decide,official,estimate,proxima,star cal
 ```
 
-\* Fecha estimada: la fuente no publica calendario propio.
+La columna «Próxima» usa las publicaciones de cada fuente, los calendarios oficiales y el cronograma del ICG. Si no hay fecha oficial, se estima y se marca con \*.
 
-### 🟧 Catálogo y sitio
-
-La portada rearma el catálogo cada vez que se genera, a partir de las tablas, las publicaciones y la base guardada en `indicators_catalog`. El sync guarda ese catálogo en `indicators_catalog`, y las páginas de indicador leen de ahí los datos de cabecera. Las páginas se regeneran cada 6 horas, o antes si el sync o el admin las revalidan.
+### 🟩 Catálogo y sitio
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     data[("Tablas crudas<br/>y normalizadas")] --> build
     pubs[("indicator_publications")] --> build
@@ -168,15 +166,16 @@ flowchart TD
     syncrev["POST /api/revalidate<br/>del sync"] --> cache
     adminrev["Revalidación<br/>desde el admin"] --> cache
 
-    classDef cat fill:#fed7aa,stroke:#c2410c,color:#431407,stroke-width:2px
+    classDef cat fill:#101C33,stroke:#22C55E,color:#86EFAC,stroke-width:2px
     class data,pubs,base,build,home,stored,detail,cache,syncrev,adminrev cat
 ```
 
+La portada rearma el catálogo al generarse; las páginas de indicador leen el catálogo que guarda el sync. Las páginas se regeneran cada 6 h, o antes si el sync o el admin las revalidan.
+
 ### 🟪 Carga manual y admin
 
-El panel `/admin` pide la contraseña de admin y guarda una cookie de sesión. Desde ahí se cargan los datos manuales de emisión, se edita el catálogo y se editan los tramos de rutas. Inversiones y rutas también se cargan con scripts desde archivos JSON del repo. El presupuesto nacional no se sincroniza ni se carga en la base: sus cifras están escritas en el código.
-
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     login["Login admin: POST /api/auth<br/>cookie de sesión"] --> panel["Panel /admin"]
     panel --> emi["Emisión: POST /api/data<br/>campos editables: compra de dólares,<br/>TC, BCRA, vencimientos, licitado"]
@@ -195,17 +194,16 @@ flowchart TD
     rdb --> pages["Páginas de indicador"]
     inv --> pages
 
-    classDef adm fill:#e9d5ff,stroke:#7e22ce,color:#2e1065,stroke-width:2px
+    classDef adm fill:#101C33,stroke:#A855F7,color:#D8B4FE,stroke-width:2px
     class login,panel,emi,emiraw,emirenorm,rev1,cat,stored,rev2,rutas,rdb,rev3,imp1,imp2,inv,fixed,pdet,pages adm
 ```
 
-La carga manual de emisión renormaliza, pero no vuelve a guardar `indicators_catalog`: la portada lo recalcula al regenerarse, y la cabecera de la página de emisión espera al próximo sync.
+Desde `/admin` se cargan la emisión manual, el catálogo y los tramos de rutas. Inversiones y rutas también se cargan con scripts; el presupuesto nacional tiene sus cifras escritas en el código.
 
 ### 🟥 Feedback
 
-El visitante manda feedback desde el sitio. `POST /api/feedback` lo limita por visitante y en total, descarta en silencio lo que cae en el campo trampa y guarda el resto. En el panel admin se marca como implementado o rechazado.
-
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Georgia, Noto Serif, DejaVu Serif, serif","lineColor":"#C9A44C","edgeLabelBackground":"#0B1426","textColor":"#E8E2D0"},"themeCSS":".node rect, .node polygon { rx: 0; ry: 0; } .edgeLabel, .edgeLabel p { color: #E3C77A !important; background-color: #0B1426 !important; }"}}%%
 flowchart TD
     visitor["Visitante"] --> form["Formulario de feedback"]
     form --> post["POST /api/feedback"]
@@ -219,9 +217,11 @@ flowchart TD
     db --> list["Panel admin:<br/>lista de feedback"]
     list --> patch["PATCH /api/feedback<br/>(con sesión admin)<br/>implementado o rechazado"]
 
-    classDef fb fill:#fecdd3,stroke:#be123c,color:#4c0519,stroke-width:2px
+    classDef fb fill:#101C33,stroke:#EF4444,color:#FCA5A5,stroke-width:2px
     class visitor,form,post,limits,reject,honey,drop,valid,bad,db,list,patch fb
 ```
+
+El formulario guarda el mensaje con límites de envío y un campo trampa contra bots. En el panel admin se marca como implementado o rechazado.
 
 ## Estructura
 
