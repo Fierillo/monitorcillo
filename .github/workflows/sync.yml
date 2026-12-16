@@ -2,7 +2,7 @@ name: Sync Data
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '21 4,10,16,22 * * *'
 
 concurrency:
   group: sync-data
