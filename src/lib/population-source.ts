@@ -21,20 +21,21 @@ export function parseWorldBankPopulation(response: unknown): DatosGobSeriesRow[]
         .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 }
 
-function monthNumber(date: string): number {
+/** Months since year 0 of a YYYY-MM-DD date, to measure spans between dates. */
+function monthIndex(date: string): number {
     return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 }
 
 export function buildMonthlyPopulationSeries(rows: DatosGobSeriesRow[], targetDates: string[]): Map<string, number> {
     const anchors: PopulationAnchor[] = rows
-        .map(row => ({ date: String(row[0]), month: monthNumber(String(row[0])), value: Number(row[1]) }))
+        .map(row => ({ date: String(row[0]), month: monthIndex(String(row[0])), value: Number(row[1]) }))
         .filter(anchor => /^\d{4}-\d{2}-\d{2}$/.test(anchor.date) && Number.isFinite(anchor.value))
         .sort((a, b) => a.month - b.month);
     const population = new Map<string, number>();
     if (anchors.length < 2) return population;
 
     for (const date of targetDates) {
-        const targetMonth = monthNumber(date);
+        const targetMonth = monthIndex(date);
         const previousIndex = anchors.findLastIndex(anchor => anchor.month <= targetMonth);
         if (previousIndex < 0) continue;
 
