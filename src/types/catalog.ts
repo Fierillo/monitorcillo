@@ -40,6 +40,8 @@ export type CatalogIndicatorSpec = {
     rawDateFields: Record<string, string>;
     /** Source labels of the value-row fields, for indicators dated by their value rather than by raw rows; else rawDateFields are the sources. */
     valueSourceFields?: Record<string, string>;
+    /** Raw field → id under which that source stores its last publication date, for sources that record it. */
+    lastPublicationIds?: Record<string, string>;
     formatValue: (value: number) => string;
     /** Value text for a row that needs more than the number (e.g. a year accumulated to a cut). */
     formatRowValue?: (row: DataRow, value: number) => string;

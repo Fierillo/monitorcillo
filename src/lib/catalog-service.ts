@@ -98,6 +98,10 @@ export async function buildCurrentIndicatorsCatalog(sources?: CatalogDataSources
                 dataSources.getPublicationDate ? dataSources.getPublicationDate(item.id) : Promise.resolve(null),
                 sourcePublicationIds.length > 0 && dataSources.getPublicationDates ? dataSources.getPublicationDates(sourcePublicationIds) : Promise.resolve(undefined),
             ]);
+            const lastPublicationIds = [...new Set(Object.values(spec.lastPublicationIds ?? {}))];
+            const lastSourcePublications = lastPublicationIds.length > 0 && dataSources.getPublicationDate
+                ? Object.fromEntries(await Promise.all(lastPublicationIds.map(async id => [id, await dataSources.getPublicationDate!(id)] as const)))
+                : undefined;
 
             const valueDate = valueRow ? rowDate(valueRow) : null;
             const referenceDate = valueDate ? spec.getReferenceDate(valueDate) : null;
@@ -109,7 +113,7 @@ export async function buildCurrentIndicatorsCatalog(sources?: CatalogDataSources
                         : await dataSources.getNormalizedRowByDate!(spec.type, referenceDate)
                 : null;
 
-            return buildIndicatorCatalogItem(item, spec, valueRow, rawDate, publicationDate, referenceRow, normalizedRows ?? [], rawRows ?? [], sourcePublicationDates);
+            return buildIndicatorCatalogItem(item, spec, valueRow, rawDate, publicationDate, referenceRow, normalizedRows ?? [], rawRows ?? [], sourcePublicationDates, lastSourcePublications);
         }));
     }
 

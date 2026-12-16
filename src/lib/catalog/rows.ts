@@ -43,11 +43,35 @@ export function latestRawDate(rows: DataRow[], fields: string[]): string | null 
     return row ? rowDate(row) : null;
 }
 
-/** Data types (spec labels) of the series that set the latest raw date, e.g. «Índice de salarios y RIPTE» (see sourceLabel). */
-function latestRawDateLabel(rows: DataRow[], labels: Record<string, string>): string | undefined {
+/** Fields of the series that set the latest raw date. */
+function latestRawDateFields(rows: DataRow[], labels: Record<string, string>): string[] {
     const { row, candidates } = latestRawRow(rows, Object.keys(labels));
-    if (!row) return undefined;
-    return sourceLabel(joinLabels(candidates.filter(field => toFiniteNumber(row[field]) !== null).map(field => labels[field])), labels) ?? undefined;
+    return row ? candidates.filter(field => toFiniteNumber(row[field]) !== null) : [];
+}
+
+/**
+ * Keeps the fields whose source published on the latest publication date. A source without a stored publication date
+ * published then unless another source's stored date is that date. Without publication dates, every field stays.
+ */
+function publishedOnLatest(fields: string[], spec: CatalogIndicatorSpec, publicationDate: string | null, lastSourcePublications: Record<string, string | null>): string[] {
+    if (!publicationDate || !spec.lastPublicationIds) return fields;
+    const publishedAt = (field: string): string | null => {
+        const id = spec.lastPublicationIds?.[field];
+        return (id && lastSourcePublications[id]) || null;
+    };
+    const storedOnLatest = Object.values(spec.lastPublicationIds).some(id => lastSourcePublications[id] === publicationDate);
+    return fields.filter(field => {
+        const date = publishedAt(field);
+        return date ? date === publicationDate : !storedOnLatest;
+    });
+}
+
+/** Data types (spec labels) of the series that set the latest raw date, e.g. «Índice de salarios y RIPTE» (see sourceLabel). */
+function latestRawDateLabel(rows: DataRow[], spec: CatalogIndicatorSpec, publicationDate: string | null, lastSourcePublications: Record<string, string | null>): string | undefined {
+    const labels = spec.rawDateFields;
+    const fields = publishedOnLatest(latestRawDateFields(rows, labels), spec, publicationDate, lastSourcePublications);
+    if (fields.length === 0) return undefined;
+    return sourceLabel(joinLabels(fields.map(field => labels[field])), labels) ?? undefined;
 }
 
 /** A date label only tells which source it is on multi-source indicators; on a single-source one (EMAE → «EMAE») it repeats the indicator, so it is omitted. */
@@ -56,9 +80,9 @@ function sourceLabel(label: string, labels: Record<string, string>): string | nu
 }
 
 /** Label of the Última fecha: the source of the shown value for value-dated indicators, else the series that set the latest raw date. */
-export function latestDateLabel(spec: CatalogIndicatorSpec, valueRow: DataRow, rawRows: DataRow[]): string | undefined {
+export function latestDateLabel(spec: CatalogIndicatorSpec, valueRow: DataRow, rawRows: DataRow[], publicationDate: string | null = null, lastSourcePublications: Record<string, string | null> = {}): string | undefined {
     const sources = spec.valueSourceFields;
-    if (!sources) return latestRawDateLabel(rawRows, spec.rawDateFields);
+    if (!sources) return latestRawDateLabel(rawRows, spec, publicationDate, lastSourcePublications);
     const field = Object.keys(sources).find(key => toFiniteNumber(valueRow[key]) !== null);
     return field ? sourceLabel(sources[field], sources) ?? undefined : undefined;
 }

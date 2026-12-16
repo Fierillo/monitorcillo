@@ -210,6 +210,7 @@ export const CATALOG_INDICATOR_SPECS: Record<string, CatalogIndicatorSpec> = {
         fallbackValueColumns: ['ipc_equilibra'],
         selectValue: row => row.ipc_indec ?? row.ipc_equilibra,
         rawDateFields: INFLACION_REAL_FIELDS,
+        lastPublicationIds: { ipc_equilibra: 'inflacion-equilibra', ipc_online: 'inflacion-ipc-online' },
         formatValue: formatPercentage,
         getNextExpectedDate: date => addMonthsFromDate(date, 1),
         getNextExpectedEvents: ({ rawRows, sourcePublicationDates, today }) => [

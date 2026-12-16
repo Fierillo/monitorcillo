@@ -121,6 +121,15 @@ describe('buildIndicatorsCatalog', () => {
         expect(poder.fecha_description, 'RIPTE has no release calendar, so it never labels a date').toBe('Índice de salarios y Jubilación mínima');
     });
 
+    it('labels Última fecha of inflación with only the source published on that date', () => {
+        const raw = [{ fecha: '2026-11-01', ipc_indec_general: 1.5, ipc_equilibra: 1.9 }];
+        const build = (publicationDate: string, lastSourcePublications: Record<string, string>) => buildIndicatorCatalogItem(
+            { ...baseCatalogRow, id: 'inflacion' }, CATALOG_INDICATOR_SPECS.inflacion, { iso_fecha: '2026-11-01', ipc_indec: 1.5 }, '2026-11-01', publicationDate, null, [], raw, undefined, lastSourcePublications,
+        );
+        expect(build('2026-12-15', { 'inflacion-equilibra': '2026-12-01' }).fecha_description, 'INDEC published after Equilibra').toBe('IPC INDEC');
+        expect(build('2026-12-01', { 'inflacion-equilibra': '2026-12-01' }).fecha_description, 'Equilibra is the latest publication').toBe('IPC Equilibra');
+    });
+
     it('omits a date label that only repeats the indicator: it must tell which of several sources it is', () => {
         const [depositos] = buildIndicatorsCatalog([{ ...baseCatalogRow, id: 'depositos-prestamos' }], {
             'depositos-prestamos': [{ iso_fecha: '2026-10-01', prestamosTotalPbi: 12 }],

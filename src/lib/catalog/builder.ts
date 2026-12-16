@@ -72,6 +72,7 @@ export function buildIndicatorCatalogItem(
     normalizedRows: DataRow[] = [],
     rawRows: DataRow[] = [],
     sourcePublicationDates?: Record<string, string | null>,
+    lastSourcePublications?: Record<string, string | null>,
 ): CatalogIndicatorRow {
     if (!valueRow) return { ...item };
 
@@ -95,7 +96,7 @@ export function buildIndicatorCatalogItem(
         proxima_fecha: nextEvent?.date,
         proxima_fecha_description: nextEvent?.description ?? null,
         proxima_estimada: nextEvent?.estimated,
-        fecha_description: latestDateLabel(spec, valueRow, rawRows),
+        fecha_description: latestDateLabel(spec, valueRow, rawRows, publicationDate, lastSourcePublications),
         daily: allFieldsDaily(rawRows, Object.keys(spec.rawDateFields)),
     };
 }

@@ -254,6 +254,19 @@ describe('buildCurrentIndicatorsCatalog', () => {
         });
     });
 
+    it('labels the inflación Última fecha with only the source published on that date', async () => {
+        const build = async (published: Record<string, string>) => (await buildCurrentIndicatorsCatalog({
+            getCatalogRows: async () => [{ ...baseCatalogRow, id: 'inflacion' }],
+            getLatestNormalizedRow: async () => null,
+            getLatestRawDate: async () => null,
+            getPublicationDate: async (id) => published[id] ?? null,
+            getNormalizedRows: async () => [{ iso_fecha: '2026-11-01', ipc_indec: 1.5, ipc_equilibra: 1.9 }],
+            getRawRows: async () => [{ fecha: '2026-11-01', ipc_indec_general: 1.5, ipc_equilibra: 1.9 }],
+        })).find(row => row.id === 'inflacion');
+        expect((await build({ inflacion: '2026-12-15', 'inflacion-equilibra': '2026-12-01' }))?.fecha_description, 'INDEC published after Equilibra').toBe('IPC INDEC');
+        expect((await build({ inflacion: '2026-12-01', 'inflacion-equilibra': '2026-12-01' }))?.fecha_description, 'Equilibra is the latest publication').toBe('IPC Equilibra');
+    });
+
     it('uses ICG publication date and the persisted cronograma next date', async () => {
         const result = await buildCurrentIndicatorsCatalog({
             getCatalogRows: async () => [{ ...baseCatalogRow, id: 'icg' }],
