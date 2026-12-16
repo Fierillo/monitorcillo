@@ -25,4 +25,18 @@ describe('parsePnfcWorkbook', () => {
             mora_pnfc_tarjetas_pct: 25,
         }]);
     });
+
+    it('skips an empty ratio cell instead of reading it as 0', () => {
+        const workbook = XLSX.utils.book_new();
+        for (const breakdown of PNFC_BREAKDOWNS) {
+            const sheet = XLSX.utils.aoa_to_sheet([[]]);
+            const first = breakdown.series[0];
+            sheet[XLSX.utils.encode_cell({ r: breakdown.dateRow - 1, c: 1 })] = { t: 'n', v: 46081 };
+            sheet[XLSX.utils.encode_cell({ r: first.ratioRow - 1, c: 1 })] = { t: 's', v: '' };
+            sheet['!ref'] = `A1:B${Math.max(breakdown.dateRow, first.ratioRow)}`;
+            XLSX.utils.book_append_sheet(workbook, sheet, breakdown.sheet);
+        }
+
+        expect(parsePnfcWorkbook(Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })))).toEqual([{ fecha: '2026-02-01' }]);
+    });
 });

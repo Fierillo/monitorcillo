@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import type { DepositosPrestamosRawRow } from '@/types';
 import { excelSerialToIsoMonth, parseJson, readWorkbook } from './protocols';
 import { isoDate } from './normalize/dates';
+import { toNullableNumber } from './normalize/numbers';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './sync/http-client';
 
 const BANK_REPORT_CATALOG_URL = 'https://www.bcra.gob.ar/wp-json/bcra/v1/publicaciones?category=informe-sobre-bancos&lang=es&action=total';
@@ -43,8 +44,8 @@ function addDebtorSectorRatios(sheet: XLSX.WorkSheet, groupName: string, rawKey:
 
     for (let column = range.s.c; column <= range.e.c; column++) {
         const fecha = monthFromCell(sheet[XLSX.utils.encode_cell({ r: dateRow, c: column })]);
-        const value = Number(sheet[XLSX.utils.encode_cell({ r: ratioRow, c: column })]?.v);
-        if (!fecha || !Number.isFinite(value) || value < 0 || value > 100) continue;
+        const value = toNullableNumber(sheet[XLSX.utils.encode_cell({ r: ratioRow, c: column })]?.v);
+        if (!fecha || value === null || value < 0 || value > 100) continue;
         const row = rows.get(fecha) ?? { fecha };
         row[rawKey] = value;
         rows.set(fecha, row);
@@ -116,8 +117,8 @@ export function parseBankReportMorosidadWorkbook(buffer: Buffer): DepositosPrest
     const rows = new Map<string, DepositosPrestamosRawRow>();
     for (let column = range.s.c; column <= range.e.c; column++) {
         const fecha = monthFromCell(sheet[XLSX.utils.encode_cell({ r: dateRow, c: column })]);
-        const value = Number(sheet[XLSX.utils.encode_cell({ r: ratioRow, c: column })]?.v);
-        if (!fecha || !Number.isFinite(value) || value < 0 || value > 100) continue;
+        const value = toNullableNumber(sheet[XLSX.utils.encode_cell({ r: ratioRow, c: column })]?.v);
+        if (!fecha || value === null || value < 0 || value > 100) continue;
         rows.set(fecha, { fecha, mora_irregular_total_pct: value });
     }
     if (rows.size === 0) throw new Error('Failed to parse the BCRA bank report annex. No private portfolio irregularity observations were found.');

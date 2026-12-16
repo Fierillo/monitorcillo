@@ -5,17 +5,17 @@ export function toNumber(value: NumericValue, fallback = 0): number {
     return Number.isNaN(numericValue) ? fallback : numericValue;
 }
 
-export function toNullableNumber(value: NumericValue): number | null {
-    if (value === null || value === undefined || value === '') return null;
+/** Finite number from a number or numeric string (a cell, a JSON field), or null for blanks and anything else. */
+export function toNullableNumber(value: unknown): number | null {
+    if ((typeof value !== 'number' && typeof value !== 'string') || value === '') return null;
     const numericValue = Number(value);
-    return Number.isNaN(numericValue) ? null : numericValue;
+    return Number.isFinite(numericValue) ? numericValue : null;
 }
 
 /** Finite number above zero, or null: an exchange rate of 0 or less (or not finite) means no data. */
 export function toPositiveNumber(value: unknown): number | null {
-    if (typeof value !== 'number' && typeof value !== 'string') return null;
     const numericValue = toNullableNumber(value);
-    return numericValue !== null && Number.isFinite(numericValue) && numericValue > 0 ? numericValue : null;
+    return numericValue !== null && numericValue > 0 ? numericValue : null;
 }
 
 /** Number format a source writes in, declared per source and never guessed ('1,5' is 1.5 in es-AR): its text → JS number text. */

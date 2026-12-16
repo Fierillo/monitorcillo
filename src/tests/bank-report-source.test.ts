@@ -54,4 +54,26 @@ describe('BCRA bank report source', () => {
             { fecha: '2026-06-01', mora_irregular_total_pct: 7.6306476839, mora_familias_pct: 12.8, mora_empresas_pct: 3.5 },
         ]);
     });
+
+    it('skips empty ratio cells instead of reading them as 0', () => {
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+            ['Sistema financiero'],
+            [null, 46113, 46143],
+            ['6.- Irregularidad de cartera privada', '', 7.7],
+        ]), 'Indicadores');
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+            ['2. Familias - Total'],
+            [null, 46113, 46143],
+            ['Cartera irregular total', '', 12.8],
+            ['3. Empresas - Total'],
+            [null, 46113, 46143],
+            ['Cartera irregular total', 3.3, 3.5],
+        ]), 'Calidad de Cartera (por líneas)');
+
+        expect(parseBankReportMorosidadWorkbook(Buffer.from(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })))).toEqual([
+            { fecha: '2026-04-01', mora_empresas_pct: 3.3 },
+            { fecha: '2026-05-01', mora_irregular_total_pct: 7.7, mora_familias_pct: 12.8, mora_empresas_pct: 3.5 },
+        ]);
+    });
 });

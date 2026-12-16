@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { DepositosPrestamosRawRow } from '@/types';
 import { PNFC_BREAKDOWNS } from './morosidad/schema';
+import { toNullableNumber } from './normalize/numbers';
 import { excelSerialToIsoMonth, readWorkbook } from './protocols';
 import { fetchBufferFromUrl } from './sync/http-client';
 
@@ -8,11 +9,6 @@ const PNFC_ANNEX_URL = 'https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstad
 
 function monthFromCell(cell: XLSX.CellObject | undefined): string | null {
     return typeof cell?.v === 'number' ? excelSerialToIsoMonth(cell.v) : null;
-}
-
-function numberFromCell(cell: XLSX.CellObject | undefined): number | null {
-    const value = Number(cell?.v);
-    return cell?.v == null || !Number.isFinite(value) ? null : value;
 }
 
 export function parsePnfcWorkbook(buffer: Buffer): DepositosPrestamosRawRow[] {
@@ -28,7 +24,7 @@ export function parsePnfcWorkbook(buffer: Buffer): DepositosPrestamosRawRow[] {
             if (!fecha) continue;
             const row = rows.get(fecha) ?? { fecha };
             for (const series of breakdown.series) {
-                const ratio = numberFromCell(sheet[XLSX.utils.encode_cell({ r: series.ratioRow - 1, c: column })]);
+                const ratio = toNullableNumber(sheet[XLSX.utils.encode_cell({ r: series.ratioRow - 1, c: column })]?.v);
                 if (ratio == null) continue;
                 row[series.rawKey] = ratio * 100;
             }

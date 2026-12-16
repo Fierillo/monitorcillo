@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, latestDate, monthNumber, parsePeriod, publicationDateBeforeTitle } from '@/lib/normalize/dates';
-import { parseNumber, toPositiveNumber } from '@/lib/normalize/numbers';
+import { parseNumber, toNullableNumber, toPositiveNumber } from '@/lib/normalize/numbers';
+
+describe('toNullableNumber', () => {
+    it('reads numbers and numeric strings, and returns null for blanks and anything that is not a number', () => {
+        expect(toNullableNumber(0.25)).toBe(0.25);
+        expect(toNullableNumber('7.5')).toBe(7.5);
+        for (const blank of [null, undefined, '', 'abc', 'Infinity', true, new Date(0)]) expect(toNullableNumber(blank)).toBeNull();
+    });
+});
 
 describe('parseNumber es-AR', () => {
     it('reads decimal commas and thousands dots, and returns null for blanks and non-numbers', () => {
