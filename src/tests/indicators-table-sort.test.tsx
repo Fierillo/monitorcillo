@@ -128,6 +128,12 @@ describe('IndicatorsTable next release highlight', () => {
         }
     });
 
+    it('omits the data type under «Diaria» for daily indicators', () => {
+        render(<IndicatorsTable data={[row('bma', { daily: true, fechaDescription: 'Pases, LELIQ y Otros pasivos' })]} />);
+        const latest = screen.getByText('Diaria').closest('td')!;
+        expect(within(latest).queryByText('Pases, LELIQ y Otros pasivos')).toBeNull();
+    });
+
     it('keeps the hover tooltip of the reference column', () => {
         render(<IndicatorsTable data={[row('ipc', { referencia: '1,9%', referenceDescription: 'Pronóstico REM' })]} />);
         fireEvent.mouseEnter(screen.getByText('1,9%'));

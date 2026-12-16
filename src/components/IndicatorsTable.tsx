@@ -233,7 +233,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-gold font-bold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <FitText>{row.daily ? 'Diaria' : row.fecha}</FitText>
-                                        {row.fechaDescription ? <DateSource text={row.fechaDescription} /> : null}
+                                        {row.fechaDescription && !row.daily ? <DateSource text={row.fechaDescription} /> : null}
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <FitText>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</FitText>
