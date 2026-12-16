@@ -289,9 +289,8 @@ async function fetchUtdtRowsFromShiny(): Promise<PobrezaRawRow[]> {
     const timeout = setTimeout(() => controller.abort(), SHINY_TIMEOUT_MS);
 
     try {
-        const tokenResponse = await fetch(`${UTDT_SHINY_URL}__token__/`, { signal: controller.signal });
-        if (!tokenResponse.ok) throw new Error(`UTDT Shiny token request failed with HTTP ${tokenResponse.status}.`);
-        const token = (await tokenResponse.text()).trim();
+        const token = (await fetchTextFromUrl(`${UTDT_SHINY_URL}__token__/`)).trim();
+        if (controller.signal.aborted) throw new Error('UTDT Shiny token request timed out.');
         const bootstrapServerId = String(Math.floor(Math.random() * 1_000)).padStart(3, '0');
         const bootstrapSessionId = Math.random().toString(36).slice(2, 10).padEnd(8, '0');
         const bootstrapUrl = `wss://mrozada.shinyapps.io/shinynowcast/__sockjs__/n=monitorcillo/t=${token}/s=0/${bootstrapServerId}/${bootstrapSessionId}/websocket`;
