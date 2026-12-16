@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, monthNumber, parsePeriod } from '@/lib/normalize/dates';
+import { addMonths, latestDate, monthNumber, parsePeriod } from '@/lib/normalize/dates';
 import { parseNumber, toPositiveNumber } from '@/lib/normalize/numbers';
 
 describe('parseNumber es-AR', () => {
@@ -73,6 +73,16 @@ describe('addMonths', () => {
     it('moves a month start across years in both directions', () => {
         expect(addMonths('2026-11-01', 2)).toBe('2027-01-01');
         expect(addMonths('2026-03-01', -5)).toBe('2025-10-01');
+    });
+});
+
+describe('latestDate', () => {
+    it('keeps the later of two YYYY-MM-DD dates, ignoring a missing one', () => {
+        expect(latestDate('2026-03-01', '2026-11-15')).toBe('2026-11-15');
+        expect(latestDate('2026-11-15', '2026-03-01')).toBe('2026-11-15');
+        expect(latestDate(null, '2026-03-01')).toBe('2026-03-01');
+        expect(latestDate('2026-03-01', null)).toBe('2026-03-01');
+        expect(latestDate(null, null)).toBeNull();
     });
 });
 

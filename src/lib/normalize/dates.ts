@@ -26,6 +26,13 @@ export function isoDate(year: number, month: number, day: number): string {
     return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+/** The later of two YYYY-MM-DD dates; a missing one is ignored. */
+export function latestDate(a: string | null, b: string | null): string | null {
+    if (!a) return b;
+    if (!b) return a;
+    return a > b ? a : b;
+}
+
 /** First day of the month `offset` months after (or before) a YYYY-MM-DD date. */
 export function addMonths(fecha: string, offset: number): string {
     const [year, month] = fecha.split('-').map(Number);

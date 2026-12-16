@@ -1,5 +1,5 @@
 import type { PobrezaRawRow } from '@/types';
-import { argentinaToday, isoDate, monthNumber } from './normalize/dates';
+import { argentinaToday, isoDate, latestDate, monthNumber } from './normalize/dates';
 import { extractFileLinks, fetchJson, fetchPdf, parseUtdtAssetDate } from './protocols';
 import { fetchLastModifiedDate, fetchTextFromUrl } from './sync/http-client';
 import { mergeByFecha } from './sync/merge-raw';
@@ -48,12 +48,6 @@ type PobrezaSourceReport = {
     publishedAt: string | null;
     sourcePublications?: Array<{ id: string; publishedAt: string; periodDate: string | null }>;
 };
-
-function latestDate(a: string | null, b: string | null): string | null {
-    if (!a) return b;
-    if (!b) return a;
-    return a > b ? a : b;
-}
 
 function absoluteUtdtUrl(url: string): string {
     return url.startsWith('http') ? url : `${UTDT_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;

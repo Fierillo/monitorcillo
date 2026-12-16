@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { unstable_cache } from 'next/cache';
 import { excelSerialToIsoMonth, extractFileLinks, fetchTableSeries, readWorkbook, type TableSeriesSpec } from './protocols';
 import { parsePdf } from './protocols/pdf';
-import { addMonths, argentinaToday, isoDate, isoToMonthLabel, MONTH_NAMES_ES, monthNumber } from './normalize/dates';
+import { addMonths, argentinaToday, isoDate, isoToMonthLabel, latestDate, MONTH_NAMES_ES, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { expectedIndecPeriod, firstUsable, minLatestFromRelease, minLatestPeriod } from './sync/source-chain';
 import { fetchLastIndecRelease } from './release-calendars';
@@ -50,12 +50,6 @@ type IndecIpcVariationRow = {
     ipc_indec: number | null;
     ipc_nucleo_indec: number | null;
 };
-
-function latestDate(a: string | null, b: string | null): string | null {
-    if (!a) return b;
-    if (!b) return a;
-    return a > b ? a : b;
-}
 
 export async function fetchIndecIpcRows(seriesId: string): Promise<{ fecha: string; valor: number }[]> {
     try {
