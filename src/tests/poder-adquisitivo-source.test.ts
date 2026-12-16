@@ -108,6 +108,17 @@ describe('fetchPoderAdquisitivoRawReport', () => {
         expect(rows.find(row => row.fecha === '2026-01-01')?.ripte).toBe(1856432.71);
     });
 
+    it('reports one row per month with salaries or core IPC, sorted, leaving what a month lacks as null', async () => {
+        mocks.fetchTextFromUrl.mockImplementation(async (url: string) => (url.includes('ripte') ? RIPTE_CSV : `${SALARIES_HEADER}\n1/2/2026;1;2;3;4;5`));
+
+        const { rows } = await fetchPoderAdquisitivoRawReport();
+
+        expect(rows.map(row => row.fecha)).toEqual(['2026-01-01', '2026-02-01']);
+        expect(rows[0]).toMatchObject({ ipc_nucleo: 100, salario_registrado: null });
+        expect(rows[1].ipc_nucleo).toBeNull();
+        expect(rows[1].salario_registrado).not.toBeNull();
+    });
+
     it('fails instead of reporting every month without a RIPTE value', async () => {
         mocks.fetchTextFromUrl.mockImplementation(async (url: string) => {
             if (url.includes('ripte')) throw new Error('Failed to download RIPTE. Status 503');

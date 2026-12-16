@@ -54,18 +54,10 @@ export async function fetchPoderAdquisitivoRawReport(): Promise<{ rows: PoderAdq
     const jubilacionesByFecha = seriesValueMap(jubilaciones.data || []);
     const salariosByFecha = new Map(salaryRows.map(({ fecha, ...salary }) => [fecha, salary]));
     const ripteByFecha = new Map(ripteRows.map(row => [row.fecha, row.ripte]));
-    const combinedMap = new Map<string, PoderAdquisitivoRawRow>();
-
-    for (const [fecha, salaryRow] of salariosByFecha) {
-        combinedMap.set(fecha, buildSalaryRow(fecha, salaryRow, ipcByFecha, jubilacionesByFecha, ripteByFecha));
-    }
-
-    for (const fecha of ipcByFecha.keys()) {
-        if (!combinedMap.has(fecha)) combinedMap.set(fecha, buildSalaryRow(String(fecha), null, ipcByFecha, jubilacionesByFecha, ripteByFecha));
-    }
+    const fechas = [...new Set([...salariosByFecha.keys(), ...ipcByFecha.keys()])].sort((a, b) => a.localeCompare(b));
 
     return {
-        rows: Array.from(combinedMap.values()).sort((a, b) => a.fecha.localeCompare(b.fecha)),
+        rows: fechas.map(fecha => buildSalaryRow(fecha, salariosByFecha.get(fecha) ?? null, ipcByFecha, jubilacionesByFecha, ripteByFecha)),
         publishedAt: parseSalaryPublicationDate(publicationHtml),
     };
 }
