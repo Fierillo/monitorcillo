@@ -136,6 +136,8 @@ pnpm import-rutas        # carga manual de rutas (DNV)
 ## Pendientes
 
 - Agregar gráfico de reservas netas.
+- Inversiones: flujo anual de los planes RIGI por sector (2024–2031, millones de USD).
+- Balanza de pagos: junto a la balanza comercial, sumar las demás cuentas (cuenta corriente, cuenta financiera y cuenta capital), pedido por feedback.
 
 ## Deploy
 
