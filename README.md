@@ -60,26 +60,168 @@ Monitorcillo consolida indicadores económicos argentinos en una interfaz compac
 | Calidad | ESLint, Vitest, typecheck estricto, `pnpm audit` semanal |
 | Deploy | Vercel |
 
-## ¿Cómo funciona la publicación de datos?
+## ¿Cómo funciona el sistema?
+
+El sistema tiene cinco flujos principales. En el diagrama general cada uno tiene su color, y abajo se desarrolla con ese mismo color.
 
 ```mermaid
 flowchart TD
-    sync["pnpm sync<br/>(GitHub Actions every 6h or local)"] --> chain
-    subgraph chain["Source chain (firstUsable)"]
-        api[API] -->|fail / empty / stale| page[Web page] -->|fail / empty / stale| csv[CSV] -->|fail / empty / stale| ocr[PDF / OCR]
-    end
-    chain --> raw[(raw tables)] --> norm[normalizers]
-    norm --> normalized[("normalized tables<br/>current year upserted in place,<br/>marked partial until official")]
-    chain -->|"publishedAt + period<br/>(from the source itself)"| pubs[("indicator_publications<br/>last publication per indicator")]
-    sync --> cal["syncOfficialCalendars<br/>INDEC / BCRA REM / Tesoro calendars"]
-    cal -->|"next releases (id, id#2, id#3)"| pubs
-    pubs --> next{"upcoming official<br/>date stored?"}
-    next -->|yes| official[official date]
-    next -->|no| estimate["fixed-days estimate (*)<br/>last publication + rule in specs.ts"]
-    normalized --> catalog["catalog builder<br/>latest point + nearest upcoming release<br/>stale = warning, not failure"]
-    official --> catalog
-    estimate --> catalog
-    catalog --> ui[Next.js UI]
+    cron["GitHub Actions<br/>cada 6 h, solo por cron"] --> sync
+    local["pnpm sync local"] --> sync
+
+    sync["<b>Sync de fuentes</b><br/>descarga por indicador → tablas crudas (upsert por fecha)<br/>→ normalizadores → tablas normalizadas (se borran y se rearman)"]
+    cal["<b>Calendarios y próximas publicaciones</b><br/>publicaciones de las fuentes, calendarios oficiales,<br/>cronograma ICG (OCR) → indicator_publications<br/>→ próxima fecha oficial, o estimada (*)"]
+    adm["<b>Carga manual y admin</b><br/>panel /admin: emisión, catálogo y rutas<br/>scripts: inversiones y rutas<br/>presupuesto: cifras fijas en el código"]
+    fb["<b>Feedback</b><br/>formulario del visitante → POST /api/feedback<br/>(límites y campo trampa) → feedback<br/>→ lista en el panel admin"]
+    cat["<b>Catálogo y sitio</b><br/>armado del catálogo: último dato + próxima fecha<br/>portada (rearma el catálogo) y páginas de indicador<br/>(leen indicators_catalog guardado por el sync)"]
+
+    sync -->|"publicación y último período<br/>(algunos indicadores)"| cal
+    sync -->|"calendarios oficiales"| cal
+    sync -->|"datos normalizados"| cat
+    cal -->|"próxima fecha"| cat
+    adm -->|"emisión renormalizada, rutas,<br/>inversiones, catálogo"| cat
+    sync -.->|"POST /api/revalidate<br/>si alguna tarea salió bien"| cat
+    adm -.->|"revalida"| cat
+    fb -.->|"pedidos a implementar"| adm
+
+    classDef sync fill:#bfdbfe,stroke:#1d4ed8,color:#0b1f3a,stroke-width:3px
+    classDef cal fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:3px
+    classDef cat fill:#fed7aa,stroke:#c2410c,color:#431407,stroke-width:3px
+    classDef adm fill:#e9d5ff,stroke:#7e22ce,color:#2e1065,stroke-width:3px
+    classDef fb fill:#fecdd3,stroke:#be123c,color:#4c0519,stroke-width:3px
+    classDef ext fill:#f3f4f6,stroke:#6b7280,color:#111827
+    class sync sync
+    class cal cal
+    class cat cat
+    class adm adm
+    class fb fb
+    class cron,local ext
+```
+
+\* Fecha estimada: la fuente no publica calendario propio.
+
+### 🟦 Sync de fuentes
+
+GitHub Actions corre `pnpm sync` cada 6 horas (solo por cron) y también se puede correr local. Cada indicador tiene su tarea: descarga, combina lo nuevo con lo guardado por fecha y rearma su tabla normalizada. Algunas fuentes prueban varios pasos con `firstUsable`, cada una en su propio orden; si un paso falla, viene vacío o viejo, pasa al siguiente, y si fallan todos queda el resultado más fresco. Al final corre los calendarios oficiales y guarda el catálogo.
+
+```mermaid
+flowchart TD
+    start["pnpm sync"] --> tasks["runSync: tareas en orden<br/>emisión, EMAE, BMA, depósitos y préstamos,<br/>recaudación, poder adquisitivo, deuda, pobreza,<br/>inflación, ICG, balanza comercial, SIPA,<br/>gasto público, calendarios oficiales"]
+    tasks --> fetch["Descarga por indicador"]
+    fetch --> chain{"¿La fuente usa firstUsable?<br/>IPC, IPIM, Equilibra,<br/>pobreza UCA, gasto"}
+    chain -->|sí| steps["Pasos en el orden de cada fuente<br/>error, vacío o viejo → siguiente<br/>si fallan todos → el más fresco"]
+    chain -->|no| single["Camino único de la fuente"]
+    steps --> raw
+    single --> raw
+    raw[("Tablas crudas<br/>upsert por fecha,<br/>solo lo que cambió")] --> normz["Normalizadores"]
+    normz --> normalized[("Tablas normalizadas<br/>se borran y se rearman enteras")]
+    normalized -.-> note1["Gasto: el año en curso<br/>queda marcado parcial"]
+    normalized -.-> note2["Emisión: total y acumulado hasta<br/>el último día con Tesoro<br/>y Otros BCRA publicados"]
+    tasks --> catalog["syncIndicatorsCatalog<br/>guarda indicators_catalog"]
+    catalog --> rev{"¿Alguna tarea<br/>terminó bien?"}
+    rev -->|sí| post["POST /api/revalidate<br/>al sitio de producción"]
+    rev -->|no| norev["No revalida"]
+
+    classDef sync fill:#bfdbfe,stroke:#1d4ed8,color:#0b1f3a,stroke-width:2px
+    class start,tasks,fetch,chain,steps,single,raw,normz,normalized,note1,note2,catalog,rev,post,norev sync
+```
+
+Presupuesto nacional, inversiones y rutas no tienen tarea en el sync: se cargan a mano o salen de cifras fijas en el código (ver «Carga manual y admin»).
+
+### 🟩 Calendarios y próximas publicaciones
+
+La columna «Próxima» sale de `indicator_publications`. Ahí se guardan la última publicación que informa cada fuente, las próximas fechas de los calendarios oficiales y la próxima difusión del ICG, que se lee por OCR del cronograma de la UTDT. Si no hay fecha oficial próxima, se estima a partir de la última publicación o del último dato.
+
+```mermaid
+flowchart TD
+    tasks["Tareas de indicadores"] -->|"fecha de publicación + último período<br/>(no emisión, BMA ni depósitos)"| pubs
+    cals["syncOfficialCalendars<br/>INDEC, BCRA REM,<br/>Tesoro, MECON Hacienda"] -->|"próximas fechas:<br/>id, id#2, id#3"| pubs
+    icg["Cronograma de difusión<br/>ICG (UTDT), por OCR"] -->|"guarda icg-next"| pubs
+    pubs[("indicator_publications")] --> pick["Para cada id, la próxima<br/>fecha ≥ hoy entre<br/>id, id#2, id#3"]
+    pick --> events["Eventos de cada indicador<br/>(specs.ts): oficiales,<br/>estimados o anclados"]
+    events --> decide{"¿Hay evento oficial<br/>desde hoy?"}
+    decide -->|sí| official["Fecha oficial<br/>(gana siempre)"]
+    decide -->|no| estimate["Estimación<br/>última publicación o último dato<br/>+ 1, 3 o 12 meses,<br/>corrida hasta pasar hoy"]
+    official --> proxima["Próxima fecha del catálogo"]
+    estimate --> proxima
+    proxima -.-> star["Las estimadas, y la estimación anclada<br/>a otro calendario oficial (nowcast UTDT<br/>con la canasta del INDEC), llevan *"]
+
+    classDef cal fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:2px
+    class tasks,cals,icg,pubs,pick,events,decide,official,estimate,proxima,star cal
+```
+
+\* Fecha estimada: la fuente no publica calendario propio.
+
+### 🟧 Catálogo y sitio
+
+La portada rearma el catálogo cada vez que se genera, a partir de las tablas, las publicaciones y la base guardada en `indicators_catalog`. El sync guarda ese catálogo en `indicators_catalog`, y las páginas de indicador leen de ahí los datos de cabecera. Las páginas se regeneran cada 6 horas, o antes si el sync o el admin las revalidan.
+
+```mermaid
+flowchart TD
+    data[("Tablas crudas<br/>y normalizadas")] --> build
+    pubs[("indicator_publications")] --> build
+    base[("indicators_catalog<br/>base: nombre, fuente,<br/>categoría")] --> build
+    build["buildCurrentIndicatorsCatalog<br/>último dato + próxima fecha"] --> home["Portada: rearma<br/>el catálogo al generarse"]
+    build -->|"syncIndicatorsCatalog,<br/>al final del sync"| stored[("indicators_catalog<br/>guardado")]
+    stored --> detail["Páginas de indicador<br/>cabecera desde el catálogo guardado,<br/>gráfico desde las tablas"]
+    home --> cache["Páginas en caché,<br/>se regeneran cada 6 h"]
+    detail --> cache
+    syncrev["POST /api/revalidate<br/>del sync"] --> cache
+    adminrev["Revalidación<br/>desde el admin"] --> cache
+
+    classDef cat fill:#fed7aa,stroke:#c2410c,color:#431407,stroke-width:2px
+    class data,pubs,base,build,home,stored,detail,cache,syncrev,adminrev cat
+```
+
+### 🟪 Carga manual y admin
+
+El panel `/admin` pide la contraseña de admin y guarda una cookie de sesión. Desde ahí se cargan los datos manuales de emisión, se edita el catálogo y se editan los tramos de rutas. Inversiones y rutas también se cargan con scripts desde archivos JSON del repo. El presupuesto nacional no se sincroniza ni se carga en la base: sus cifras están escritas en el código.
+
+```mermaid
+flowchart TD
+    login["Login admin: POST /api/auth<br/>cookie de sesión"] --> panel["Panel /admin"]
+    panel --> emi["Emisión: POST /api/data<br/>campos editables: compra de dólares,<br/>TC, BCRA, vencimientos, licitado"]
+    emi --> emiraw[("emision cruda<br/>upsert por fecha")]
+    emiraw --> emirenorm["Renormaliza emisión"]
+    emirenorm --> rev1["Revalida portada y emisión"]
+    panel --> cat["Catálogo: POST /api/data<br/>filas editables"]
+    cat --> stored[("indicators_catalog")]
+    stored --> rev2["Revalida la portada"]
+    panel --> rutas["Rutas: POST /api/data<br/>tramos"]
+    rutas --> rdb[("tablas de rutas")]
+    rdb --> rev3["Revalida portada y rutas"]
+    imp2["pnpm import-rutas"] --> rdb
+    imp1["pnpm import-inversiones"] --> inv[("tablas de inversiones<br/>upsert")]
+    fixed["Presupuesto nacional:<br/>cifras fijas en el código"] --> pdet["Página de presupuesto"]
+    rdb --> pages["Páginas de indicador"]
+    inv --> pages
+
+    classDef adm fill:#e9d5ff,stroke:#7e22ce,color:#2e1065,stroke-width:2px
+    class login,panel,emi,emiraw,emirenorm,rev1,cat,stored,rev2,rutas,rdb,rev3,imp1,imp2,inv,fixed,pdet,pages adm
+```
+
+La carga manual de emisión renormaliza, pero no vuelve a guardar `indicators_catalog`: la portada lo recalcula al regenerarse, y la cabecera de la página de emisión espera al próximo sync.
+
+### 🟥 Feedback
+
+El visitante manda feedback desde el sitio. `POST /api/feedback` lo limita por visitante y en total, descarta en silencio lo que cae en el campo trampa y guarda el resto. En el panel admin se marca como implementado o rechazado.
+
+```mermaid
+flowchart TD
+    visitor["Visitante"] --> form["Formulario de feedback"]
+    form --> post["POST /api/feedback"]
+    post --> limits{"Límites: 1 cada 5 min por visitante,<br/>20 por hora en total, hasta 4 KB"}
+    limits -->|excede| reject["429 o 413"]
+    limits -->|dentro del límite| honey{"¿Campo trampa<br/>completo?"}
+    honey -->|sí| drop["Responde ok<br/>y no guarda"]
+    honey -->|no| valid{"Mensaje de 3 a 500 caracteres<br/>y contexto válido"}
+    valid -->|no| bad["400"]
+    valid -->|sí| db[("feedback")]
+    db --> list["Panel admin:<br/>lista de feedback"]
+    list --> patch["PATCH /api/feedback<br/>(con sesión admin)<br/>implementado o rechazado"]
+
+    classDef fb fill:#fecdd3,stroke:#be123c,color:#4c0519,stroke-width:2px
+    class visitor,form,post,limits,reject,honey,drop,valid,bad,db,list,patch fb
 ```
 
 ## Estructura
