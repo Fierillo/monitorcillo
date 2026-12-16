@@ -1,5 +1,6 @@
 import type { BcraVariableRow, DepositosPrestamosRawRow } from '@/types';
 import { sql } from '../db/client';
+import { argentinaToday } from '../normalize/dates';
 import { buildMonthlyPbiSeries } from '../pbi-source';
 import { PNFC_SERIES } from '../morosidad/schema';
 import { fetchBcraVariable } from './bcra';
@@ -20,7 +21,7 @@ function lastByMonth(rows: BcraVariableRow[]): Map<string, BcraVariableRow> {
 }
 
 export async function fetchDepositosPrestamosRaw(): Promise<DepositosPrestamosRawRow[]> {
-    const toDate = new Date().toISOString().split('T')[0];
+    const toDate = argentinaToday();
     const [depositosPesos, depositosUsd, prestamosPesos, prestamosUsd, depositosPublicosPesos, depositosPublicosUsd, prestamosPublicosPesos, prestamosPublicosUsd, tc, pbiAnchors, emae, ipc, morosidad] = await Promise.all([
         fetchBcraVariable(100, FROM_DATE, toDate),
         fetchBcraVariable(108, FROM_DATE, toDate),

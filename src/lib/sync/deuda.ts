@@ -3,6 +3,7 @@ import type { DeudaMaturities } from '../deuda-source';
 import { parseDebtPlacementExcelUrls, parseDebtPlacementsWorkbook, parseDebtToGdpWorkbook, parseDeudaMaturitiesWorkbook, parseDeudaMonthlyLoanDisbursementsWorkbook, parseDeudaMonthlyPaymentsWorkbook, parseDeudaMonthlyStockWorkbook, parseDeudaPublicaWorkbook, parseInitialDebtStockWorkbook, parseLatestDeudaPublicaExcelUrl, parseLatestMonthlyDebtExcelUrl, parseLegacyProjectedWorkbook } from '../deuda-source';
 import { sql } from '../db/client';
 import { getRawData } from '../db/raw';
+import { argentinaToday } from '../normalize/dates';
 import { buildMonthlyPbiSeries } from '../pbi-source';
 import { fetchBcraVariable } from './bcra';
 import { fetchEmaeWorkbookRows, fetchPbiAnchorRows, fetchIpcNucleoSeries } from './cache';
@@ -36,7 +37,7 @@ function mergeMacroData(rows: DeudaRawRow[], reportMonth: string, tcByFecha: Map
 
 function reportDateFromUrl(url: string): string {
     const match = url.match(/(\d{2})-(\d{2})-(\d{4})/);
-    return match ? `${match[3]}-${match[2]}-${match[1]}` : new Date().toISOString().split('T')[0];
+    return match ? `${match[3]}-${match[2]}-${match[1]}` : argentinaToday();
 }
 
 function monthEnd(date: string): string {

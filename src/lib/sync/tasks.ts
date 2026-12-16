@@ -76,7 +76,7 @@ export async function syncEmision(): Promise<SyncResult> {
     const type: IndicatorType = 'emision';
     const existingData = ((await getRawData(type)) ?? []).map(normalizeEmisionRawRow);
     const existingFechas = new Set(existingData.map((row) => row.fecha));
-    const { compraData, tcData, tesoroData, otrosData } = await fetchEmisionRaw('2026-01-01', new Date().toISOString().split('T')[0]);
+    const { compraData, tcData, tesoroData, otrosData } = await fetchEmisionRaw('2026-01-01', argentinaToday());
     const apiRows = buildEmissionRows(compraData, tcData, tesoroData, otrosData);
     const existingByFecha = new Map(existingData.map((row) => [row.fecha, row]));
     const rowsToUpsert = apiRows.map((row): Partial<EmisionRawRow> | null => {

@@ -1,4 +1,5 @@
 import type { BcraVariableRow, BmaRawRow } from '@/types';
+import { argentinaToday } from '../normalize/dates';
 import { buildMonthlyPbiSeries } from '../pbi-source';
 import { fetchBcraVariable } from './bcra';
 import { fetchEmaeWorkbookRows, fetchPbiAnchorRows, fetchIpcNucleoSeries } from './cache';
@@ -10,8 +11,7 @@ function bcraSeriesRows(items: BcraVariableRow[], field: Exclude<keyof BmaRawRow
 }
 
 export async function fetchBmaRaw(): Promise<BmaRawRow[]> {
-    const today = new Date();
-    const toDate = today.toISOString().split('T')[0];
+    const toDate = argentinaToday();
     const fromDate = '2017-01-01';
 
     const [baseMonetaria, pases, leliq, lefi, otros, depositosGobierno, pbiAnchors, emae, ipc] = await Promise.all([

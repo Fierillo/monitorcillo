@@ -2,7 +2,7 @@ import type { IcgRawRow } from '@/types';
 import { extractFileLinks, readWorkbook, sheetRows } from './protocols';
 import { UTDT_ORIGIN } from './sync/constants';
 import { fetchBufferFromUrl } from './sync/http-client';
-import { parsePeriod } from './normalize/dates';
+import { argentinaToday, parsePeriod } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { UTDT_ICG_CALENDAR_URL, decodeUtdtPageHtml, fetchIcgCalendarSchedule, icgNextPublicationFromSchedule, icgPublicationDateFromSchedule, readIcgCalendarImageText, type IcgDiffusionEntry } from './release-calendars';
 
@@ -72,7 +72,7 @@ export async function fetchIcgRawReport(io: IcgRawReportIo = {}): Promise<IcgSou
     if (rows.length === 0) throw new Error(`Failed to parse ICG observations from ${workbookUrl}. Verify the workbook format.`);
     const latestPeriod = rows.at(-1)?.fecha;
     const schedule = await loadIcgCalendarSchedule(io);
-    const today = io.today ?? new Date().toISOString().split('T')[0];
+    const today = io.today ?? argentinaToday();
     return {
         rows,
         publishedAt: latestPeriod ? icgPublicationDateFromSchedule(schedule, latestPeriod) : null,

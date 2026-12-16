@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchIcgRawReport, parseIcgWorkbook, parseIcgWorkbookUrl } from '../lib/icg-source';
 
 describe('ICG UTDT source parsing', () => {
@@ -102,6 +102,28 @@ describe('ICG UTDT source parsing', () => {
         });
 
         expect(report.nextPublishedAt).toBe('2027-02-22');
+    });
+
+    it('keeps a release due today in Argentina as the next one at 21:30, when UTC is already tomorrow', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2027-02-23T00:30:00Z'));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([[null, null, 'Ene-27', 'Feb-27'], [null, 'ICG ', 1, 1.1]]), 'Actual');
+
+        try {
+            const report = await fetchIcgRawReport({
+                fetchDataPage: async () => '<a href="/download.php?fname=_123.xls">Evolución Mensual del ICG, 2001 - Presente (Excel)</a>',
+                fetchWorkbook: async () => XLSX.write(workbook, { type: 'buffer', bookType: 'xls' }),
+                fetchCalendarSchedule: async () => [
+                    { period: '2027-02-01', publishedOn: '2027-02-22' },
+                    { period: '2027-03-01', publishedOn: '2027-03-23' },
+                ],
+            });
+
+            expect(report.nextPublishedAt).toBe('2027-02-22');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('reads ICG values in the en format SheetJS writes, so a thousands value is out of range', () => {
