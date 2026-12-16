@@ -93,6 +93,11 @@ function isModifiedNavigation(event: React.MouseEvent): boolean {
     return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 }
 
+/** Small source label under a date cell, replacing the hover tag. */
+function DateSource({ text }: { text: string }) {
+    return <span className="block w-0 min-w-full whitespace-normal text-[10px] sm:text-xs font-normal normal-case leading-tight text-imperial-cyan">{text}</span>;
+}
+
 function FitText({ children, className }: { children: string; className?: string }) {
     const textRef = useRef<HTMLSpanElement>(null);
 
@@ -227,17 +232,12 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                         <FitText>{source}</FitText>
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-gold font-bold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
-                                        <span {...tooltipTrigger(row.fechaDescription)} className="block w-max min-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden">
-                                            <FitText>{row.daily ? 'Diaria' : row.fecha}</FitText>
-                                        </span>
+                                        <FitText>{row.daily ? 'Diaria' : row.fecha}</FitText>
+                                        {row.fechaDescription ? <DateSource text={row.fechaDescription} /> : null}
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
-                                        <span
-                                            {...tooltipTrigger(row.daily ? null : row.proximaFechaDescription)}
-                                            className="block w-max min-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden"
-                                        >
-                                            <FitText>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</FitText>
-                                        </span>
+                                        <FitText>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</FitText>
+                                        {row.proximaFechaDescription && row.proximaFecha && !row.daily ? <DateSource text={row.proximaFechaDescription} /> : null}
                                     </td>
                                     <td title={row.referencia} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <span

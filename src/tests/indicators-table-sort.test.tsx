@@ -116,10 +116,22 @@ describe('IndicatorsTable next release highlight', () => {
         expect(highlighted()).toEqual(['emae-hoy']);
     });
 
-    it('shows the data type of the date on hover, clamped to two lines', () => {
+    it('shows the data type of the latest and next dates as visible text under them, without a hover tooltip', () => {
         render(<IndicatorsTable data={[row('poder', { fecha: '21 OCT 26', fechaDescription: 'Índice de salarios', proximaFecha: '1 NOV 26', proximaFechaDescription: 'RIPTE' })]} />);
-        fireEvent.mouseEnter(screen.getByText('21 OCT 26'));
-        expect(screen.getByText('Índice de salarios', { selector: 'div' }).className, 'tooltips stay within two lines').toMatch(/(^|\s)line-clamp-2(\s|$)/);
+        const latest = screen.getByText('21 OCT 26').closest('td')!;
+        const next = screen.getByText('1 NOV 26').closest('td')!;
+        expect(within(latest).getByText('Índice de salarios')).toBeDefined();
+        expect(within(next).getByText('RIPTE')).toBeDefined();
+        for (const [cell, date] of [[latest, '21 OCT 26'], [next, '1 NOV 26']] as const) {
+            fireEvent.mouseEnter(within(cell).getByText(date));
+            expect(cell.querySelector('[tabindex]'), 'date cells no longer open a tooltip').toBeNull();
+        }
+    });
+
+    it('keeps the hover tooltip of the reference column', () => {
+        render(<IndicatorsTable data={[row('ipc', { referencia: '1,9%', referenceDescription: 'Pronóstico REM' })]} />);
+        fireEvent.mouseEnter(screen.getByText('1,9%'));
+        expect(screen.getByText('Pronóstico REM')).toBeDefined();
     });
 
     it('pulses every cell of the released rows only, all on the page clock so sorting neither restarts nor desyncs them', () => {
