@@ -93,7 +93,7 @@ function isModifiedNavigation(event: React.MouseEvent): boolean {
     return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 }
 
-function FitText({ children, className = '' }: { children: string; className?: string }) {
+function FitText({ children, className }: { children: string; className?: string }) {
     const textRef = useRef<HTMLSpanElement>(null);
 
     useLayoutEffect(() => {
@@ -118,7 +118,7 @@ function FitText({ children, className = '' }: { children: string; className?: s
         };
     }, [children]);
 
-    return <span ref={textRef} className={`block w-max min-w-full whitespace-nowrap lg:w-full lg:min-w-0 lg:overflow-hidden ${className}`}>{children}</span>;
+    return <span ref={textRef} className={`block w-max whitespace-nowrap lg:w-full lg:overflow-hidden ${className ?? 'min-w-full'} lg:min-w-0`}>{children}</span>;
 }
 
 export default function IndicatorsTable({ data }: { data: Indicator[] }) {
@@ -176,7 +176,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                 inert={isNavigating ? true : undefined}
                 aria-busy={isNavigating}
             >
-                <table className="w-max min-w-full table-auto border-separate border-spacing-x-1 border-spacing-y-0 text-left lg:w-full lg:min-w-[900px] lg:border-collapse lg:border-spacing-0">
+                <table className="w-max min-w-full table-auto border-collapse text-left lg:w-full lg:min-w-[900px]">
                     <thead>
                         <tr className="h-12 bg-imperial-night text-imperial-gold border-b border-imperial-gold/60 text-xs sm:text-base uppercase tracking-wider imperial-title">
                             {COLUMNS.map(({ key, label, fit }, index) => {
@@ -208,7 +208,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                     key={row.id}
                                     className={`h-14 ${i % 2 === 0 ? 'bg-imperial-blue' : 'bg-imperial-night'} border-t border-imperial-gold/15 hover:bg-imperial-gold/5 transition-colors ${row.hasDetails ? 'hover:border-imperial-gold hover:shadow-inner' : ''}${nextRelease.has(row.id) ? ' next-release-pulse' : ''}`}
                                 >
-                                    <td title={row.indicador} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-bold whitespace-nowrap align-middle text-imperial-ivory lg:overflow-hidden">
+                                    <td title={row.indicador} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-bold whitespace-nowrap align-middle border-r border-imperial-gold/20 text-imperial-ivory lg:overflow-hidden">
                                         {nextRelease.has(row.id) ? <span className="sr-only">Próximo dato a publicarse</span> : null}
                                         {row.hasDetails ? (
                                             <Link
@@ -218,20 +218,20 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                                 aria-disabled={isNavigating}
                                                 className="inline-flex w-max items-center gap-1.5 whitespace-nowrap text-imperial-ivory hover:text-imperial-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:flex lg:w-full lg:min-w-0 lg:max-w-full lg:overflow-hidden"
                                             >
-                                                <FitText className="lg:flex-1">{indicator}</FitText>
+                                                <FitText className="lg:min-w-0 lg:flex-1">{indicator}</FitText>
                                                 <span aria-hidden="true" className="shrink-0 text-imperial-gold text-[10px] sm:text-xs border border-imperial-gold px-1 rounded">▼</span>
                                             </Link>
                                         ) : <FitText>{indicator}</FitText>}
                                     </td>
-                                    <td title={row.fuente} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-semibold whitespace-nowrap align-middle text-imperial-ivory lg:overflow-hidden">
+                                    <td title={row.fuente} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 text-imperial-ivory lg:overflow-hidden">
                                         <FitText>{source}</FitText>
                                     </td>
-                                    <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-gold font-bold whitespace-nowrap align-middle lg:overflow-hidden">
+                                    <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-gold font-bold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <span {...tooltipTrigger(row.fechaDescription)} className="block w-max min-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden">
                                             <FitText>{row.daily ? 'Diaria' : row.fecha}</FitText>
                                         </span>
                                     </td>
-                                    <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle lg:overflow-hidden">
+                                    <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <span
                                             {...tooltipTrigger(row.daily ? null : row.proximaFechaDescription)}
                                             className="block w-max min-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden"
@@ -239,7 +239,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                             <FitText>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</FitText>
                                         </span>
                                     </td>
-                                    <td title={row.referencia} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle lg:overflow-hidden">
+                                    <td title={row.referencia} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
                                         <span
                                             {...tooltipTrigger(row.referenceDescription)}
                                             className="block w-max min-w-full whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden"
