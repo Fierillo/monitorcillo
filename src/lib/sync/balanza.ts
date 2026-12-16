@@ -5,16 +5,10 @@ import { sql } from '../db/client';
 import { fetchAnnualPbiUsdMillions } from '../pbi-usd-source';
 import { ICA_AGGREGATE_WORKBOOK_URL, ICA_PUBLICATION_PAGE_URL } from './constants';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './http-client';
-import { valueAtOrBefore } from './series';
+import { seriesValueMap, valueAtOrBefore } from './series';
 import { fetchTimeSeries } from './time-series-client';
 
 const SERIES_BATCH_SIZE = 8;
-
-function seriesMapAtIndex(rows: Array<readonly unknown[]>, index: number): Map<string, number> {
-    return new Map(rows
-        .filter(row => typeof row[0] === 'string' && row[index] != null && row[index] !== '')
-        .map(row => [String(row[0]), Number(row[index])]));
-}
 
 export async function ensureBalanzaTables(): Promise<void> {
     const rawColumns = BALANZA_RAW_COLUMNS.map(column => `${column} NUMERIC`).join(', ');
@@ -59,7 +53,7 @@ export async function fetchBalanzaRawReport(): Promise<{ rows: BalanzaRawRow[]; 
 
     const seriesRows = seriesResponses.flatMap((response, batchIndex) => BALANZA_ALL_SERIES
         .slice(batchIndex * SERIES_BATCH_SIZE, (batchIndex + 1) * SERIES_BATCH_SIZE)
-        .flatMap((series, index) => [...seriesMapAtIndex(response.data ?? [], index + 1)].map(([fecha, value]): BalanzaRawRow => ({ fecha, [series.key]: value }))));
+        .flatMap((series, index) => [...seriesValueMap(response.data ?? [], index + 1)].map(([fecha, value]): BalanzaRawRow => ({ fecha, [series.key]: value }))));
 
     const rows = mergeLatestIcaReport(seriesRows, officialRows);
     return {

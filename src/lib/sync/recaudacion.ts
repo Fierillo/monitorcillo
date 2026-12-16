@@ -54,12 +54,6 @@ function buildRecaudacionRawRow(
     return row;
 }
 
-function seriesMapAtIndex(rows: Array<readonly unknown[]>, index: number): Map<string, number> {
-    return new Map(rows
-        .filter((row) => typeof row[0] === 'string' && row[index] != null && row[index] !== '')
-        .map((row) => [String(row[0]), Number(row[index])]));
-}
-
 export async function ensureRecaudacionTables(): Promise<void> {
     for (const column of RECAUDACION_TAX_RAW_KEYS) {
         await sql.query(`ALTER TABLE recaudacion_raw ADD COLUMN IF NOT EXISTS ${column} NUMERIC`, []);
@@ -82,10 +76,10 @@ export async function fetchRecaudacionRawReport(): Promise<{ rows: RecaudacionRa
     const emaeByFecha = emaeDesestacionalizadoMap(emae);
     const ipcByFecha = seriesValueMap(ipc.data || []);
     const recaudacionRows = recaudacion.data || [];
-    const totalByFecha = seriesMapAtIndex(recaudacionRows, 1);
+    const totalByFecha = seriesValueMap(recaudacionRows);
     const taxByFecha = RECAUDACION_TAX_TYPES.map((tax, index) => ({
         rawKey: tax.rawKey,
-        values: seriesMapAtIndex(recaudacionRows, index + 2),
+        values: seriesValueMap(recaudacionRows, index + 2),
     }));
 
     const allFechas = new Set<string>([

@@ -2,6 +2,7 @@ import type { EmaeRawRow, PbiAnchorRow } from '@/types';
 import { readWorkbook, sheetRows } from './protocols';
 import { normalizeText } from './normalize/text';
 import { parseNumber, toNullableNumber } from './normalize/numbers';
+import { valueAtOrBefore } from './sync/series';
 
 const INDEC_BASE_URL = 'https://www.indec.gob.ar';
 const PBI_DESEASONALIZED_SHEET = 'desestacionalizado n';
@@ -39,17 +40,6 @@ function anchorDate(year: number, quarter: number): string {
     return `${releaseYear}-${QUARTER_RELEASE_MONTHS[quarter]}-01`;
 }
 
-function emaeValueAtOrBefore(rows: Array<{ fecha: string; valor: number }>, targetDate: string): number | null {
-    let value: number | null = null;
-
-    for (const row of rows) {
-        if (row.fecha > targetDate) break;
-        value = row.valor;
-    }
-
-    return value;
-}
-
 export function parseLatestPbiWorkbookUrl(html: string): string | null {
     const match = html.match(/(?:href=["']|\()([^"')]+sh_oferta_demanda_desest_\d+_\d+\.xls)/i);
     return match ? absoluteIndecUrl(match[1]) : null;
@@ -82,10 +72,9 @@ export function buildMonthlyPbiSeries(
     targetDates: string[],
 ): Map<string, number> {
     const sortedAnchors = [...anchors].sort((a, b) => a.fecha.localeCompare(b.fecha));
-    const sortedEmae = emaeRows
-        .map(row => ({ fecha: row.fecha, valor: toNullableNumber(row.emae_desestacionalizado ?? null) }))
-        .filter((row): row is { fecha: string; valor: number } => row.valor !== null)
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const emaeByFecha = new Map(emaeRows
+        .map(row => [row.fecha, toNullableNumber(row.emae_desestacionalizado ?? null)] as const)
+        .filter((row): row is readonly [string, number] => row[1] !== null));
     const sortedTargets = Array.from(new Set(targetDates)).sort((a, b) => a.localeCompare(b));
     const result = new Map<string, number>();
     let anchorIndex = -1;
@@ -98,8 +87,8 @@ export function buildMonthlyPbiSeries(
         const anchor = sortedAnchors[anchorIndex];
         if (!anchor) continue;
 
-        const anchorEmae = emaeValueAtOrBefore(sortedEmae, anchor.fecha);
-        const targetEmae = emaeValueAtOrBefore(sortedEmae, targetDate);
+        const anchorEmae = valueAtOrBefore(emaeByFecha, anchor.fecha);
+        const targetEmae = valueAtOrBefore(emaeByFecha, targetDate);
         const monthlyPbi = targetDate === anchor.fecha || !anchorEmae || !targetEmae
             ? anchor.pbi
             : anchor.pbi * (targetEmae / anchorEmae);
