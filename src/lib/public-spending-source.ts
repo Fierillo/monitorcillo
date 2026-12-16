@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { ChartDataRow } from '@/types';
 import { extractFileLinks, readWorkbook } from './protocols';
+import { ARGENTINA_GOB_ORIGIN } from './sync/constants';
 import { fetchBufferFromUrl, fetchTextFromUrl } from './sync/http-client';
 import { PRESUPUESTO_PBI_BY_YEAR } from './presupuesto-source';
 import { monthNumber } from './normalize/dates';
@@ -14,7 +15,6 @@ const PUBLIC_SPENDING_URLS = {
 } as const;
 
 const NATIONAL_TOTALS_URL = 'https://dgsiaf-repo.mecon.gob.ar/repository/pa/datasets/totales-de-presupuesto.zip';
-const ARGENTINA_GOB_ORIGIN = 'https://www.argentina.gob.ar';
 const PROVINCIAL_EXECUTIONS_PAGE_URL = `${ARGENTINA_GOB_ORIGIN}/economia/sechacienda/coordinacion-fiscal-provincial/ejecucion-presupuestaria-provincial/ejecuciones`;
 const QUARTER_NUMERALS = ['i', 'ii', 'iii', 'iv'];
 

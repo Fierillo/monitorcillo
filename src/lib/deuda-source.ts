@@ -4,11 +4,7 @@ import { readWorkbook, sheetRows } from './protocols';
 import { normalizeText } from './normalize/text';
 import { isoDate, parsePeriod } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
-
-const ARGENTINA_GOB_BASE_URL = 'https://www.argentina.gob.ar';
-function absoluteArgentinaGobUrl(url: string): string {
-    return new URL(url.replace(/^blank:#/, ''), ARGENTINA_GOB_BASE_URL).toString();
-}
+import { absoluteArgentinaGobUrl } from './sync/constants';
 
 function putRow(rows: Map<string, DeudaRawRow>, fecha: string, value: number | null, key: 'stock_deuda_usd' | 'toma_deuda_usd' | 'vencimientos' | 'vencimientos_proyectados' | 'pagos' = 'vencimientos') {
     if (value == null || value === 0) return;

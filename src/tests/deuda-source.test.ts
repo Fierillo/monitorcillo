@@ -1,11 +1,19 @@
 import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
-import { parseDebtPlacementsWorkbook, parseDebtToGdpWorkbook, parseDeudaMaturitiesWorkbook, parseDeudaMonthlyLoanDisbursementsWorkbook, parseDeudaMonthlyPaymentsWorkbook, parseDeudaMonthlyStockWorkbook, parseDeudaPublicaWorkbook, parseInitialDebtStockWorkbook, parseLatestDeudaPublicaExcelUrl } from '../lib/deuda-source';
+import { parseDebtPlacementsWorkbook, parseDebtToGdpWorkbook, parseDeudaMaturitiesWorkbook, parseDeudaMonthlyLoanDisbursementsWorkbook, parseDeudaMonthlyPaymentsWorkbook, parseDeudaMonthlyStockWorkbook, parseDeudaPublicaWorkbook, parseInitialDebtStockWorkbook, parseDebtPlacementExcelUrls, parseLatestDeudaPublicaExcelUrl } from '../lib/deuda-source';
 
 describe('deuda source', () => {
     it('finds the latest official quarterly debt Excel URL', () => {
         const html = '<a href="blank:#https://www.argentina.gob.ar/sites/default/files/deuda_publica_31-12-2025.xlsx">Excel</a>';
         expect(parseLatestDeudaPublicaExcelUrl(html)).toBe('https://www.argentina.gob.ar/sites/default/files/deuda_publica_31-12-2025.xlsx');
+    });
+
+    it('resolves relative and blank:# placement links against argentina.gob.ar, once each', () => {
+        const html = '<a href="/sites/default/files/colocaciones_2024.xlsx">2024</a><a href="blank:#/sites/default/files/colocaciones_2025.xls">2025</a><a href="/sites/default/files/colocaciones_2024.xlsx">otra vez</a>';
+        expect(parseDebtPlacementExcelUrls(html)).toEqual([
+            'https://www.argentina.gob.ar/sites/default/files/colocaciones_2024.xlsx',
+            'https://www.argentina.gob.ar/sites/default/files/colocaciones_2025.xls',
+        ]);
     });
 
     it('parses projected national capital and interest maturities', () => {

@@ -4,6 +4,7 @@ import { readWorkbook, sheetRows } from './protocols';
 import { normalizeText } from './normalize/text';
 import { parsePeriod } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
+import { absoluteArgentinaGobUrl } from './sync/constants';
 import { fetchBufferFromUrl, fetchLastModifiedDate, fetchTextFromUrl } from './sync/http-client';
 
 type SipaSourceReport = {
@@ -11,13 +12,8 @@ type SipaSourceReport = {
     publishedAt: string | null;
 };
 
-const ARGENTINA_GOB_BASE_URL = 'https://www.argentina.gob.ar';
 const SIPA_WORKBOOK_PATTERN = /trabajoregistrado[_%5F](\d{4})[_%5F]estadisticas\.xlsx/i;
 const SIPA_WORKBOOK_TIMEOUT_MS = 120_000;
-
-function absoluteArgentinaGobUrl(url: string): string {
-    return new URL(url.replace(/^blank:#/, ''), ARGENTINA_GOB_BASE_URL).toString();
-}
 
 function columnIndex(header: unknown[], matcher: (text: string) => boolean): number {
     return header.findIndex(cell => matcher(normalizeText(cell)));

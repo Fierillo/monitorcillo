@@ -4,13 +4,8 @@ import { normalizeText } from './normalize/text';
 import { isoDate, monthNumber } from './normalize/dates';
 import { parseNumber } from './normalize/numbers';
 import { conceptToTaxField, RECAUDACION_TAX_RAW_KEYS } from './recaudacion/schema';
+import { absoluteArgentinaGobUrl } from './sync/constants';
 import { mergeByFecha } from './sync/merge-raw';
-
-const ARGENTINA_GOB_BASE_URL = 'https://www.argentina.gob.ar';
-
-function absoluteArgentinaGobUrl(url: string): string {
-    return new URL(url, ARGENTINA_GOB_BASE_URL).toString();
-}
 
 function parsePublicationDate(value: unknown): string | null {
     if (value instanceof Date) return value.toISOString().split('T')[0];
