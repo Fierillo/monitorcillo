@@ -5,21 +5,10 @@ async function main(): Promise<void> {
 
     const { runSync } = await import('../lib/sync/tasks');
     const { runSyncAndRefreshSite } = await import('../lib/sync/revalidate-site');
+    const { reportSyncOutcome } = await import('../lib/sync/sync-status');
     const report = await runSyncAndRefreshSite({ runSync });
-    const success = report.failed.length === 0;
 
-    console.log(JSON.stringify({
-        success,
-        updated: report.updated,
-        failed: report.failed,
-        results: report.results,
-    }, null, 2));
-
-    if (!success) {
-        console.error(`Updated: ${report.updated.join(', ') || 'none'}`);
-        console.error(`Failed: ${report.failed.map(item => `${item.key} (${item.error})`).join('; ')}`);
-        process.exit(1);
-    }
+    process.exitCode = reportSyncOutcome(report);
 }
 
 main().catch((error) => {
