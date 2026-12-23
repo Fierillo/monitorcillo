@@ -703,24 +703,24 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const cached = await getIndicatorData('emision');
     const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
-        { key: 'ACUMULADO', name: 'TOTAL', color: SEMANTIC_COLORS.negative, type: 'line', cumulativeOf: 'stack', transparentTooltip: true },
+        { key: 'ACUMULADO', name: 'TOTAL', color: SEMANTIC_COLORS.negative, type: 'line', cumulativeOf: 'stack', preliminaryKey: 'preliminary', transparentTooltip: true },
         { key: 'TC', name: 'TC oficial', color: SEMANTIC_COLORS.positive, type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
-        { key: 'BCRA_POS', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true },
-        { key: 'Licitaciones_POS', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true },
-        { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true },
-        { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true },
-        { key: 'BCRA_NEG', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true },
-        { key: 'Licitaciones_NEG', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true },
-        { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true },
-        { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true },
+        { key: 'BCRA_POS', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true, preliminaryKey: 'preliminary', preliminaryLabel: 'Preliminar: falta Tesoro / Otros BCRA' },
+        { key: 'Licitaciones_POS', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'BCRA_NEG', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'Licitaciones_NEG', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
     ];
     const methodology = [
         { title: 'BCRA (Divisas)', description: 'Compra y venta de USD (var. 78) al tipo de cambio minorista (var. 4).' },
         { title: 'Licitaciones', description: 'Vencimientos menos montos adjudicados del Tesoro, en valores efectivos, el día de la licitación.' },
         { title: 'Efecto Tesoro', description: 'Operaciones del Tesoro con el BCRA (var. 48 a 51), menos las licitaciones ya contadas en su barra, que el BCRA registra dos días hábiles después. Reemplaza al resultado fiscal.' },
         { title: 'Otros BCRA', description: 'Las demás operaciones del BCRA, como repos, títulos públicos y BOPREAL (var. 59). Se publica junto con el dato del Tesoro.' },
-        { title: 'Total', description: 'Línea roja: suma acumulada de las barras activas en la leyenda, las cuatro si no elegís ninguna. Con las cuatro reproduce la variación de la base monetaria.' },
-        { title: 'Semanal', description: 'Cada punto es una semana, de lunes a domingo: barras sumadas y TC del último día publicado. Solo cuentan los días con dato de Tesoro y Otros del BCRA; la semana en curso llega hasta el último día publicado.' },
+        { title: 'Total', description: 'Línea roja: suma acumulada de las barras activas en la leyenda, las cuatro si no elegís ninguna. Con las cuatro reproduce la variación de la base monetaria. Llega hasta la última semana completa: no se dibuja en las semanas preliminares.' },
+        { title: 'Semanal', description: 'Cada punto es una semana, de lunes a domingo: barras sumadas y TC del último día de la semana. Los días que todavía no tienen dato de Tesoro y Otros del BCRA suman lo que ya se conoce (BCRA y Licitaciones), y su semana se muestra como preliminar hasta que se publiquen.' },
         { title: 'TC oficial', description: 'Línea verde, eje derecho: tipo de cambio minorista (var. 4).' },
     ];
     return {

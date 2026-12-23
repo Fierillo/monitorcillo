@@ -79,19 +79,20 @@ export function calculateTooltipVerticalPosition(
     return undefined;
 }
 
-/** Rows where each cumulative line is the running sum, from the first row, of the bars it accumulates that the legend leaves on: every bar unless some are picked. */
+/** Rows where each cumulative line is the running sum, from the first row, of the bars it accumulates that the legend leaves on: every bar unless some are picked. A line with a preliminaryKey is not drawn (null) on preliminary rows, whose bars do not add to it. */
 export function withCumulativeLines(rows: ChartDataRow[], areas: AreaConfig[], highlightedAreas: Set<string>): ChartDataRow[] {
     const lines = areas.filter(area => area.cumulativeOf);
     if (lines.length === 0) return rows;
     const lineSteps = lines.map(line => {
         const bars = areas.filter(area => area.stackId === line.cumulativeOf);
         const anyPicked = bars.some(bar => highlightedAreas.has(bar.legendKey || bar.key));
-        return { key: line.key, bars: bars.filter(bar => !anyPicked || highlightedAreas.has(bar.legendKey || bar.key)) };
+        return { key: line.key, preliminaryKey: line.preliminaryKey, bars: bars.filter(bar => !anyPicked || highlightedAreas.has(bar.legendKey || bar.key)) };
     });
     const totals = new Map(lineSteps.map(line => [line.key, 0]));
     return rows.map(row => ({
         ...row,
         ...Object.fromEntries(lineSteps.map(line => {
+            if (line.preliminaryKey && row[line.preliminaryKey] === true) return [line.key, null];
             const step = line.bars.reduce((sum, bar) => sum + (typeof row[bar.key] === 'number' ? Number(row[bar.key]) : 0), 0);
             const total = (totals.get(line.key) ?? 0) + step;
             totals.set(line.key, total);

@@ -50,6 +50,14 @@ describe('withCumulativeLines', () => {
         expect(rows[0]).not.toHaveProperty('total');
     });
 
+    it('leaves a cumulative line that declares preliminaryKey undrawn on preliminary rows, without adding their bars', () => {
+        const preliminaryAreas = areas.map(area => ({ ...area, preliminaryKey: 'preliminary' }));
+        const preliminaryRows = rows.map((row, index) => ({ ...row, preliminary: index === 1 }));
+
+        expect(withCumulativeLines(preliminaryRows, preliminaryAreas, new Set()).map(row => row.total)).toEqual([3, null, 4]);
+        expect(withCumulativeLines(preliminaryRows, preliminaryAreas, new Set(['total', 'a'])).map(row => row.total)).toEqual([5, null, 6]);
+    });
+
     it('returns the same rows when no line is cumulative', () => {
         expect(withCumulativeLines(rows, areas.slice(1), new Set(['a']))).toBe(rows);
     });

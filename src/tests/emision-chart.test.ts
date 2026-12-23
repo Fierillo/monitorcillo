@@ -45,7 +45,8 @@ describe('prepareEmisionChartData', () => {
     it('sums each Monday-to-Sunday week of bars, whatever the input order, labelled by its range and with the last TC', () => {
         expect(weeks).toMatchObject([
             { fecha: '30 NOV–3 DIC', iso_fecha: '2026-12-03', BCRA: 4, Licitaciones: -4, 'Efecto Tesoro': 5, 'Otros BCRA': -2, TC: 1010 },
-            { fecha: '7–8 DIC', iso_fecha: '2026-12-08', BCRA: 12, Licitaciones: 1, 'Efecto Tesoro': 1, 'Otros BCRA': 1, TC: 1020 },
+            { fecha: '7–10 DIC', iso_fecha: '2026-12-10', BCRA: 18, Licitaciones: 5, 'Efecto Tesoro': 1, 'Otros BCRA': 1, TC: 1030 },
+            { fecha: '14 DIC', iso_fecha: '2026-12-14', BCRA: 3, Licitaciones: 2, 'Efecto Tesoro': null, 'Otros BCRA': null, TC: 1030 },
         ]);
     });
 
@@ -53,14 +54,14 @@ describe('prepareEmisionChartData', () => {
         expect(weeks[0]).toMatchObject({ BCRA_POS: 4, BCRA_NEG: null, Licitaciones_POS: null, Licitaciones_NEG: -4, OtrosBCRA_POS: null, OtrosBCRA_NEG: -2 });
     });
 
-    it('keeps the sum of the weeks equal to the sum of the published days', () => {
+    it('keeps the sum of the weeks equal to the sum of the flows of every day, published or not', () => {
         const sumOf = (rows: ChartDataRow[], keys: string[]) => rows.reduce((total, item) => total + keys.reduce((inner, key) => inner + Number(item[key] ?? 0), 0), 0);
 
-        expect(sumOf(weeks, barKeys)).toBe(daily.filter(day => day.TOTAL !== null).reduce((total, day) => total + Number(day.TOTAL), 0));
+        expect(sumOf(weeks, barKeys)).toBe(sumOf(daily, barKeys));
     });
 
-    it('leaves out the days past the publication cut, so a week there draws nothing', () => {
-        expect(weeks.map(week => week.iso_fecha)).toEqual(['2026-12-03', '2026-12-08']);
+    it('adds the days past the publication cut to their weeks, which become preliminary', () => {
+        expect(weeks.map(week => [week.iso_fecha, week.preliminary])).toEqual([['2026-12-03', false], ['2026-12-10', true], ['2026-12-14', true]]);
     });
 
     it('counts an active weekend in its own week and does not invent missing days', () => {
@@ -82,3 +83,71 @@ describe('prepareEmisionChartData', () => {
         expect(chart.map(week => [week.iso_fecha, week.TC])).toEqual([['2026-11-25', 1400]]);
     });
 });
+
+describe('prepareEmisionChartData preliminary weeks', () => {
+    const published = (iso: string, [BCRA, Licitaciones, efectoTesoro, otros]: number[]): ChartDataRow =>
+        row(iso, { BCRA, Licitaciones, 'Efecto Tesoro': efectoTesoro, 'Otros BCRA': otros, TOTAL: BCRA + Licitaciones + efectoTesoro + otros });
+    /** BCRA and Licitaciones known, Tesoro effect, Otros and total not published yet. */
+    const pending = (iso: string, BCRA: number, Licitaciones = 0): ChartDataRow =>
+        row(iso, { BCRA, Licitaciones, 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null });
+
+    it('marks a week whose days all have a total as not preliminary', () => {
+        const chart = prepareEmisionChartData([
+            published('2026-12-07', [8, 1, 0, 2]),
+            published('2026-12-08', [4, 0, 1, -1]),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.preliminary])).toEqual([['2026-12-08', false]]);
+    });
+
+    it('sums a mixed week, published days plus later days with only BCRA and Licitaciones, and marks it preliminary', () => {
+        const chart = prepareEmisionChartData([
+            published('2026-12-07', [8, 1, 0, 2]),
+            published('2026-12-08', [4, 0, 1, -1]),
+            pending('2026-12-09', -6, 2),
+            pending('2026-12-10', 3),
+        ]);
+
+        expect(chart).toMatchObject([{
+            fecha: '7–10 DIC', iso_fecha: '2026-12-10', preliminary: true,
+            BCRA: 9, Licitaciones: 3, 'Efecto Tesoro': 1, 'Otros BCRA': 1,
+            BCRA_POS: 9, BCRA_NEG: null,
+        }]);
+    });
+
+    it('draws a new week with only BCRA and Licitaciones as a preliminary weekly bar, split by sign', () => {
+        const chart = prepareEmisionChartData([
+            published('2026-12-11', [4, 0, 1, -1]),
+            pending('2026-12-14', -5, 2),
+            pending('2026-12-15', -2, 1),
+            pending('2026-12-16', 1, -4),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.preliminary])).toEqual([['2026-12-11', false], ['2026-12-16', true]]);
+        expect(chart[1]).toMatchObject({
+            fecha: '14–16 DIC', BCRA: -6, Licitaciones: -1, 'Efecto Tesoro': null, 'Otros BCRA': null,
+            BCRA_POS: null, BCRA_NEG: -6, Licitaciones_POS: null, Licitaciones_NEG: -1,
+        });
+    });
+
+    it('does not draw a preliminary bar for pending days without intervention (BCRA 0 and no other flow)', () => {
+        const chart = prepareEmisionChartData([
+            published('2026-12-11', [4, 0, 1, -1]),
+            pending('2026-12-14', 0),
+            pending('2026-12-15', 0),
+        ]);
+
+        expect(chart.map(week => week.iso_fecha)).toEqual(['2026-12-11']);
+    });
+
+    it('keeps a pending day without intervention inside its week, so the week is preliminary', () => {
+        const chart = prepareEmisionChartData([
+            published('2026-12-07', [8, 1, 0, 2]),
+            pending('2026-12-08', 5),
+            pending('2026-12-09', 0),
+        ]);
+
+        expect(chart).toMatchObject([{ iso_fecha: '2026-12-09', BCRA: 13, preliminary: true }]);
+    });
+});
+

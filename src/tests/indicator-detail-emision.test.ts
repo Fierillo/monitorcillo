@@ -97,4 +97,32 @@ describe('emisión detail config', () => {
         expect(line(['ACUMULADO', 'bcra'])).toEqual([4, 16]);
         expect(config?.methodology?.find(note => note.title === 'Total')?.description).toMatch(/barras/i);
     });
+
+    it('draws preliminary weeks with the standard translucent dashed bars and one legend entry', async () => {
+        storage.getIndicatorData.mockResolvedValue([]);
+
+        const config = await getIndicatorDetailConfig(indicator);
+
+        const bars = config?.areas?.filter(area => area.type === 'bar') ?? [];
+        expect(bars).toHaveLength(8);
+        expect(bars.map(area => [area.key, area.preliminaryKey, area.preliminaryFillPattern, area.preliminaryColor])).toEqual(
+            bars.map(area => [area.key, 'preliminary', undefined, undefined]),
+        );
+        expect(config?.areas?.filter(area => area.preliminaryLabel).map(area => area.preliminaryLabel)).toEqual(['Preliminar: falta Tesoro / Otros BCRA']);
+    });
+
+    it('stops the red line at the last complete week, while the preliminary bars keep their values', async () => {
+        const base = { CompraDolares: 0, TC: 1400 };
+        storage.getIndicatorData.mockResolvedValue([
+            { ...base, fecha: '7 DIC 26', iso_fecha: '2026-12-07', BCRA: 8, Licitaciones: 1, 'Efecto Tesoro': 0, 'Otros BCRA': 2, TOTAL: 11, ACUMULADO: 11 },
+            { ...base, fecha: '14 DIC 26', iso_fecha: '2026-12-14', BCRA: 5, Licitaciones: -2, 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null },
+        ]);
+
+        const config = await getIndicatorDetailConfig(indicator);
+
+        expect(config?.data.map(row => row.preliminary)).toEqual([false, true]);
+        const drawn = withCumulativeLines(config?.data ?? [], config?.areas ?? [], new Set());
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([11, null]);
+        expect(drawn[1]).toMatchObject({ BCRA_POS: 5, Licitaciones_NEG: -2 });
+    });
 });

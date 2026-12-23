@@ -7,22 +7,31 @@ function hasNoActivity(row: ChartDataRow): boolean {
     return row.BCRA === 0 && row.CompraDolares === 0 && row.Licitaciones === 0 && !row['Efecto Tesoro'] && !row.TOTAL;
 }
 
+/** Days whose Tesoro effect, Otros BCRA and total are not published yet, so their week is preliminary. */
+function isPending(row: ChartDataRow): boolean {
+    return typeof row.TOTAL !== 'number';
+}
+
 /** The stacked bars: the row key of each flow and the prefix of its sign series. */
 const EMISION_BARS = [['BCRA', 'BCRA'], ['Licitaciones', 'Licitaciones'], ['Efecto Tesoro', 'EfectoTesoro'], ['Otros BCRA', 'OtrosBCRA']] as const;
 
 /**
  * Weekly chart rows from the daily ones: each bar is the Monday-to-Sunday week's sum, split again by sign, and TC is the week's last value. The red line is drawn by the chart as the running sum of these bars.
- * Only days with a published total count, so the weeks never go past the publication cut.
+ * Days past the publication cut count with the flows they already have (BCRA, Licitaciones), and a week with any of them is preliminary.
+ * Inactive weekends are left out; a pending day without activity counts only inside a week that already draws a bar, so it never draws a preliminary week on its own.
  */
 export function prepareEmisionChartData(rows: ChartDataRow[]): ChartDataRow[] {
-    const published = rows
-        .filter((row) => typeof row.TOTAL === 'number')
-        .filter((row) => !hasNoActivity(row) || typeof row.iso_fecha !== 'string' || !isWeekend(row.iso_fecha))
+    const isInactiveWeekend = (row: ChartDataRow) => hasNoActivity(row) && typeof row.iso_fecha === 'string' && isWeekend(row.iso_fecha);
+    const isQuietPending = (row: ChartDataRow) => hasNoActivity(row) && isPending(row);
+    const days = rows
+        .filter((row) => !isInactiveWeekend(row))
         .sort((a, b) => String(a.iso_fecha ?? '').localeCompare(String(b.iso_fecha ?? '')))
-        .map((row) => ({ ...row, TC: toPositiveNumber(row.TC) }));
-    return aggregateByWeek(published, { sum: EMISION_BARS.map(([key]) => key), last: ['TC'] })
+        .map((row) => ({ ...row, TC: toPositiveNumber(row.TC), pending: isPending(row) ? 1 : 0, drawn: isQuietPending(row) ? 0 : 1 }));
+    return aggregateByWeek(days, { sum: [...EMISION_BARS.map(([key]) => key), 'pending', 'drawn'], last: ['TC'] })
+        .filter(({ drawn }) => Number(drawn) > 0)
         .map((week) => ({
-            ...week,
+            ...Object.fromEntries(Object.entries(week).filter(([key]) => key !== 'pending' && key !== 'drawn')),
+            preliminary: Number(week.pending) > 0,
             ...Object.assign({}, ...EMISION_BARS.map(([key, prefix]) => signedBarSeries(prefix, week[key] as number | null))),
         }));
 }
