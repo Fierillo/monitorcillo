@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS emision_raw (
     licitado DECIMAL DEFAULT 0,
     tesoro DECIMAL, -- BCRA vars. 48-51 summed: monetary effect of the Treasury's operations with the BCRA
     otros_bcra DECIMAL, -- BCRA var. 59: monetary effect of the BCRA's other operations (OMAs, BOPREAL, repos, expenses...)
+    encajes DECIMAL, -- BCRA var. 19: deposits of financial institutions in their current account at the BCRA (bank reserves), a daily stock
     fetched_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -66,6 +67,7 @@ CREATE TABLE IF NOT EXISTS emision_normalized (
     otros_bcra DECIMAL, -- BCRA var. 59; NULL while BCRA has not published it
     total DECIMAL,
     acumulado DECIMAL,
+    encajes DECIMAL, -- BCRA var. 19: bank reserves stock; NULL while BCRA has not published it
     last_update TIMESTAMP DEFAULT NOW()
 );
 

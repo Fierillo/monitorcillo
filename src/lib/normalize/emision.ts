@@ -78,6 +78,7 @@ export function normalizeEmision(rawData: EmisionRawRow[], tcData: BcraVariableR
                 licitaciones: vencimientos - licitado,
                 tesoro: toNullableNumber(row.tesoro ?? null),
                 otros: toNullableNumber(row.otros_bcra ?? null),
+                encajes: toNullableNumber(row.encajes ?? null),
             };
         });
     const totals = emisionTotals(days);
@@ -104,6 +105,7 @@ export function normalizeEmision(rawData: EmisionRawRow[], tcData: BcraVariableR
             ...signedBarSeries('OtrosBCRA', otros),
             TOTAL: total,
             ACUMULADO: acumulado,
+            Encajes: day.encajes,
         };
     });
 }

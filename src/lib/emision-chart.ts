@@ -12,6 +12,34 @@ function isPending(row: ChartDataRow): boolean {
     return typeof row.TOTAL !== 'number';
 }
 
+/** Monday (YYYY-MM-DD) of the Monday-to-Sunday week that contains the date. */
+function weekStart(iso: string): string {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    return d.toISOString().split('T')[0];
+}
+
+/**
+ * Weekly change of the bank reserves stock (BCRA var. 19), by Monday of each week, over every daily row.
+ * Each day with a stock adds its change against the previous stock; the first stock counts 0. Days without a stock are skipped, and a week with no stock at all has no entry.
+ */
+function weeklyReservesChange(rows: ChartDataRow[]): Map<string, number | null> {
+    const changes = new Map<string, number | null>();
+    let previous: number | null = null;
+    const sorted = rows.filter(row => ISO_DATE.test(String(row.iso_fecha))).sort((a, b) => String(a.iso_fecha).localeCompare(String(b.iso_fecha)));
+    for (const row of sorted) {
+        const week = weekStart(String(row.iso_fecha));
+        const stock = typeof row.Encajes === 'number' && Number.isFinite(row.Encajes) ? row.Encajes : null;
+        // Reserves are a stock: days without a figure (holidays, weekends) add nothing, and the next day compares against the last known stock.
+        if (stock === null) continue;
+        changes.set(week, (changes.get(week) ?? 0) + (previous === null ? 0 : stock - previous));
+        previous = stock;
+    }
+    return changes;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** The stacked bars: the row key of each flow and the prefix of its sign series. */
 const EMISION_BARS = [['BCRA', 'BCRA'], ['Licitaciones', 'Licitaciones'], ['Efecto Tesoro', 'EfectoTesoro'], ['Otros BCRA', 'OtrosBCRA']] as const;
 
@@ -21,6 +49,7 @@ const EMISION_BARS = [['BCRA', 'BCRA'], ['Licitaciones', 'Licitaciones'], ['Efec
  * Inactive weekends are left out; a pending day without activity counts only inside a week that already draws a bar, so it never draws a preliminary week on its own.
  */
 export function prepareEmisionChartData(rows: ChartDataRow[]): ChartDataRow[] {
+    const reservesChange = weeklyReservesChange(rows);
     const isInactiveWeekend = (row: ChartDataRow) => hasNoActivity(row) && typeof row.iso_fecha === 'string' && isWeekend(row.iso_fecha);
     const isQuietPending = (row: ChartDataRow) => hasNoActivity(row) && isPending(row);
     const days = rows
@@ -32,6 +61,7 @@ export function prepareEmisionChartData(rows: ChartDataRow[]): ChartDataRow[] {
         .map((week) => ({
             ...Object.fromEntries(Object.entries(week).filter(([key]) => key !== 'pending' && key !== 'drawn')),
             preliminary: Number(week.pending) > 0,
+            varEncajes: reservesChange.get(weekStart(String(week.iso_fecha))) ?? null,
             ...Object.assign({}, ...EMISION_BARS.map(([key, prefix]) => signedBarSeries(prefix, week[key] as number | null))),
         }));
 }

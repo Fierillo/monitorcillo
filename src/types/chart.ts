@@ -14,6 +14,8 @@ export interface AreaConfig {
     stackId?: string;
     /** Line only: draws the running sum of the bars of this stackId that the legend leaves on, replacing the row values of its key. */
     cumulativeOf?: string;
+    /** Cumulative line only: subtracts the running sum of this row key (a weekly flow) from the accumulated bars; the line stops (null) from the first row where the key is not a number. */
+    cumulativeMinusKey?: string;
     maxBarSize?: number;
     type?: 'monotone' | 'step' | 'line' | 'bar';
     yAxisId?: 'left' | 'right';

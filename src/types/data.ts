@@ -29,6 +29,8 @@ export type EmisionRawRow = {
     tesoro?: NumericValue;
     /** BCRA var. 59: monetary effect of the BCRA's other operations (OMAs, BOPREAL, repos, expenses...). Only the sync writes it. */
     otros_bcra?: NumericValue;
+    /** BCRA var. 19: deposits of financial institutions in their current account at the BCRA (bank reserves), a daily stock. Only the sync writes it. */
+    encajes?: NumericValue;
     valor?: NumericValue;
 };
 
@@ -59,6 +61,8 @@ export type EmisionNormalizedRow = {
     /** Null after the last day with Treasury data: the red line stops there so a published value never changes. */
     TOTAL: number | null;
     ACUMULADO: number | null;
+    /** BCRA var. 19: bank reserves stock; null while BCRA has not published it, or when the column is not there yet. */
+    Encajes?: number | null;
 };
 
 export type EmaeRawRow = {

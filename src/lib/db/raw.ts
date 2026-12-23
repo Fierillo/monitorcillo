@@ -16,7 +16,7 @@ export async function getRawData<T extends IndicatorType>(type: T): Promise<Arra
 /** Columns a stored raw table may still lack: the schema only creates them for new databases. */
 async function ensureRawColumns(type: IndicatorType, table: string): Promise<void> {
     if (type !== 'emision') return;
-    for (const column of ['tesoro', 'otros_bcra']) {
+    for (const column of ['tesoro', 'otros_bcra', 'encajes']) {
         await sql.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} NUMERIC`, []);
     }
 }

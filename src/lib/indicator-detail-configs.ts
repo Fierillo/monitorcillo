@@ -704,6 +704,7 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
     const data = cached ? prepareEmisionChartData([...cached]) : [];
     const areas: AreaConfig[] = [
         { key: 'ACUMULADO', name: 'TOTAL', color: SEMANTIC_COLORS.negative, type: 'line', cumulativeOf: 'stack', preliminaryKey: 'preliminary', transparentTooltip: true },
+        { key: 'TOTAL_SIN_ENCAJES', name: 'Total sin encajes', color: SERIES_PALETTE.redLight, type: 'line', cumulativeOf: 'stack', cumulativeMinusKey: 'varEncajes', preliminaryKey: 'preliminary', transparentTooltip: true },
         { key: 'TC', name: 'TC oficial', color: SEMANTIC_COLORS.positive, type: 'line', yAxisId: 'right', strokeWidth: 2, valueFormat: 'index', transparentTooltip: true, connectNulls: true, showDots: false },
         { key: 'BCRA_POS', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', transparentTooltip: true, preliminaryKey: 'preliminary', preliminaryLabel: 'Preliminar: falta Tesoro / Otros BCRA' },
         { key: 'Licitaciones_POS', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true, preliminaryKey: 'preliminary' },
@@ -720,6 +721,7 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
         { title: 'Efecto Tesoro', description: 'Operaciones del Tesoro con el BCRA (var. 48 a 51), menos las licitaciones ya contadas en su barra, que el BCRA registra dos días hábiles después. Reemplaza al resultado fiscal.' },
         { title: 'Otros BCRA', description: 'Las demás operaciones del BCRA, como repos, títulos públicos y BOPREAL (var. 59). Se publica junto con el dato del Tesoro.' },
         { title: 'Total', description: 'Línea roja: suma acumulada de las barras activas en la leyenda, las cuatro si no elegís ninguna. Con las cuatro reproduce la variación de la base monetaria. Llega hasta la última semana completa: no se dibuja en las semanas preliminares.' },
+        { title: 'Total sin encajes', description: 'Línea roja clara: la línea TOTAL menos la variación acumulada de los encajes bancarios (depósitos de las entidades financieras en cuenta corriente en el BCRA, var. 19), desde la primera semana del gráfico. Llega hasta la última semana completa.' },
         { title: 'Semanal', description: 'Cada punto es una semana, de lunes a domingo: barras sumadas y TC del último día de la semana. Los días que todavía no tienen dato de Tesoro y Otros del BCRA suman lo que ya se conoce (BCRA y Licitaciones), y su semana se muestra como preliminar hasta que se publiquen.' },
         { title: 'TC oficial', description: 'Línea verde, eje derecho: tipo de cambio minorista (var. 4).' },
     ];

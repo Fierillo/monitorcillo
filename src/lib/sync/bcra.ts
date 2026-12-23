@@ -35,17 +35,20 @@ export async function fetchBcraVariable(idVariable: number, from: string, to: st
 const TESORO_VARIABLES = [48, 49, 50, 51];
 /** BCRA monetary effect of its other operations (government-bond trading and OMAs, BOPREAL, repos, expenses, FX futures), published with the Treasury variables. */
 const OTROS_VARIABLES = [59];
+/** Deposits of financial institutions in their current account at the BCRA (bank reserves): a daily stock, in millions of pesos. */
+const ENCAJES_VARIABLE = 19;
 
-export async function fetchEmisionRaw(from: string, to: string): Promise<{ compraData: BcraVariableRow[]; tcData: BcraVariableRow[]; tesoroData: BcraVariableRow[][]; otrosData: BcraVariableRow[][] }> {
+export async function fetchEmisionRaw(from: string, to: string): Promise<{ compraData: BcraVariableRow[]; tcData: BcraVariableRow[]; tesoroData: BcraVariableRow[][]; otrosData: BcraVariableRow[][]; encajesData: BcraVariableRow[] }> {
     const fetchAll = (variables: number[]) => Promise.all(variables.map(variable => fetchBcraVariable(variable, from, to)));
-    const [compraData, tcData, tesoroData, otrosData] = await Promise.all([
+    const [compraData, tcData, tesoroData, otrosData, encajesData] = await Promise.all([
         fetchBcraVariable(78, from, to),
         fetchBcraVariable(4, from, to),
         fetchAll(TESORO_VARIABLES),
         fetchAll(OTROS_VARIABLES),
+        fetchBcraVariable(ENCAJES_VARIABLE, from, to).catch(() => []),
     ]);
 
-    return { compraData, tcData, tesoroData, otrosData };
+    return { compraData, tcData, tesoroData, otrosData, encajesData };
 }
 
 function finiteValuesByDate(rows: BcraVariableRow[]): Map<string, number> {
@@ -69,7 +72,7 @@ function sumByDate(variables: number[], variablesData: BcraVariableRow[][]): Map
     return sums;
 }
 
-export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVariableRow[], tesoroData: BcraVariableRow[][], otrosData: BcraVariableRow[][]): EmisionRawRow[] {
+export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVariableRow[], tesoroData: BcraVariableRow[][], otrosData: BcraVariableRow[][], encajesData: BcraVariableRow[] = []): EmisionRawRow[] {
     if (compraData.length === 0) {
         throw new Error('Failed to sync emission data. BCRA variable 78 returned no observations, so existing data was preserved.');
     }
@@ -84,6 +87,8 @@ export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVar
     }
     const tesoroByIso = sumByDate(TESORO_VARIABLES, tesoroData);
     const otrosByIso = sumByDate(OTROS_VARIABLES, otrosData);
+    // Unlike the Treasury variables, missing reserves never stop the sync: those days just have no reserves figure.
+    const encajesByIso = finiteValuesByDate(encajesData);
 
     return compraData.map((row) => {
         const compra = Number(row.valor);
@@ -93,6 +98,6 @@ export function buildEmissionRows(compraData: BcraVariableRow[], tcData: BcraVar
         }
         const tesoro = tesoroByIso.get(row.fecha);
         const otros = otrosByIso.get(row.fecha);
-        return { fecha: row.fecha, compra_dolares: compra, tc, bcra: compra * tc, ...(tesoro === undefined ? {} : { tesoro }), ...(otros === undefined ? {} : { otros_bcra: otros }) };
+        return { fecha: row.fecha, compra_dolares: compra, tc, bcra: compra * tc, ...(tesoro === undefined ? {} : { tesoro }), ...(otros === undefined ? {} : { otros_bcra: otros }), ...(encajesByIso.has(row.fecha) ? { encajes: encajesByIso.get(row.fecha) } : {}) };
     });
 }

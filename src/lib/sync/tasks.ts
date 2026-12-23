@@ -35,6 +35,7 @@ function normalizeEmisionRawRow(row: EmisionRawRow): EmisionRawRow {
         licitado: optionalNumber(row.licitado),
         tesoro: optionalNumber(row.tesoro),
         otros_bcra: optionalNumber(row.otros_bcra),
+        encajes: optionalNumber(row.encajes),
     };
 }
 
@@ -76,15 +77,16 @@ export async function syncEmision(): Promise<SyncResult> {
     const type: IndicatorType = 'emision';
     const existingData = ((await getRawData(type)) ?? []).map(normalizeEmisionRawRow);
     const existingFechas = new Set(existingData.map((row) => row.fecha));
-    const { compraData, tcData, tesoroData, otrosData } = await fetchEmisionRaw('2026-01-01', argentinaToday());
-    const apiRows = buildEmissionRows(compraData, tcData, tesoroData, otrosData);
+    const { compraData, tcData, tesoroData, otrosData, encajesData } = await fetchEmisionRaw('2026-01-01', argentinaToday());
+    const apiRows = buildEmissionRows(compraData, tcData, tesoroData, otrosData, encajesData);
     const existingByFecha = new Map(existingData.map((row) => [row.fecha, row]));
     const rowsToUpsert = apiRows.map((row): Partial<EmisionRawRow> | null => {
         const existing = existingByFecha.get(row.fecha);
         if (!existing) return row;
         // A day BCRA sends without its Treasury or other-operations figure keeps the stored one.
         const apiChanged = existing.compra_dolares !== row.compra_dolares || existing.tc !== row.tc || existing.bcra !== row.bcra
-            || (row.tesoro !== undefined && existing.tesoro !== row.tesoro) || (row.otros_bcra !== undefined && existing.otros_bcra !== row.otros_bcra);
+            || (row.tesoro !== undefined && existing.tesoro !== row.tesoro) || (row.otros_bcra !== undefined && existing.otros_bcra !== row.otros_bcra)
+            || (row.encajes !== undefined && existing.encajes !== row.encajes);
         return apiChanged ? row : null;
     }).filter((row): row is Partial<EmisionRawRow> => row !== null);
 

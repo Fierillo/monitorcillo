@@ -42,6 +42,7 @@ export function toNormalizedRow<T extends IndicatorType>(type: T, row: DbRow): N
             ...signedBarSeries('OtrosBCRA', otros),
             TOTAL: toNullableNumber(row.total),
             ACUMULADO: toNullableNumber(row.acumulado),
+            Encajes: toNullableNumber(row.encajes),
         } as NormalizedDataByType[T];
     }
 

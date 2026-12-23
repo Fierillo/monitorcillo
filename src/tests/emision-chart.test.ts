@@ -151,3 +151,57 @@ describe('prepareEmisionChartData preliminary weeks', () => {
     });
 });
 
+describe('prepareEmisionChartData weekly reserves variation', () => {
+    const day = (iso: string, total: number | null, encajes: number | null, extra: Partial<ChartDataRow> = {}): ChartDataRow =>
+        row(iso, { BCRA: total ?? 1, TOTAL: total, ACUMULADO: total, Encajes: encajes, ...extra });
+
+    it('sums each week\'s daily reserves variations, counting 0 on the first day and the change across weekends', () => {
+        // 2026-12-04 Friday, 12-07 Monday, 12-11 Friday.
+        const chart = prepareEmisionChartData([
+            day('2026-12-02', 1, 100),
+            day('2026-12-03', 1, 130),
+            day('2026-12-04', 1, 120),
+            day('2026-12-07', 1, 150),
+            day('2026-12-09', 1, 140),
+            day('2026-12-11', 1, 145),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.varEncajes])).toEqual([['2026-12-04', 20], ['2026-12-11', 25]]);
+    });
+
+    it('skips days without a reserves figure (holidays, weekends), so the week still sums the changes between the stocks that exist', () => {
+        // 2026-01-01 Thursday is a holiday: the series starts with it, without reserves.
+        const chart = prepareEmisionChartData([
+            day('2026-01-01', 0, null),
+            day('2026-01-02', 1, 100),
+            day('2026-01-05', 1, 110),
+            day('2026-01-06', 1, 130),
+            day('2026-01-09', 1, 125),
+            day('2026-01-10', 0, null),
+            day('2026-01-11', 0, null),
+            day('2026-01-12', 1, 140),
+        ]);
+
+        expect(chart.map(week => [week.iso_fecha, week.varEncajes])).toEqual([['2026-01-02', 0], ['2026-01-09', 25], ['2026-01-12', 15]]);
+    });
+
+    it('leaves the weekly variation null when no day of the week has a reserves figure', () => {
+        const chart = prepareEmisionChartData([
+            day('2026-12-02', 1, 100),
+            day('2026-12-03', 1, 130),
+            day('2026-12-07', null, null, { 'Efecto Tesoro': null, 'Otros BCRA': null, ACUMULADO: null }),
+            day('2026-12-08', null, null, { 'Efecto Tesoro': null, 'Otros BCRA': null, ACUMULADO: null }),
+        ]);
+
+        expect(chart.map(week => week.varEncajes)).toEqual([30, null]);
+    });
+
+    it('computes the variation of a preliminary week too, while marking it preliminary', () => {
+        const chart = prepareEmisionChartData([
+            day('2026-12-04', 1, 100),
+            day('2026-12-07', null, 150, { 'Efecto Tesoro': null, 'Otros BCRA': null, ACUMULADO: null }),
+        ]);
+
+        expect(chart.map(week => [week.preliminary, week.varEncajes])).toEqual([[false, 0], [true, 50]]);
+    });
+});

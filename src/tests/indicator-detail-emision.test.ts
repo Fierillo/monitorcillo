@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SERIES_PALETTE } from '@/lib/theme/colors';
 import type { Indicator } from '@/types';
 
 const storage = vi.hoisted(() => ({ getIndicatorData: vi.fn() }));
@@ -124,5 +125,35 @@ describe('emisión detail config', () => {
         const drawn = withCumulativeLines(config?.data ?? [], config?.areas ?? [], new Set());
         expect(drawn.map(row => row.ACUMULADO)).toEqual([11, null]);
         expect(drawn[1]).toMatchObject({ BCRA_POS: 5, Licitaciones_NEG: -2 });
+    });
+
+    it('adds «Total sin encajes» as a light-red cumulative line that stops on preliminary weeks like TOTAL', async () => {
+        storage.getIndicatorData.mockResolvedValue([]);
+
+        const config = await getIndicatorDetailConfig(indicator);
+
+        const total = config?.areas?.find(area => area.key === 'ACUMULADO');
+        const sinEncajes = config?.areas?.find(area => area.name === 'Total sin encajes');
+        expect(sinEncajes).toMatchObject({ type: 'line', cumulativeOf: 'stack', cumulativeMinusKey: 'varEncajes', preliminaryKey: 'preliminary', color: SERIES_PALETTE.redLight });
+        expect(sinEncajes?.color).not.toBe(total?.color);
+        expect(config?.methodology?.some(note => note.title === 'Total sin encajes' && /19/.test(note.description))).toBe(true);
+    });
+
+    it('draws «Total sin encajes» as TOTAL minus the reserves variation since the first week, null on preliminary weeks', async () => {
+        const base = { CompraDolares: 0, TC: 1400 };
+        storage.getIndicatorData.mockResolvedValue([
+            { ...base, fecha: '2 DIC 26', iso_fecha: '2026-12-02', BCRA: 10, Licitaciones: 0, 'Efecto Tesoro': 0, 'Otros BCRA': 0, TOTAL: 10, ACUMULADO: 10, Encajes: 100 },
+            { ...base, fecha: '7 DIC 26', iso_fecha: '2026-12-07', BCRA: 5, Licitaciones: 0, 'Efecto Tesoro': 0, 'Otros BCRA': 0, TOTAL: 5, ACUMULADO: 15, Encajes: 130 },
+            { ...base, fecha: '14 DIC 26', iso_fecha: '2026-12-14', BCRA: 4, Licitaciones: 0, 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null, Encajes: 120 },
+        ]);
+
+        const config = await getIndicatorDetailConfig(indicator);
+        const key = config?.areas?.find(area => area.name === 'Total sin encajes')?.key ?? '';
+        const drawn = withCumulativeLines(config?.data ?? [], config?.areas ?? [], new Set());
+
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([10, 15, null]);
+        expect(drawn.map(row => row[key])).toEqual([10, -15, null]);
+        // The gap between the lines is the reserves change since the first week of the series (0, then +30).
+        expect(drawn.slice(0, 2).map(row => Number(row.ACUMULADO) - Number(row[key]))).toEqual([0, 30]);
     });
 });

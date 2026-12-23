@@ -78,3 +78,24 @@ describe('buildEmissionRows', () => {
         )).toThrow('Missing BCRA exchange rates for 2026-01-02');
     });
 });
+
+describe('buildEmissionRows with bank reserves (var. 19)', () => {
+    const days = ['2026-12-01', '2026-12-02'];
+    const compras = days.map(fecha => ({ fecha, valor: 1 }));
+    const tc = days.map(fecha => ({ fecha, valor: 1_000 }));
+    const tesoro = [48, 49, 50, 51].map(() => days.map(fecha => ({ fecha, valor: 0 })));
+    const otros = [days.map(fecha => ({ fecha, valor: 0 }))];
+
+    it('stores the reserves stock of each day that has var. 19 and leaves a day without it unset, never 0', () => {
+        expect(buildEmissionRows(compras, tc, tesoro, otros, [{ fecha: '2026-12-01', valor: 5_000 }])).toEqual([
+            { fecha: '2026-12-01', compra_dolares: 1, tc: 1_000, bcra: 1_000, tesoro: 0, otros_bcra: 0, encajes: 5_000 },
+            { fecha: '2026-12-02', compra_dolares: 1, tc: 1_000, bcra: 1_000, tesoro: 0, otros_bcra: 0 },
+        ]);
+    });
+
+    it('keeps building the rows when var. 19 has no observations at all', () => {
+        expect(buildEmissionRows(compras, tc, tesoro, otros, [])).toEqual(days.map(fecha => (
+            { fecha, compra_dolares: 1, tc: 1_000, bcra: 1_000, tesoro: 0, otros_bcra: 0 }
+        )));
+    });
+});
