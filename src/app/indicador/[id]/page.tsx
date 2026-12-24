@@ -8,9 +8,16 @@ import RutasMap from '@/components/rutas/RutasMap';
 import { getRutasLargos, getRutasOfertas, getRutasRed, getRutasTramos } from '@/lib/db/rutas';
 import { getIndicatorDetailConfig } from '@/lib/indicator-detail-configs';
 import { UI_COLORS } from '@/lib/theme/colors';
-import { indicatorPath } from '@/lib/seo';
+import { indicatorDescription, indicatorPath, rutasDescription } from '@/lib/seo';
+import type { Indicator } from '@/types';
 
 export const revalidate = 21600;
+
+async function pageDescription(indicator: Indicator): Promise<string> {
+    if (indicator.id !== 'rutas-nacionales') return indicatorDescription(indicator);
+    const [tramos, largos] = await Promise.all([getRutasTramos(), getRutasLargos()]);
+    return rutasDescription(indicator, tramos, largos);
+}
 
 export async function generateMetadata({ params }: IndicatorPageProps): Promise<Metadata> {
     const { id } = await params;
@@ -19,7 +26,7 @@ export async function generateMetadata({ params }: IndicatorPageProps): Promise<
 
     return {
         title: indicator.indicador,
-        description: `${indicator.dato} · ${indicator.fuente}`,
+        description: await pageDescription(indicator),
         alternates: { canonical: indicatorPath(indicator.id) },
     };
 }

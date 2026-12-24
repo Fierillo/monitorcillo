@@ -21,6 +21,11 @@ import { generateMetadata } from '@/app/indicador/[id]/page';
 import { DEFAULT_CATALOG } from '@/lib/catalog/defaults';
 import { SITE_URL } from '@/lib/site';
 import type { Indicator } from '@/types';
+import type { RutaTramo } from '@/lib/rutas/status';
+
+const tramo = (id: string, rutas: string[], etapa: RutaTramo['etapa']): RutaTramo => ({
+    id, nombre: id, rutas, km: null, concesionaria: 'X', fechaTomaPosesion: null, obrasInicialesPct: null, fechaHabilitacionTarifa: null, etapa, pavimento: 'bueno',
+});
 
 const inflacion: Indicator = { id: 'inflacion', indicador: 'Inflación (IPC)', referencia: '', dato: '1,5%', fecha: 'NOV 26', fuente: 'INDEC', sourceUrl: 'https://www.indec.gob.ar/', hasDetails: true };
 const rutas: Indicator = { id: 'rutas-nacionales', indicador: 'Rutas nacionales', referencia: '', dato: 'Sin tramos cargados', fecha: 'DIC 24', fuente: 'DNV', hasDetails: true };
@@ -85,5 +90,27 @@ describe('home metadata', () => {
     it('declares Open Graph website, es_AR and site name while keeping the shared image', () => {
         expect(rootMetadata.openGraph).toMatchObject({ type: 'website', locale: 'es_AR', siteName: 'Monitorcillo', images: ['/og.png?v=2'] });
         expect(rootMetadata.twitter).toMatchObject({ card: 'summary_large_image', images: ['/og.png?v=2'] });
+    });
+});
+
+describe('rutas nacionales description', () => {
+    it('describes the concessioned km shown on the map instead of the empty catalog placeholder', async () => {
+        indicators.getStoredIndicator.mockResolvedValue(rutas);
+        rutasDb.getRutasTramos.mockResolvedValue([tramo('a', ['9'], 'concesionado'), tramo('b', ['12'], 'en-licitacion')]);
+        rutasDb.getRutasLargos.mockResolvedValue([]);
+        const metadata = await generateMetadata(params('rutas-nacionales'));
+        expect(metadata.description).toMatch(/^1\.975 km concesionados · DNV$/);
+    });
+
+    it('keeps the catalog text when no tramos are loaded', async () => {
+        indicators.getStoredIndicator.mockResolvedValue(rutas);
+        rutasDb.getRutasTramos.mockResolvedValue([]);
+        rutasDb.getRutasLargos.mockResolvedValue([]);
+        expect((await generateMetadata(params('rutas-nacionales'))).description).toBe('Sin tramos cargados · DNV');
+    });
+
+    it('keeps the dato · fuente description for other indicators', async () => {
+        indicators.getStoredIndicator.mockResolvedValue(inflacion);
+        expect((await generateMetadata(params('inflacion'))).description).toBe('1,5% · INDEC');
     });
 });
