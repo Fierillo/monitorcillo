@@ -1,9 +1,7 @@
 import type { Indicator } from '@/types';
 import geometryAsset from './rutas/geometry.json';
-import { concessionedKm, paintRoutes, type RutaLargo, type RutaTramo, type RutasGeometry } from './rutas/status';
+import { concessionedKm, KM_FORMAT, paintRoutes, type RutaLargo, type RutaTramo, type RutasGeometry } from './rutas/status';
 import { SITE_TITLE, SITE_URL } from './site';
-
-const KM_FORMAT = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 
 /**
  * The rutas catalog row keeps the placeholder 'Sin tramos cargados', so its description uses the

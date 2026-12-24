@@ -1,6 +1,9 @@
 import { companyColors, sectorsForTramo, sliceRouteByKm, type SectorRange } from '@/lib/rutas/sectors';
 import { ROUTE_STATUS_COLORS } from '@/lib/theme/colors';
 
+/** Kilometres in es-AR with no decimals, as shown on the rutas map and in its description. */
+export const KM_FORMAT = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+
 export type ConcessionStage = 'concesionado' | 'en-licitacion' | 'sin-concesionar';
 export type PavementCondition = 'bueno' | 'regular' | 'malo' | 'sin-dato';
 export type ColorMode = 'concesion' | 'pavimento';

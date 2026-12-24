@@ -18,6 +18,7 @@ import {
     PAVEMENT_SOURCE_NOTE,
     RUTAS_METHODOLOGY,
     frameMapSize,
+    KM_FORMAT,
     paintRoutes,
     projectMap,
     routeSign,
@@ -54,7 +55,6 @@ const HIT_STROKE_WIDTH = 5;
 const GAP_DASH = '3 3';
 const SHARE_OUTLINE = '1px ' + MAP_COLORS.shareOutline;
 const SHARE_FORMAT = new Intl.NumberFormat('es-AR', { style: 'percent', maximumFractionDigits: 1 });
-const KM_FORMAT = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 const HOVER_FILTER = 'brightness(1.6)';
 const PICKED_FILTER = 'brightness(1.6) drop-shadow(0 0 1.5px ' + MAP_COLORS.pickedGlow.toLowerCase() + ')';
 const HOVER_HIT_PX = 8;
