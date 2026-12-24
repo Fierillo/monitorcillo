@@ -58,30 +58,6 @@ describe('withCumulativeLines', () => {
         expect(withCumulativeLines(preliminaryRows, preliminaryAreas, new Set(['total', 'a'])).map(row => row.total)).toEqual([5, null, 6]);
     });
 
-    it('subtracts the running sum of the row key a cumulative line declares in cumulativeMinusKey, and stops for good at the first row without it', () => {
-        const minusAreas = [...areas, { key: 'net', name: 'Net', color: '#faa', type: 'line' as const, cumulativeOf: 'stack', cumulativeMinusKey: 'minus' }];
-        const minusRows = [
-            { ...rows[0], minus: 1 },
-            { ...rows[1], minus: -2 },
-            { ...rows[2], minus: null },
-            { iso_fecha: '2026-12-25', a_pos: 2, minus: 1 },
-        ];
-
-        const result = withCumulativeLines(minusRows, minusAreas, new Set());
-        expect(result.map(row => row.total)).toEqual([3, 4, 5, 7]);
-        expect(result.map(row => row.net)).toEqual([2, 5, null, null]);
-        expect(withCumulativeLines(minusRows, minusAreas, new Set(['total', 'a'])).map(row => row.net)).toEqual([4, 3, null, null]);
-    });
-
-    it('leaves the bars of cumulativeExcludeLegendKey out of the sum, while a legend pick of only those bars still counts as a pick', () => {
-        const excludeAreas = [...areas, { key: 'net', name: 'Net', color: '#faa', type: 'line' as const, cumulativeOf: 'stack', cumulativeExcludeLegendKey: 'b' }];
-        const net = (highlighted: string[]) => withCumulativeLines(rows, excludeAreas, new Set(highlighted)).map(row => row.net);
-
-        expect(net([])).toEqual([5, 2, 3]);
-        expect(net(['b'])).toEqual([0, 0, 0]);
-        expect(net(['a', 'b'])).toEqual([5, 2, 3]);
-    });
-
     it('returns the same rows when no line is cumulative', () => {
         expect(withCumulativeLines(rows, areas.slice(1), new Set(['a']))).toBe(rows);
     });

@@ -84,23 +84,17 @@ export function withCumulativeLines(rows: ChartDataRow[], areas: AreaConfig[], h
     const lines = areas.filter(area => area.cumulativeOf);
     if (lines.length === 0) return rows;
     const lineSteps = lines.map(line => {
-        const stackBars = areas.filter(area => area.stackId === line.cumulativeOf);
-        const anyPicked = stackBars.some(bar => highlightedAreas.has(bar.legendKey || bar.key));
-        const bars = stackBars.filter(bar => line.cumulativeExcludeLegendKey === undefined || (bar.legendKey || bar.key) !== line.cumulativeExcludeLegendKey);
-        return { key: line.key, preliminaryKey: line.preliminaryKey, minusKey: line.cumulativeMinusKey, stopped: false, bars: bars.filter(bar => !anyPicked || highlightedAreas.has(bar.legendKey || bar.key)) };
+        const bars = areas.filter(area => area.stackId === line.cumulativeOf);
+        const anyPicked = bars.some(bar => highlightedAreas.has(bar.legendKey || bar.key));
+        return { key: line.key, preliminaryKey: line.preliminaryKey, bars: bars.filter(bar => !anyPicked || highlightedAreas.has(bar.legendKey || bar.key)) };
     });
     const totals = new Map(lineSteps.map(line => [line.key, 0]));
     return rows.map(row => ({
         ...row,
         ...Object.fromEntries(lineSteps.map(line => {
             if (line.preliminaryKey && row[line.preliminaryKey] === true) return [line.key, null];
-            const minus = line.minusKey ? row[line.minusKey] : 0;
-            if (line.stopped || typeof minus !== 'number') {
-                line.stopped = Boolean(line.minusKey);
-                return [line.key, null];
-            }
             const step = line.bars.reduce((sum, bar) => sum + (typeof row[bar.key] === 'number' ? Number(row[bar.key]) : 0), 0);
-            const total = (totals.get(line.key) ?? 0) + step - minus;
+            const total = (totals.get(line.key) ?? 0) + step;
             totals.set(line.key, total);
             return [line.key, total];
         })),
