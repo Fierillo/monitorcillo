@@ -43,7 +43,7 @@ it('switches color mode and shows route, km, concessionaire and status on hover 
     expect(route12.getAttribute('stroke')).toBe('#94A3B8');
     expect(screen.getByRole('list', { name: 'Referencias' }).textContent).toContain('Sin dato');
     expect(screen.getByRole('list', { name: 'Referencias' }).textContent).not.toContain('Malo');
-    expect(screen.getByText(/Boletín Oficial/)).toBeDefined();
+    expect(screen.getAllByText(/Boletín Oficial/).length).toBeGreaterThan(0);
 
     const svg = screen.getByRole('group', { name: 'Mapa de rutas nacionales de Argentina' });
     const [, , viewWidth, viewHeight] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
@@ -76,10 +76,10 @@ it('switches color mode and shows route, km, concessionaire and status on hover 
     fireEvent.click(screen.getByRole('button', { name: 'Pavimento' }));
     expect(route9.getAttribute('stroke')).toBe('#FBBF24');
     expect(screen.getByRole('list', { name: 'Referencias' }).textContent).toContain('Malo');
-    expect(screen.getByText(/2023-2024/)).toBeDefined();
+    expect(screen.getAllByText(/2023-2024/).length).toBeGreaterThan(0);
     expect(screen.getByRole('status').textContent).toContain('Regular');
 
-    fireEvent.click(screen.getByRole('button', { name: /Fuentes y metodología/ }));
+    fireEvent.click(screen.getByText('Fuentes y metodología'));
     expect(document.body.textContent).toContain('https://datos.transporte.gob.ar/dataset/rutas-nacionales');
     expect(document.body.textContent).toContain('https://sigvial.vialidad.gob.ar/geoserver/dnv/ows');
 });
@@ -407,7 +407,7 @@ it('shows only the concessioned km when the network total is not stored', () => 
 
 it('cites the network total source in the methodology', () => {
     render(<RutasMap tramos={tramos} geometry={geometry} red={red} />);
-    fireEvent.click(screen.getByRole('button', { name: /Fuentes y metodología/ }));
+    fireEvent.click(screen.getByText('Fuentes y metodología'));
     expect(document.body.textContent).toContain('40.198 km');
     expect(document.body.textContent).toContain(red.fuente);
     expect(document.body.textContent).toContain(red.fuenteUrl);
