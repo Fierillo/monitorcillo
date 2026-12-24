@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import IndicatorsTable, { columnIndexAt, expandedColumnWidths } from '@/components/IndicatorsTable';
+import IndicatorsTable, { columnIndexAt, expandedColumnWidths, fitColumnWidths } from '@/components/IndicatorsTable';
 import type { Indicator } from '@/types';
 
 describe('IndicatorsTable column expansion widths', () => {
@@ -35,6 +35,19 @@ describe('IndicatorsTable column expansion widths', () => {
         expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(1000);
         expect(widths[4]).toBeLessThan(1000);
         expect(widths.filter((_, index) => index !== 4).every(width => width > 0)).toBe(true);
+    });
+});
+
+describe('IndicatorsTable fitting into its container', () => {
+    it('shrinks the natural column widths in proportion when the table is wider than its container', () => {
+        const fitted = fitColumnWidths([350, 250, 160, 140, 270, 254], 1200);
+        expect(fitted.reduce((sum, width) => sum + width, 0)).toBeCloseTo(1200);
+        expect(fitted[0] / fitted[1]).toBeCloseTo(350 / 250);
+        expect(fitted[5]).toBeCloseTo(254 * 1200 / 1424);
+    });
+
+    it('keeps the natural widths when the table already fits its container', () => {
+        expect(fitColumnWidths([350, 250, 160, 140, 270, 254], 1800)).toEqual([350, 250, 160, 140, 270, 254]);
     });
 });
 

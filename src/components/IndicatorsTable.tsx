@@ -151,6 +151,13 @@ export function expandedColumnWidths(resting: readonly number[], needed: readonl
     return resting.map((width, index) => index === column ? target : width - extra * width / others);
 }
 
+/** Natural column widths shrunk in proportion so the table fits its container instead of scrolling horizontally. */
+export function fitColumnWidths(widths: readonly number[], available: number): number[] {
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    if (!(available > 0) || total <= available) return [...widths];
+    return widths.map(width => width * available / total);
+}
+
 /** Resting widths of the header cells and, per column, the width its widest cell needs to show its text unshrunk and unwrapped. */
 function measureColumns(table: HTMLTableElement): ColumnLayout {
     const rows = [...table.rows];
@@ -177,6 +184,44 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
     // Resting layout, measured while no column is expanded; hover is resolved against it so resizing columns never flip the hovered one.
     const restingRef = useRef<ColumnLayout | null>(null);
     const [expandedWidths, setExpandedWidths] = useState<number[] | null>(null);
+    // Desktop: natural layout, and its widths fitted into the container when the table would otherwise scroll horizontally.
+    const naturalRef = useRef<ColumnLayout | null>(null);
+    const [fittedWidths, setFittedWidths] = useState<number[] | null>(null);
+
+    useLayoutEffect(() => {
+        const table = tableRef.current;
+        const wrapper = table?.parentElement;
+        if (!table || !wrapper) return;
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const fit = () => {
+            restingRef.current = null;
+            setExpandedWidths(null);
+            if (!desktop.matches) {
+                naturalRef.current = null;
+                setFittedWidths(null);
+                return;
+            }
+            // Measure the natural layout with the fitted widths lifted, synchronously so nothing paints in between.
+            const cols = [...table.querySelectorAll('col')];
+            const saved = cols.map(col => col.style.width);
+            const fixed = table.classList.contains('lg:table-fixed');
+            cols.forEach(col => { col.style.width = ''; });
+            table.classList.remove('lg:table-fixed');
+            naturalRef.current = measureColumns(table);
+            cols.forEach((col, index) => { col.style.width = saved[index]; });
+            if (fixed) table.classList.add('lg:table-fixed');
+            const natural = naturalRef.current.widths;
+            const fitted = fitColumnWidths(natural, wrapper.clientWidth);
+            setFittedWidths(fitted.some((width, index) => width !== natural[index]) ? fitted : null);
+        };
+        fit();
+        window.addEventListener('resize', fit);
+        desktop.addEventListener('change', fit);
+        return () => {
+            window.removeEventListener('resize', fit);
+            desktop.removeEventListener('change', fit);
+        };
+    }, [sort, data]);
 
     // Moving a row in the DOM restarts its cells' CSS animation; pin every pulse to the page clock so sorting keeps them in phase.
     useLayoutEffect(() => {
@@ -213,7 +258,12 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
     const hoverColumnAt = (event: React.MouseEvent<HTMLDivElement>) => {
         const table = tableRef.current;
         if (!table || !window.matchMedia('(min-width: 1024px)').matches) return;
-        const resting = restingRef.current ?? (restingRef.current = measureColumns(table));
+        if (!restingRef.current) {
+            // Unfitted, the current layout is the resting one; measure it now rather than trusting an earlier cache.
+            const natural = fittedWidths && naturalRef.current ? naturalRef.current : measureColumns(table);
+            restingRef.current = { ...natural, left: table.getBoundingClientRect().left, widths: fittedWidths ?? natural.widths };
+        }
+        const resting = restingRef.current;
         const column = columnIndexAt(event.clientX - resting.left, resting.widths);
         const widths = column === null ? null : expandedColumnWidths(resting.widths, resting.needed, column);
         const next = widths?.some((width, index) => width !== resting.widths[index]) ? widths : null;
@@ -243,9 +293,9 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                 onMouseMove={hoverColumnAt}
                 onMouseLeave={resetColumns}
             >
-                <table ref={tableRef} className={`w-max min-w-full table-auto border-collapse text-left lg:w-full lg:min-w-[900px]${expandedWidths ? ' lg:table-fixed' : ''}`}>
+                <table ref={tableRef} className={`w-max min-w-full table-auto border-collapse text-left lg:w-full lg:min-w-[900px]${expandedWidths ?? fittedWidths ? ' lg:table-fixed' : ''}`}>
                     <colgroup>
-                        {COLUMNS.map(({ key }, index) => <col key={key} style={expandedWidths ? { width: expandedWidths[index] } : undefined} />)}
+                        {COLUMNS.map(({ key }, index) => <col key={key} style={(expandedWidths ?? fittedWidths) ? { width: (expandedWidths ?? fittedWidths)![index] } : undefined} />)}
                     </colgroup>
                     <thead>
                         <tr className="h-12 bg-imperial-night text-imperial-gold border-b border-imperial-gold/60 text-xs sm:text-base uppercase tracking-wider imperial-title">
