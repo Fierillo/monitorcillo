@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cinzel, Libre_Baskerville } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { SITE_TAGLINE, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const cinzel = Cinzel({
@@ -19,11 +19,11 @@ const libreBaskerville = Libre_Baskerville({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: SITE_TITLE,
+    default: `${SITE_TITLE} | Indicadores de la economía argentina`,
     template: "%s | Monitorcillo",
   },
-  description: SITE_TAGLINE,
-  openGraph: { images: ["/og.png?v=2"] },
+  description: 'Indicadores económicos de Argentina: inflación (IPC), dólar, reservas del BCRA, PBI, deuda, empleo y más, con datos oficiales actualizados.',
+  openGraph: { type: "website", locale: "es_AR", siteName: SITE_TITLE, images: ["/og.png?v=2"] },
   twitter: { card: "summary_large_image", images: ["/og.png?v=2"] },
 };
 

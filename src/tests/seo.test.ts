@@ -71,3 +71,19 @@ describe('canonical and admin robots metadata', () => {
         expect(adminMetadata.robots).toEqual({ index: false, follow: false });
     });
 });
+
+describe('home metadata', () => {
+    it('names the brand and the Argentine economy keywords in title and description', () => {
+        const title = rootMetadata.title as { default: string };
+        expect(title.default).toContain('Monitorcillo');
+        expect(title.default).toMatch(/econom[ií]a argentina/i);
+        for (const keyword of [/inflaci[oó]n/i, /IPC/, /d[oó]lar/i, /BCRA/, /reservas/i, /PBI/]) {
+            expect(rootMetadata.description).toMatch(keyword);
+        }
+    });
+
+    it('declares Open Graph website, es_AR and site name while keeping the shared image', () => {
+        expect(rootMetadata.openGraph).toMatchObject({ type: 'website', locale: 'es_AR', siteName: 'Monitorcillo', images: ['/og.png?v=2'] });
+        expect(rootMetadata.twitter).toMatchObject({ card: 'summary_large_image', images: ['/og.png?v=2'] });
+    });
+});
