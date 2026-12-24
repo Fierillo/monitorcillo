@@ -49,7 +49,7 @@ function rowByDate(rows: DataRow[], date: string): DataRow | null {
     return rows.find(row => rowDate(row) === date) ?? null;
 }
 
-function catalogBaseFromRows(rows: CatalogIndicatorRow[]): CatalogIndicatorRow[] {
+export function catalogBaseFromRows(rows: CatalogIndicatorRow[]): CatalogIndicatorRow[] {
     if (rows.length === 0) return DEFAULT_CATALOG.map(row => ({ ...row }));
 
     const knownIds = new Set(rows.map(row => row.id));

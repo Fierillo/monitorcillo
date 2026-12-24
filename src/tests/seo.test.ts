@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const indicators = vi.hoisted(() => ({ getStoredIndicators: vi.fn(), getStoredIndicator: vi.fn() }));
+const catalogDb = vi.hoisted(() => ({ getIndicatorsCatalog: vi.fn() }));
 const rutasDb = vi.hoisted(() => ({ getRutasTramos: vi.fn(), getRutasLargos: vi.fn() }));
 
 vi.mock('@/lib/indicators', () => indicators);
 vi.mock('@/lib/db/rutas', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/db/rutas')>()), ...rutasDb }));
 vi.mock('@/lib/db/client', () => ({ sql: {} }));
+vi.mock('@/lib/db/catalog', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/db/catalog')>()), ...catalogDb }));
 vi.mock('next/font/google', () => ({
     Cinzel: () => ({ variable: 'cinzel' }),
     Libre_Baskerville: () => ({ variable: 'baskerville' }),
@@ -43,20 +45,28 @@ describe('robots and sitemap', () => {
     });
 
     it('lists home and every stored indicator with details on the production URL', async () => {
-        indicators.getStoredIndicators.mockResolvedValue([inflacion, rutas, { ...inflacion, id: 'sin-detalle', hasDetails: false }]);
+        catalogDb.getIndicatorsCatalog.mockResolvedValue(DEFAULT_CATALOG.map(row => row.id === 'rutas-nacionales' ? { ...row, has_details: false } : row));
         const urls = (await sitemap()).map(entry => entry.url);
-        expect(urls).toEqual([SITE_URL, `${SITE_URL}/indicador/inflacion`, `${SITE_URL}/indicador/rutas-nacionales`]);
+        expect(urls[0]).toBe(SITE_URL);
+        expect(urls.slice(1).sort()).toEqual(DEFAULT_CATALOG.filter(row => row.id !== 'rutas-nacionales').map(row => `${SITE_URL}/indicador/${row.id}`).sort());
+    });
+
+    it('merges a partial stored catalog with the default indicators, as the home does', async () => {
+        catalogDb.getIndicatorsCatalog.mockResolvedValue([DEFAULT_CATALOG.find(row => row.id === 'inflacion')!]);
+        const urls = (await sitemap()).map(entry => entry.url);
+        expect(urls[0]).toBe(SITE_URL);
+        expect(urls.slice(1).sort()).toEqual(DEFAULT_CATALOG.filter(row => row.has_details).map(row => `${SITE_URL}/indicador/${row.id}`).sort());
     });
 
     it('falls back to the default catalog when the stored catalog is empty', async () => {
-        indicators.getStoredIndicators.mockResolvedValue([]);
+        catalogDb.getIndicatorsCatalog.mockResolvedValue([]);
         const urls = (await sitemap()).map(entry => entry.url);
         expect(urls[0]).toBe(SITE_URL);
         expect(urls.slice(1).sort()).toEqual(DEFAULT_CATALOG.map(row => `${SITE_URL}/indicador/${row.id}`).sort());
     });
 
     it('falls back to the default catalog when the database is unreachable', async () => {
-        indicators.getStoredIndicators.mockRejectedValue(new Error('fetch failed'));
+        catalogDb.getIndicatorsCatalog.mockRejectedValue(new Error('fetch failed'));
         const urls = (await sitemap()).map(entry => entry.url);
         expect(urls.slice(1).sort()).toEqual(DEFAULT_CATALOG.map(row => `${SITE_URL}/indicador/${row.id}`).sort());
     });
