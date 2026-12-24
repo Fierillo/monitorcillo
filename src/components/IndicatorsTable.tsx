@@ -126,11 +126,57 @@ function FitText({ children, className }: { children: string; className?: string
     return <span ref={textRef} className={`block w-max whitespace-nowrap lg:w-full lg:overflow-hidden ${className ?? 'min-w-full'} lg:min-w-0`}>{children}</span>;
 }
 
+type ColumnLayout = { left: number; widths: number[]; needed: number[] };
+
+/** Column under a horizontal offset from the table's left edge, using the resting widths; null outside the table. */
+export function columnIndexAt(offsetX: number, widths: readonly number[]): number | null {
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    if (offsetX < 0 || offsetX > total) return null;
+    let edge = 0;
+    for (let index = 0; index < widths.length - 1; index++) {
+        edge += widths[index];
+        if (offsetX < edge) return index;
+    }
+    return widths.length - 1;
+}
+
+/** Widths with `column` grown to fit its content (never beyond the table); the other columns share what is left in proportion to their resting widths. */
+export function expandedColumnWidths(resting: readonly number[], needed: readonly number[], column: number): number[] {
+    const total = resting.reduce((sum, width) => sum + width, 0);
+    const others = total - resting[column];
+    const spare = others * 0.1; // keep a sliver of every other column visible
+    const target = Math.min(total - spare, Math.max(resting[column], needed[column]));
+    const extra = target - resting[column];
+    if (extra <= 0 || others <= 0) return [...resting];
+    return resting.map((width, index) => index === column ? target : width - extra * width / others);
+}
+
+/** Resting widths of the header cells and, per column, the width its widest cell needs to show its text unshrunk and unwrapped. */
+function measureColumns(table: HTMLTableElement): ColumnLayout {
+    const rows = [...table.rows];
+    const widths = [...rows[0].cells].map(cell => cell.getBoundingClientRect().width);
+    const needed = widths.map((width, index) => {
+        const cells = rows.map(row => row.cells[index]).filter(Boolean);
+        const spans = cells.flatMap(cell => [...cell.querySelectorAll<HTMLElement>('span')]);
+        const saved = spans.map(span => [span.style.fontSize, span.style.whiteSpace]);
+        // Undo FitText's shrink and the date sources' wrapping while measuring.
+        spans.forEach(span => { span.style.fontSize = ''; span.style.whiteSpace = 'nowrap'; });
+        const widest = Math.max(width, ...cells.map(cell => cell.scrollWidth + cell.offsetWidth - cell.clientWidth));
+        spans.forEach((span, i) => { [span.style.fontSize, span.style.whiteSpace] = saved[i]; });
+        return widest;
+    });
+    return { left: table.getBoundingClientRect().left, widths, needed };
+}
+
 export default function IndicatorsTable({ data }: { data: Indicator[] }) {
     const [tooltip, setTooltip] = useState<ReferenceTooltip>(null);
     const [isNavigating, setIsNavigating] = useState(false);
     const [sort, setSort] = useState<Sort | null>(null);
     const tbodyRef = useRef<HTMLTableSectionElement>(null);
+    const tableRef = useRef<HTMLTableElement>(null);
+    // Resting layout, measured while no column is expanded; hover is resolved against it so resizing columns never flip the hovered one.
+    const restingRef = useRef<ColumnLayout | null>(null);
+    const [expandedWidths, setExpandedWidths] = useState<number[] | null>(null);
 
     // Moving a row in the DOM restarts its cells' CSS animation; pin every pulse to the page clock so sorting keeps them in phase.
     useLayoutEffect(() => {
@@ -164,6 +210,20 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
         onMouseLeave: () => setTooltip(null),
     });
 
+    const hoverColumnAt = (event: React.MouseEvent<HTMLDivElement>) => {
+        const table = tableRef.current;
+        if (!table || !window.matchMedia('(min-width: 1024px)').matches) return;
+        const resting = restingRef.current ?? (restingRef.current = measureColumns(table));
+        const column = columnIndexAt(event.clientX - resting.left, resting.widths);
+        const widths = column === null ? null : expandedColumnWidths(resting.widths, resting.needed, column);
+        const next = widths?.some((width, index) => width !== resting.widths[index]) ? widths : null;
+        setExpandedWidths(current => current === next || (current && next && current.every((width, index) => width === next[index])) ? current : next);
+    };
+    const resetColumns = () => {
+        restingRef.current = null;
+        setExpandedWidths(null);
+    };
+
     const handleMetricClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
         if (isNavigating) {
             event.preventDefault();
@@ -180,8 +240,13 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                 className="overflow-x-auto imperial-frame w-full"
                 inert={isNavigating ? true : undefined}
                 aria-busy={isNavigating}
+                onMouseMove={hoverColumnAt}
+                onMouseLeave={resetColumns}
             >
-                <table className="w-max min-w-full table-auto border-collapse text-left lg:w-full lg:min-w-[900px]">
+                <table ref={tableRef} className={`w-max min-w-full table-auto border-collapse text-left lg:w-full lg:min-w-[900px]${expandedWidths ? ' lg:table-fixed' : ''}`}>
+                    <colgroup>
+                        {COLUMNS.map(({ key }, index) => <col key={key} style={expandedWidths ? { width: expandedWidths[index] } : undefined} />)}
+                    </colgroup>
                     <thead>
                         <tr className="h-12 bg-imperial-night text-imperial-gold border-b border-imperial-gold/60 text-xs sm:text-base uppercase tracking-wider imperial-title">
                             {COLUMNS.map(({ key, label, fit }, index) => {
