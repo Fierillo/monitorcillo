@@ -16,6 +16,8 @@ export interface AreaConfig {
     cumulativeOf?: string;
     /** Cumulative line only: subtracts the running sum of this row key (a weekly flow) from the accumulated bars; the line stops (null) from the first row where the key is not a number. */
     cumulativeMinusKey?: string;
+    /** Cumulative line only: leaves the bars with this legend key out of its sum (a bar that already carries the opposite of cumulativeMinusKey). */
+    cumulativeExcludeLegendKey?: string;
     maxBarSize?: number;
     type?: 'monotone' | 'step' | 'line' | 'bar';
     yAxisId?: 'left' | 'right';

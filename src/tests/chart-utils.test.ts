@@ -73,6 +73,15 @@ describe('withCumulativeLines', () => {
         expect(withCumulativeLines(minusRows, minusAreas, new Set(['total', 'a'])).map(row => row.net)).toEqual([4, 3, null, null]);
     });
 
+    it('leaves the bars of cumulativeExcludeLegendKey out of the sum, while a legend pick of only those bars still counts as a pick', () => {
+        const excludeAreas = [...areas, { key: 'net', name: 'Net', color: '#faa', type: 'line' as const, cumulativeOf: 'stack', cumulativeExcludeLegendKey: 'b' }];
+        const net = (highlighted: string[]) => withCumulativeLines(rows, excludeAreas, new Set(highlighted)).map(row => row.net);
+
+        expect(net([])).toEqual([5, 2, 3]);
+        expect(net(['b'])).toEqual([0, 0, 0]);
+        expect(net(['a', 'b'])).toEqual([5, 2, 3]);
+    });
+
     it('returns the same rows when no line is cumulative', () => {
         expect(withCumulativeLines(rows, areas.slice(1), new Set(['a']))).toBe(rows);
     });

@@ -80,6 +80,7 @@ export const SERIES_PALETTE = {
     redDeep: '#B91C1C',
     rose: '#FB7185',
     slateDark: '#64748B',
+    grey: '#94A3B8',
     white,
     nearWhite: '#F8FAFC',
     black,

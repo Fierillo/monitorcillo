@@ -52,8 +52,8 @@ describe('emisión detail config', () => {
         const bars = config?.areas?.filter(area => area.type === 'bar') ?? [];
         expect(bars.filter(area => area.name === 'Otros BCRA').map(area => [area.key, area.stackId])).toEqual([['OtrosBCRA_POS', 'stack'], ['OtrosBCRA_NEG', 'stack']]);
         const colorByName = new Map(bars.map(area => [area.name, area.color]));
-        expect(colorByName.size).toBe(4);
-        expect(new Set(colorByName.values()).size).toBe(4);
+        expect(colorByName.size).toBe(5);
+        expect(new Set(colorByName.values()).size).toBe(5);
         expect(config?.methodology?.some(note => note.title === 'Otros BCRA')).toBe(true);
     });
 
@@ -105,7 +105,7 @@ describe('emisión detail config', () => {
         const config = await getIndicatorDetailConfig(indicator);
 
         const bars = config?.areas?.filter(area => area.type === 'bar') ?? [];
-        expect(bars).toHaveLength(8);
+        expect(bars).toHaveLength(10);
         expect(bars.map(area => [area.key, area.preliminaryKey, area.preliminaryFillPattern, area.preliminaryColor])).toEqual(
             bars.map(area => [area.key, 'preliminary', undefined, undefined]),
         );
@@ -151,9 +151,71 @@ describe('emisión detail config', () => {
         const key = config?.areas?.find(area => area.name === 'Total sin encajes')?.key ?? '';
         const drawn = withCumulativeLines(config?.data ?? [], config?.areas ?? [], new Set());
 
-        expect(drawn.map(row => row.ACUMULADO)).toEqual([10, 15, null]);
+        // With the Encajes bar on, TOTAL already leaves the reserves out: 10, then 15 - 30.
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([10, -15, null]);
         expect(drawn.map(row => row[key])).toEqual([10, -15, null]);
-        // The gap between the lines is the reserves change since the first week of the series (0, then +30).
-        expect(drawn.slice(0, 2).map(row => Number(row.ACUMULADO) - Number(row[key]))).toEqual([0, 30]);
+        // Without the Encajes bar, TOTAL is the monetary base variation and the gap to the light-red line is the reserves change (0, then +30).
+        const withoutEncajes = withCumulativeLines(config?.data ?? [], config?.areas ?? [], new Set(['bcra', 'licitaciones', 'efecto_tesoro', 'otros_bcra']));
+        expect(withoutEncajes.map(row => row.ACUMULADO)).toEqual([10, 15, null]);
+        expect(withoutEncajes.slice(0, 2).map(row => Number(row.ACUMULADO) - Number(row[key]))).toEqual([0, 30]);
+    });
+});
+
+describe('emisión Encajes bar', () => {
+    const base = { CompraDolares: 0, TC: 1400 };
+    // Week 1 (2-3 DIC): reserves 100 -> 100 (var 0). Week 2 (7 DIC): 100 -> 130 (var +30). Week 3 (14 DIC): 130 -> 120 (var -10). Week 4 (21 DIC): preliminary.
+    const days = [
+        { ...base, fecha: '2 DIC 26', iso_fecha: '2026-12-02', BCRA: 10, Licitaciones: -4, 'Efecto Tesoro': 3, 'Otros BCRA': 5, TOTAL: 14, ACUMULADO: 14, Encajes: 100 },
+        { ...base, fecha: '7 DIC 26', iso_fecha: '2026-12-07', BCRA: 5, Licitaciones: 1, 'Efecto Tesoro': 0, 'Otros BCRA': 2, TOTAL: 8, ACUMULADO: 22, Encajes: 130 },
+        { ...base, fecha: '14 DIC 26', iso_fecha: '2026-12-14', BCRA: 4, Licitaciones: 0, 'Efecto Tesoro': 1, 'Otros BCRA': -1, TOTAL: 4, ACUMULADO: 26, Encajes: 120 },
+        { ...base, fecha: '21 DIC 26', iso_fecha: '2026-12-21', BCRA: 2, Licitaciones: 0, 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null, Encajes: 125 },
+    ];
+    const ORIGINAL_BARS = ['bcra', 'licitaciones', 'efecto_tesoro', 'otros_bcra'];
+
+    async function config() {
+        storage.getIndicatorData.mockResolvedValue(days);
+        return getIndicatorDetailConfig(indicator);
+    }
+
+    it('stacks a grey Encajes bar with one legend entry and explains it in the methodology', async () => {
+        const c = await config();
+        const encajes = c?.areas?.filter(area => area.name === 'Encajes') ?? [];
+
+        expect(encajes.map(area => [area.key, area.type, area.stackId, area.legendKey, area.preliminaryKey, Boolean(area.hideInLegend)])).toEqual([
+            ['Encajes_POS', 'bar', 'stack', 'encajes', 'preliminary', false],
+            ['Encajes_NEG', 'bar', 'stack', 'encajes', 'preliminary', true],
+        ]);
+        expect(new Set(encajes.map(area => area.color)).size).toBe(1);
+        expect(Object.values(SERIES_PALETTE)).toContain(encajes[0].color);
+        const others = c?.areas?.filter(area => area.type === 'bar' && area.name !== 'Encajes').map(area => area.color) ?? [];
+        expect(others).not.toContain(encajes[0].color);
+        expect(c?.methodology?.some(note => note.title === 'Encajes' && /19/.test(note.description) && /leyenda/i.test(note.description))).toBe(true);
+    });
+
+    it('makes TOTAL the sum of the five bars, equal to «Total sin encajes», while no bar is picked in the legend', async () => {
+        const c = await config();
+        const drawn = withCumulativeLines(c?.data ?? [], c?.areas ?? [], new Set());
+
+        // 14 + 0 ; 22 - 30 ; 26 - 30 + 10
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([14, -8, 6, null]);
+        expect(drawn.map(row => row.TOTAL_SIN_ENCAJES)).toEqual(drawn.map(row => row.ACUMULADO));
+    });
+
+    it('returns TOTAL to the monetary base variation (the four original bars) when Encajes is left out of the legend selection', async () => {
+        const c = await config();
+        const drawn = withCumulativeLines(c?.data ?? [], c?.areas ?? [], new Set(['ACUMULADO', ...ORIGINAL_BARS]));
+
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([14, 22, 26, null]);
+        // The light-red line keeps its own meaning: the four bars minus the reserves variation.
+        expect(drawn.map(row => row.TOTAL_SIN_ENCAJES)).toEqual([14, -8, 6, null]);
+    });
+
+    it('keeps «Total sin encajes» following the other picked bars without counting the Encajes bar twice', async () => {
+        const c = await config();
+        const drawn = withCumulativeLines(c?.data ?? [], c?.areas ?? [], new Set(['bcra', 'encajes']));
+
+        // BCRA weeks: 10, 5, 4. Minus reserves: 0, 30, -10.
+        expect(drawn.map(row => row.ACUMULADO)).toEqual([10, -15, -1, null]);
+        expect(drawn.map(row => row.TOTAL_SIN_ENCAJES)).toEqual([10, -15, -1, null]);
     });
 });

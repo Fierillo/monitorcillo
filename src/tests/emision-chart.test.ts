@@ -205,3 +205,35 @@ describe('prepareEmisionChartData weekly reserves variation', () => {
         expect(chart.map(week => [week.preliminary, week.varEncajes])).toEqual([[false, 0], [true, 50]]);
     });
 });
+
+describe('prepareEmisionChartData Encajes bar', () => {
+    const day = (iso: string, encajes: number | null, extra: Partial<ChartDataRow> = {}): ChartDataRow =>
+        row(iso, { BCRA: 1, TOTAL: 1, ACUMULADO: 1, Encajes: encajes, ...extra });
+
+    it('draws the reserves effect with the opposite sign: rising reserves absorb (negative bar), falling reserves release (positive bar)', () => {
+        // Stocks: 100 -> 130 (+30) in the first week, 130 -> 110 (-20) in the second, 110 -> 110 (0) in the third.
+        const chart = prepareEmisionChartData([
+            day('2026-12-02', 100),
+            day('2026-12-04', 130),
+            day('2026-12-07', 110),
+            day('2026-12-14', 110),
+        ]);
+
+        expect(chart.map(week => [week.varEncajes, week.Encajes_POS, week.Encajes_NEG])).toEqual([
+            [30, null, -30],
+            [-20, 20, null],
+            [0, null, null],
+        ]);
+        expect(chart.every(week => !Object.is(week.Encajes_POS, -0) && !Object.is(week.Encajes_NEG, -0))).toBe(true);
+    });
+
+    it('leaves both halves of the Encajes bar null when the week has no reserves variation', () => {
+        const chart = prepareEmisionChartData([
+            day('2026-12-02', 100),
+            day('2026-12-03', 130),
+            day('2026-12-07', null, { 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null }),
+        ]);
+
+        expect(chart.map(week => [week.varEncajes, week.Encajes_POS, week.Encajes_NEG])).toEqual([[30, null, -30], [null, null, null]]);
+    });
+});

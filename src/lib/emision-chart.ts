@@ -49,10 +49,15 @@ export function prepareEmisionChartData(rows: ChartDataRow[]): ChartDataRow[] {
         .map((row) => ({ ...row, TC: toPositiveNumber(row.TC), pending: isPending(row) ? 1 : 0, drawn: isQuietPending(row) ? 0 : 1 }));
     return aggregateByWeek(days, { sum: [...EMISION_BARS.map(([key]) => key), 'pending', 'drawn'], last: ['TC'] })
         .filter(({ drawn }) => Number(drawn) > 0)
-        .map((week) => ({
-            ...Object.fromEntries(Object.entries(week).filter(([key]) => key !== 'pending' && key !== 'drawn')),
-            preliminary: Number(week.pending) > 0,
-            varEncajes: reservesChange.get(weekStart(String(week.iso_fecha))) ?? null,
-            ...Object.assign({}, ...EMISION_BARS.map(([key, prefix]) => signedBarSeries(prefix, week[key] as number | null))),
-        }));
+        .map((week) => {
+            const reserves = reservesChange.get(weekStart(String(week.iso_fecha))) ?? null;
+            return {
+                ...Object.fromEntries(Object.entries(week).filter(([key]) => key !== 'pending' && key !== 'drawn')),
+                preliminary: Number(week.pending) > 0,
+                varEncajes: reserves,
+                ...Object.assign({}, ...EMISION_BARS.map(([key, prefix]) => signedBarSeries(prefix, week[key] as number | null))),
+                // Rising reserves absorb pesos and falling reserves release them, so the bar carries the opposite sign.
+                ...signedBarSeries('Encajes', reserves === null || reserves === 0 ? reserves : -reserves),
+            };
+        });
 }

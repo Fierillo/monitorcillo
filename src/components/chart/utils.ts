@@ -84,8 +84,9 @@ export function withCumulativeLines(rows: ChartDataRow[], areas: AreaConfig[], h
     const lines = areas.filter(area => area.cumulativeOf);
     if (lines.length === 0) return rows;
     const lineSteps = lines.map(line => {
-        const bars = areas.filter(area => area.stackId === line.cumulativeOf);
-        const anyPicked = bars.some(bar => highlightedAreas.has(bar.legendKey || bar.key));
+        const stackBars = areas.filter(area => area.stackId === line.cumulativeOf);
+        const anyPicked = stackBars.some(bar => highlightedAreas.has(bar.legendKey || bar.key));
+        const bars = stackBars.filter(bar => line.cumulativeExcludeLegendKey === undefined || (bar.legendKey || bar.key) !== line.cumulativeExcludeLegendKey);
         return { key: line.key, preliminaryKey: line.preliminaryKey, minusKey: line.cumulativeMinusKey, stopped: false, bars: bars.filter(bar => !anyPicked || highlightedAreas.has(bar.legendKey || bar.key)) };
     });
     const totals = new Map(lineSteps.map(line => [line.key, 0]));
