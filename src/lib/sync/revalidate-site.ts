@@ -1,7 +1,6 @@
 import { getAdminPassword } from '../auth-token';
 import type { SyncRunReport } from '@/types';
-
-export const PRODUCTION_SITE_URL = 'https://monitorcillo.fierillo.world';
+import { SITE_URL } from '../site';
 
 type Logger = { error: (...args: unknown[]) => void };
 
@@ -20,7 +19,7 @@ export async function revalidateSite(options: RevalidateSiteOptions = {}): Promi
         return;
     }
 
-    const siteUrl = options.siteUrl ?? PRODUCTION_SITE_URL;
+    const siteUrl = options.siteUrl ?? SITE_URL;
     try {
         const response = await (options.fetch ?? fetch)(`${siteUrl}/api/revalidate`, {
             method: 'POST',
