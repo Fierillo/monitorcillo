@@ -129,7 +129,7 @@ export function fechaToISO(fecha: string): string {
 }
 
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** True when YYYY-MM-DD falls on Saturday or Sunday. Uses noon UTC so the civil date does not shift across time zones. */
 export function isWeekend(iso: string): boolean {
@@ -148,7 +148,7 @@ export function nextBusinessDay(date: string): string {
 }
 
 /** Monday (YYYY-MM-DD) of the Monday-to-Sunday week that contains the date. */
-function weekStart(iso: string): string {
+export function weekStart(iso: string): string {
     const d = new Date(iso + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
     return d.toISOString().split('T')[0];

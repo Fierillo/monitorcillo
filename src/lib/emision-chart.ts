@@ -1,5 +1,5 @@
 import type { ChartDataRow } from '@/types';
-import { aggregateByWeek, isWeekend } from './normalize/dates';
+import { aggregateByWeek, isWeekend, ISO_DATE, weekStart } from './normalize/dates';
 import { signedBarSeries, toPositiveNumber } from './normalize/numbers';
 
 /** No flow at all; a missing Tesoro effect or total (days BCRA has not published) is no activity either. */
@@ -10,13 +10,6 @@ function hasNoActivity(row: ChartDataRow): boolean {
 /** Days whose Tesoro effect, Otros BCRA and total are not published yet, so their week is preliminary. */
 function isPending(row: ChartDataRow): boolean {
     return typeof row.TOTAL !== 'number';
-}
-
-/** Monday (YYYY-MM-DD) of the Monday-to-Sunday week that contains the date. */
-function weekStart(iso: string): string {
-    const d = new Date(iso + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
-    return d.toISOString().split('T')[0];
 }
 
 /**
@@ -37,8 +30,6 @@ function weeklyReservesChange(rows: ChartDataRow[]): Map<string, number | null> 
     }
     return changes;
 }
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The stacked bars: the row key of each flow and the prefix of its sign series. */
 const EMISION_BARS = [['BCRA', 'BCRA'], ['Licitaciones', 'Licitaciones'], ['Efecto Tesoro', 'EfectoTesoro'], ['Otros BCRA', 'OtrosBCRA']] as const;
