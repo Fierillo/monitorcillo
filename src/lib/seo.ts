@@ -1,6 +1,7 @@
 import type { Indicator } from '@/types';
 import geometryAsset from './rutas/geometry.json';
 import { concessionedKm, paintRoutes, type RutaLargo, type RutaTramo, type RutasGeometry } from './rutas/status';
+import { SITE_TITLE, SITE_URL } from './site';
 
 const KM_FORMAT = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 
@@ -22,4 +23,31 @@ export function indicatorPath(id: string): string {
 
 export function indicatorDescription(indicator: Indicator): string {
     return `${indicator.dato} · ${indicator.fuente}`;
+}
+
+export function websiteJsonLd() {
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_TITLE,
+        url: SITE_URL,
+        inLanguage: 'es-AR',
+    };
+}
+
+export function indicatorDatasetJsonLd(indicator: Indicator, description: string) {
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'Dataset',
+        name: indicator.indicador,
+        description,
+        url: `${SITE_URL}${indicatorPath(indicator.id)}`,
+        creator: { '@type': 'Organization', name: indicator.fuente, ...(indicator.sourceUrl ? { url: indicator.sourceUrl } : {}) },
+        publisher: { '@type': 'Organization', name: SITE_TITLE, url: SITE_URL },
+    };
+}
+
+/** JSON safe to inline in a <script> tag: '<' becomes \u003c so no '</script>' can appear. */
+export function serializeJsonLd(data: unknown): string {
+    return JSON.stringify(data).replace(/</g, '\\u003c');
 }

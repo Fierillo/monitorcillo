@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { getIndicators } from '@/lib/indicators';
+import JsonLd from '@/components/JsonLd';
+import { websiteJsonLd } from '@/lib/seo';
 import IndicatorsTable from '@/components/IndicatorsTable';
 import FeedbackButton from '@/components/FeedbackButton';
 
@@ -14,6 +16,7 @@ export default async function Home() {
 
     return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center p-1 sm:p-4">
+      <JsonLd data={websiteJsonLd()} />
       <header className="w-full max-w-full mb-4 sm:mb-8 text-center border-b border-imperial-gold/40 pb-5 mt-2 sm:mt-4">
         <div className="mb-2 flex justify-end px-1 sm:px-4">
           <FeedbackButton context={{ surface: 'general_table', path: '/' }} />

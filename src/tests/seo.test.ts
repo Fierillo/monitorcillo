@@ -20,15 +20,16 @@ import { metadata as adminMetadata } from '@/app/admin/page';
 import { generateMetadata } from '@/app/indicador/[id]/page';
 import { DEFAULT_CATALOG } from '@/lib/catalog/defaults';
 import { SITE_URL } from '@/lib/site';
+import { indicatorDatasetJsonLd, serializeJsonLd, websiteJsonLd } from '@/lib/seo';
 import type { Indicator } from '@/types';
 import type { RutaTramo } from '@/lib/rutas/status';
+
+const inflacion: Indicator = { id: 'inflacion', indicador: 'Inflación (IPC)', referencia: '', dato: '1,5%', fecha: 'NOV 26', fuente: 'INDEC', sourceUrl: 'https://www.indec.gob.ar/', hasDetails: true };
+const rutas: Indicator = { id: 'rutas-nacionales', indicador: 'Rutas nacionales', referencia: '', dato: 'Sin tramos cargados', fecha: 'DIC 24', fuente: 'DNV', hasDetails: true };
 
 const tramo = (id: string, rutas: string[], etapa: RutaTramo['etapa']): RutaTramo => ({
     id, nombre: id, rutas, km: null, concesionaria: 'X', fechaTomaPosesion: null, obrasInicialesPct: null, fechaHabilitacionTarifa: null, etapa, pavimento: 'bueno',
 });
-
-const inflacion: Indicator = { id: 'inflacion', indicador: 'Inflación (IPC)', referencia: '', dato: '1,5%', fecha: 'NOV 26', fuente: 'INDEC', sourceUrl: 'https://www.indec.gob.ar/', hasDetails: true };
-const rutas: Indicator = { id: 'rutas-nacionales', indicador: 'Rutas nacionales', referencia: '', dato: 'Sin tramos cargados', fecha: 'DIC 24', fuente: 'DNV', hasDetails: true };
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
@@ -112,5 +113,29 @@ describe('rutas nacionales description', () => {
     it('keeps the dato · fuente description for other indicators', async () => {
         indicators.getStoredIndicator.mockResolvedValue(inflacion);
         expect((await generateMetadata(params('inflacion'))).description).toBe('1,5% · INDEC');
+    });
+});
+
+describe('JSON-LD', () => {
+    it('describes the site as a WebSite', () => {
+        expect(websiteJsonLd()).toMatchObject({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Monitorcillo', url: SITE_URL });
+    });
+
+    it('describes each indicator as a Dataset with its source', () => {
+        expect(indicatorDatasetJsonLd(inflacion, '1,5% · INDEC')).toMatchObject({
+            '@context': 'https://schema.org',
+            '@type': 'Dataset',
+            name: 'Inflación (IPC)',
+            description: '1,5% · INDEC',
+            url: `${SITE_URL}/indicador/inflacion`,
+            creator: { '@type': 'Organization', name: 'INDEC', url: 'https://www.indec.gob.ar/' },
+            publisher: { '@type': 'Organization', name: 'Monitorcillo', url: SITE_URL },
+        });
+    });
+
+    it('escapes < so the JSON cannot close the script tag', () => {
+        const json = serializeJsonLd({ name: '</script><script>alert(1)</script>' });
+        expect(json).not.toContain('<');
+        expect(JSON.parse(json).name).toBe('</script><script>alert(1)</script>');
     });
 });
