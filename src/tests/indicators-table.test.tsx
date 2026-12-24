@@ -1,46 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import IndicatorsTable from '@/components/IndicatorsTable';
-import { compactText, fitTextToWidth, sortIndicators } from '@/components/IndicatorsTable';
-
-function constrainedText(textWidth: number, availableWidth: number, initialFontSize = 16): HTMLElement {
-    const element = document.createElement('span');
-    let fontSize = initialFontSize;
-
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ fontSize: `${initialFontSize}px` } as CSSStyleDeclaration);
-    Object.defineProperty(element, 'clientWidth', { value: availableWidth });
-    Object.defineProperty(element, 'scrollWidth', {
-        get: () => {
-            fontSize = Number.parseFloat(element.style.fontSize) || initialFontSize;
-            return textWidth * fontSize / initialFontSize;
-        },
-    });
-
-    return element;
-}
+import { compactText, sortIndicators } from '@/components/IndicatorsTable';
 
 describe('IndicatorsTable text fitting', () => {
     it('simplifies known long labels before rendering', () => {
         expect(compactText('Poder adquisitivo (ajustado por IPC nucleo)')).toBe('Poder adquisitivo');
         expect(compactText('USD 46.708 M aprobados')).toBe('USD 46.708 M');
-    });
-
-    it('reduces overflowing text until it fits its cell', () => {
-        const element = constrainedText(240, 120);
-
-        fitTextToWidth(element);
-
-        expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
-        expect(Number.parseFloat(element.style.fontSize)).toBeLessThan(16);
-    });
-
-    it('does not reduce text that already fits', () => {
-        const element = constrainedText(100, 120);
-
-        fitTextToWidth(element);
-
-        expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
-        expect(element.style.fontSize).toBe('');
     });
 
     it('sorts annual, monthly and daily dates from oldest to newest', () => {

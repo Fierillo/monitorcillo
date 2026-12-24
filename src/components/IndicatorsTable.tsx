@@ -9,19 +9,6 @@ type ReferenceTooltip = { text: string; x: number; y: number } | null;
 
 const TOOLTIP_WIDTH = 150;
 const TOOLTIP_OFFSET = 6;
-const MINIMUM_FONT_SIZE = 6;
-
-export function fitTextToWidth(element: HTMLElement, minimumFontSize = MINIMUM_FONT_SIZE): void {
-    element.style.fontSize = '';
-    let fontSize = Number.parseFloat(window.getComputedStyle(element).fontSize);
-    if (!Number.isFinite(fontSize)) fontSize = 16;
-
-    while (element.scrollWidth > element.clientWidth && fontSize > minimumFontSize) {
-        fontSize = Math.max(minimumFontSize, fontSize - 1);
-        element.style.fontSize = `${fontSize}px`;
-    }
-}
-
 export function compactText(value: string): string {
     return value
         .replace('Poder adquisitivo (ajustado por IPC nucleo)', 'Poder adquisitivo')
@@ -38,13 +25,13 @@ type SortKey = 'indicador' | 'fuente' | 'fecha' | 'proximaFecha' | 'referencia' 
 type SortDirection = 'ascending' | 'descending';
 type Sort = { key: SortKey; direction: SortDirection };
 
-const COLUMNS: { key: SortKey; label: string; fit?: boolean }[] = [
+const COLUMNS: { key: SortKey; label: string }[] = [
     { key: 'indicador', label: 'Indicador' },
     { key: 'fuente', label: 'Fuente' },
     { key: 'fecha', label: 'Última fecha' },
-    { key: 'proximaFecha', label: 'Próxima', fit: true },
+    { key: 'proximaFecha', label: 'Próxima' },
     { key: 'referencia', label: 'Referencia' },
-    { key: 'dato', label: 'Último dato', fit: true },
+    { key: 'dato', label: 'Último dato' },
 ];
 
 /** Comparable value of a cell: dates as timestamps, values by their first number, the rest as text; null sorts last. */
@@ -98,33 +85,8 @@ function DateSource({ text }: { text: string }) {
     return <span className="block w-0 min-w-full whitespace-normal text-[10px] sm:text-xs font-normal normal-case leading-tight text-imperial-cyan">{text}</span>;
 }
 
-function FitText({ children, className }: { children: string; className?: string }) {
-    const textRef = useRef<HTMLSpanElement>(null);
-
-    useLayoutEffect(() => {
-        const element = textRef.current;
-        if (!element) return;
-
-        const desktop = window.matchMedia('(min-width: 1024px)');
-        const fit = () => {
-            element.style.fontSize = '';
-            if (desktop.matches) fitTextToWidth(element);
-        };
-        fit();
-        desktop.addEventListener('change', fit);
-        if (typeof ResizeObserver === 'undefined') return () => desktop.removeEventListener('change', fit);
-
-        const observer = new ResizeObserver(fit);
-        observer.observe(element);
-        if (element.parentElement) observer.observe(element.parentElement);
-        return () => {
-            observer.disconnect();
-            desktop.removeEventListener('change', fit);
-        };
-    }, [children]);
-
-    return <span ref={textRef} className={`block w-max whitespace-nowrap lg:w-full lg:overflow-hidden ${className ?? 'min-w-full'} lg:min-w-0`}>{children}</span>;
-}
+/** Cell text at its normal size; on desktop it is clipped when the column is too narrow and shown whole when the column expands. */
+const CELL_TEXT = 'block w-max whitespace-nowrap lg:w-full lg:min-w-0 lg:overflow-hidden';
 
 type ColumnLayout = { left: number; widths: number[]; needed: number[] };
 
@@ -158,18 +120,18 @@ export function fitColumnWidths(widths: readonly number[], available: number): n
     return widths.map(width => width * available / total);
 }
 
-/** Resting widths of the header cells and, per column, the width its widest cell needs to show its text unshrunk and unwrapped. */
+/** Resting widths of the header cells and, per column, the width its widest cell needs to show its text unwrapped. */
 function measureColumns(table: HTMLTableElement): ColumnLayout {
     const rows = [...table.rows];
     const widths = [...rows[0].cells].map(cell => cell.getBoundingClientRect().width);
     const needed = widths.map((width, index) => {
         const cells = rows.map(row => row.cells[index]).filter(Boolean);
         const spans = cells.flatMap(cell => [...cell.querySelectorAll<HTMLElement>('span')]);
-        const saved = spans.map(span => [span.style.fontSize, span.style.whiteSpace]);
-        // Undo FitText's shrink and the date sources' wrapping while measuring.
-        spans.forEach(span => { span.style.fontSize = ''; span.style.whiteSpace = 'nowrap'; });
+        const saved = spans.map(span => span.style.whiteSpace);
+        // Unwrap the date sources while measuring so each column reports the width of its text on one line.
+        spans.forEach(span => { span.style.whiteSpace = 'nowrap'; });
         const widest = Math.max(width, ...cells.map(cell => cell.scrollWidth + cell.offsetWidth - cell.clientWidth));
-        spans.forEach((span, i) => { [span.style.fontSize, span.style.whiteSpace] = saved[i]; });
+        spans.forEach((span, i) => { span.style.whiteSpace = saved[i]; });
         return widest;
     });
     return { left: table.getBoundingClientRect().left, widths, needed };
@@ -299,7 +261,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                     </colgroup>
                     <thead>
                         <tr className="h-12 bg-imperial-night text-imperial-gold border-b border-imperial-gold/60 text-xs sm:text-base uppercase tracking-wider imperial-title">
-                            {COLUMNS.map(({ key, label, fit }, index) => {
+                            {COLUMNS.map(({ key, label }, index) => {
                                 const shown = sort ?? DEFAULT_SORT;
                                 const active = shown.key === key ? shown.direction : undefined;
                                 return (
@@ -309,7 +271,7 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                             onClick={() => toggleSort(key)}
                                             className="flex w-full items-center gap-1 p-3 text-left uppercase tracking-wider hover:text-imperial-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:overflow-hidden"
                                         >
-                                            {fit ? <FitText>{label}</FitText> : label}
+                                            <span className={`${CELL_TEXT} min-w-full`}>{label}</span>
                                             {active ? <span data-sort-indicator aria-hidden="true" className="shrink-0 text-[0.7em] text-imperial-gold-light">{active === 'ascending' ? '▲' : '▼'}</span> : null}
                                         </button>
                                     </th>
@@ -338,20 +300,20 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                                 aria-disabled={isNavigating}
                                                 className="inline-flex w-max items-center gap-1.5 whitespace-nowrap text-imperial-ivory hover:text-imperial-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:flex lg:w-full lg:min-w-0 lg:max-w-full lg:overflow-hidden"
                                             >
-                                                <FitText className="lg:min-w-0 lg:flex-1">{indicator}</FitText>
+                                                <span className={`${CELL_TEXT} lg:flex-1`}>{indicator}</span>
                                                 <span aria-hidden="true" className="shrink-0 text-imperial-gold text-[10px] sm:text-xs border border-imperial-gold px-1 rounded">▼</span>
                                             </Link>
-                                        ) : <FitText>{indicator}</FitText>}
+                                        ) : <span className={`${CELL_TEXT} min-w-full`}>{indicator}</span>}
                                     </td>
                                     <td title={row.fuente} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 text-imperial-ivory lg:overflow-hidden">
-                                        <FitText>{source}</FitText>
+                                        <span className={`${CELL_TEXT} min-w-full`}>{source}</span>
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-gold font-bold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
-                                        <FitText>{row.daily ? 'Diaria' : row.fecha}</FitText>
+                                        <span className={`${CELL_TEXT} min-w-full`}>{row.daily ? 'Diaria' : row.fecha}</span>
                                         {row.fechaDescription && !row.daily ? <DateSource text={row.fechaDescription} /> : null}
                                     </td>
                                     <td className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
-                                        <FitText>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</FitText>
+                                        <span className={`${CELL_TEXT} min-w-full`}>{row.proximaFecha && !row.daily ? `${row.proximaFecha}${row.proximaEstimada ? '*' : ''}` : '-'}</span>
                                         {row.proximaFechaDescription && row.proximaFecha && !row.daily ? <DateSource text={row.proximaFechaDescription} /> : null}
                                     </td>
                                     <td title={row.referencia} className="p-2 sm:p-3 text-xs sm:text-sm lg:text-base text-imperial-cyan font-semibold whitespace-nowrap align-middle border-r border-imperial-gold/20 lg:overflow-hidden">
@@ -359,11 +321,11 @@ export default function IndicatorsTable({ data }: { data: Indicator[] }) {
                                             {...tooltipTrigger(row.referenceDescription)}
                                             className="block w-max min-w-full whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-imperial-gold lg:w-full lg:min-w-0 lg:overflow-hidden"
                                         >
-                                            <FitText>{reference}</FitText>
+                                            {reference}
                                         </span>
                                     </td>
                                     <td title={row.dato} className={`p-2 sm:p-3 text-xs sm:text-sm lg:text-base font-bold whitespace-nowrap align-middle lg:overflow-hidden ${row.trend === 'down' ? 'text-negative' : 'text-imperial-gold'}`}>
-                                        <FitText>{value}</FitText>
+                                        <span className={`${CELL_TEXT} min-w-full`}>{value}</span>
                                     </td>
                                 </tr>
                             );
