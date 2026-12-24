@@ -8,6 +8,7 @@ import RutasMap from '@/components/rutas/RutasMap';
 import { getRutasLargos, getRutasOfertas, getRutasRed, getRutasTramos } from '@/lib/db/rutas';
 import { getIndicatorDetailConfig } from '@/lib/indicator-detail-configs';
 import { UI_COLORS } from '@/lib/theme/colors';
+import { indicatorPath } from '@/lib/seo';
 
 export const revalidate = 21600;
 
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: IndicatorPageProps): Promise<
     return {
         title: indicator.indicador,
         description: `${indicator.dato} · ${indicator.fuente}`,
+        alternates: { canonical: indicatorPath(indicator.id) },
     };
 }
 

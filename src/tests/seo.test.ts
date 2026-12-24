@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const indicators = vi.hoisted(() => ({ getStoredIndicators: vi.fn(), getStoredIndicator: vi.fn() }));
+const rutasDb = vi.hoisted(() => ({ getRutasTramos: vi.fn(), getRutasLargos: vi.fn() }));
 
 vi.mock('@/lib/indicators', () => indicators);
+vi.mock('@/lib/db/rutas', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/db/rutas')>()), ...rutasDb }));
 vi.mock('@/lib/db/client', () => ({ sql: {} }));
 vi.mock('next/font/google', () => ({
     Cinzel: () => ({ variable: 'cinzel' }),
@@ -12,12 +14,18 @@ vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }));
 
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
+import { metadata as rootMetadata } from '@/app/layout';
+import { metadata as homeMetadata } from '@/app/page';
+import { metadata as adminMetadata } from '@/app/admin/page';
+import { generateMetadata } from '@/app/indicador/[id]/page';
 import { DEFAULT_CATALOG } from '@/lib/catalog/defaults';
 import { SITE_URL } from '@/lib/site';
 import type { Indicator } from '@/types';
 
 const inflacion: Indicator = { id: 'inflacion', indicador: 'Inflación (IPC)', referencia: '', dato: '1,5%', fecha: 'NOV 26', fuente: 'INDEC', sourceUrl: 'https://www.indec.gob.ar/', hasDetails: true };
 const rutas: Indicator = { id: 'rutas-nacionales', indicador: 'Rutas nacionales', referencia: '', dato: 'Sin tramos cargados', fecha: 'DIC 24', fuente: 'DNV', hasDetails: true };
+
+const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 describe('robots and sitemap', () => {
     it('allows the site, blocks admin and api, and points to the production sitemap', () => {
@@ -45,5 +53,21 @@ describe('robots and sitemap', () => {
         indicators.getStoredIndicators.mockRejectedValue(new Error('fetch failed'));
         const urls = (await sitemap()).map(entry => entry.url);
         expect(urls.slice(1).sort()).toEqual(DEFAULT_CATALOG.map(row => `${SITE_URL}/indicador/${row.id}`).sort());
+    });
+});
+
+describe('canonical and admin robots metadata', () => {
+    it('canonicalizes the home and sets the production metadata base', () => {
+        expect(homeMetadata.alternates?.canonical).toBe('/');
+        expect(String(rootMetadata.metadataBase)).toBe(`${SITE_URL}/`);
+    });
+
+    it('canonicalizes indicator pages to the clean path, ignoring query params', async () => {
+        indicators.getStoredIndicator.mockResolvedValue(inflacion);
+        expect((await generateMetadata(params('inflacion'))).alternates?.canonical).toBe('/indicador/inflacion');
+    });
+
+    it('marks /admin as noindex, nofollow', () => {
+        expect(adminMetadata.robots).toEqual({ index: false, follow: false });
     });
 });

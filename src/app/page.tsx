@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
 import { getIndicators } from '@/lib/indicators';
 import IndicatorsTable from '@/components/IndicatorsTable';
 import FeedbackButton from '@/components/FeedbackButton';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export const revalidate = 21600; // 6 hours
 
