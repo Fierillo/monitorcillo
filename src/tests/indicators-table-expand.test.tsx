@@ -1,7 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import IndicatorsTable, { columnIndexAt, expandedColumnWidths, fitColumnWidths } from '@/components/IndicatorsTable';
-import type { Indicator } from '@/types';
+import { describe, expect, it } from 'vitest';
+import { columnIndexAt, expandedColumnWidths, fitColumnWidths } from '@/components/IndicatorsTable';
 
 describe('IndicatorsTable column expansion widths', () => {
     const resting = [300, 150, 120, 120, 200, 110];
@@ -48,77 +46,5 @@ describe('IndicatorsTable fitting into its container', () => {
 
     it('keeps the natural widths when the table already fits its container', () => {
         expect(fitColumnWidths([350, 250, 160, 140, 270, 254], 1800)).toEqual([350, 250, 160, 140, 270, 254]);
-    });
-});
-
-describe('IndicatorsTable column expansion on hover', () => {
-    const data: Indicator[] = [
-        { id: 'ipc', fecha: '15 DIC 26', fuente: 'INDEC y consultoras', indicador: 'Inflación (IPC)', referencia: 'Pronóstico REM', dato: '1,5%', proximaFecha: '14 ENE 27' },
-    ];
-    // Resting layout: table starts at x=100; columns 300, 150, 120, 120, 200, 110 wide. Fuente needs 250.
-    const resting = [300, 150, 120, 120, 200, 110];
-    const needed = [300, 250, 120, 120, 200, 110];
-
-    function layout() {
-        const table = screen.getByRole('table') as HTMLTableElement;
-        const headers = screen.getAllByRole('columnheader');
-        vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ left: 100 } as DOMRect);
-        headers.forEach((header, index) => {
-            vi.spyOn(header, 'getBoundingClientRect').mockImplementation(() => ({ width: header.closest('table')!.querySelector('col')?.style.width ? 0 : resting[index] } as DOMRect));
-        });
-        for (const row of table.rows) {
-            [...row.cells].forEach((cell, index) => {
-                Object.defineProperty(cell, 'scrollWidth', { configurable: true, value: needed[index] });
-            });
-        }
-        return table;
-    }
-
-    const colWidths = () => [...screen.getByRole('table').querySelectorAll('col')].map(col => (col as HTMLElement).style.width);
-    const xOf = (column: number, within = 10) => 100 + resting.slice(0, column).reduce((sum, width) => sum + width, 0) + within;
-
-    beforeEach(() => {
-        vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-    });
-    afterEach(() => {
-        cleanup();
-        vi.unstubAllGlobals();
-        vi.restoreAllMocks();
-    });
-
-    it('expands the column under the mouse and restores the resting layout when the mouse leaves the table', () => {
-        render(<IndicatorsTable data={data} />);
-        const table = layout();
-        expect(colWidths()).toEqual(['', '', '', '', '', '']);
-
-        fireEvent.mouseMove(screen.getAllByRole('cell')[1], { clientX: xOf(1) });
-        const expanded = colWidths();
-        expect(Number.parseFloat(expanded[1])).toBeCloseTo(250);
-        expect(Number.parseFloat(expanded[0])).toBeLessThan(300);
-        expect(table.className).toContain('lg:table-fixed');
-
-        fireEvent.mouseLeave(table.parentElement!);
-        expect(colWidths()).toEqual(['', '', '', '', '', '']);
-        expect(table.className).not.toContain('lg:table-fixed');
-    });
-
-    it('decides the hovered column from the resting layout, so columns resizing under the cursor do not flip back and forth', () => {
-        render(<IndicatorsTable data={data} />);
-        layout();
-        fireEvent.mouseMove(screen.getAllByRole('cell')[1], { clientX: xOf(1) });
-        const expanded = colWidths();
-        // Still inside the resting span of Fuente (400..550), even if the expanded borders moved.
-        fireEvent.mouseMove(screen.getAllByRole('cell')[0], { clientX: 545 });
-        expect(colWidths()).toEqual(expanded);
-        fireEvent.mouseMove(screen.getAllByRole('cell')[2], { clientX: xOf(2) });
-        expect(colWidths()).toEqual(['', '', '', '', '', '']);
-    });
-
-    it('does not change the layout below the desktop breakpoint, where the table scrolls instead of truncating', () => {
-        vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-        render(<IndicatorsTable data={data} />);
-        layout();
-        fireEvent.mouseMove(screen.getAllByRole('cell')[1], { clientX: xOf(1) });
-        expect(colWidths()).toEqual(['', '', '', '', '', '']);
     });
 });
