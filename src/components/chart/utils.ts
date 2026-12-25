@@ -482,7 +482,7 @@ export function ticksForRange({ min, max, allNonNegative }: ReturnType<typeof ax
     if (fixedDivisions) return createRoundTicks(min, max, fixedDivisions);
 
     const targetDivisions = valueFormat === 'millions' ? 12 : 8;
-    const step = niceStep((max - min) / targetDivisions);
+    const step = roundStep((max - min) / targetDivisions);
     const start = allNonNegative ? Math.max(0, Math.floor(min / step) * step) : Math.floor(min / step) * step;
     const end = Math.ceil(max / step) * step;
     const ticks: number[] = [];
@@ -493,14 +493,4 @@ export function ticksForRange({ min, max, allNonNegative }: ReturnType<typeof ax
 
     if (ticks.length < 2) return [min, max];
     return ticks;
-}
-
-function niceStep(rawStep: number): number {
-    if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
-    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-    const residual = rawStep / magnitude;
-    if (residual <= 1) return magnitude;
-    if (residual <= 2) return 2 * magnitude;
-    if (residual <= 5) return 5 * magnitude;
-    return 10 * magnitude;
 }

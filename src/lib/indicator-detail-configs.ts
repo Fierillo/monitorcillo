@@ -709,12 +709,12 @@ async function emisionConfig(indicator: Indicator): Promise<DetailConfig> {
         { key: 'Licitaciones_POS', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'EfectoTesoro_POS', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'OtrosBCRA_POS', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', transparentTooltip: true, preliminaryKey: 'preliminary' },
-        { key: 'Encajes_POS', name: 'Encajes', color: SERIES_PALETTE.grey, type: 'bar', stackId: 'stack', legendKey: 'encajes', transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'Encajes_POS', name: 'Encajes', color: SEMANTIC_COLORS.muted, type: 'bar', stackId: 'stack', legendKey: 'encajes', transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'BCRA_NEG', name: 'BCRA', color: SERIES_PALETTE.goldVivid, type: 'bar', stackId: 'stack', legendKey: 'bcra', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'Licitaciones_NEG', name: 'Licitaciones', color: SERIES_PALETTE.blueDark, type: 'bar', stackId: 'stack', legendKey: 'licitaciones', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'EfectoTesoro_NEG', name: 'Efecto Tesoro', color: SERIES_PALETTE.purpleMuted, type: 'bar', stackId: 'stack', legendKey: 'efecto_tesoro', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
         { key: 'OtrosBCRA_NEG', name: 'Otros BCRA', color: SERIES_PALETTE.teal, type: 'bar', stackId: 'stack', legendKey: 'otros_bcra', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
-        { key: 'Encajes_NEG', name: 'Encajes', color: SERIES_PALETTE.grey, type: 'bar', stackId: 'stack', legendKey: 'encajes', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
+        { key: 'Encajes_NEG', name: 'Encajes', color: SEMANTIC_COLORS.muted, type: 'bar', stackId: 'stack', legendKey: 'encajes', hideInLegend: true, transparentTooltip: true, preliminaryKey: 'preliminary' },
     ];
     const methodology = [
         { title: 'BCRA (Divisas)', description: 'Compra y venta de USD (var. 78) al tipo de cambio minorista (var. 4).' },

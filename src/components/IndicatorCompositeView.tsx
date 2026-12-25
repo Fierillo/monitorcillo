@@ -272,28 +272,23 @@ export default function IndicatorCompositeView({
         </div>
     ) : null;
 
+    const currentHighlights = () => new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(activeKey => validAreaKeys.has(activeKey)));
+    const persistHighlights = (next: ReadonlySet<string>) => persistChartConfig({
+        highlightedAreasByView: { ...Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])), [activeViewId]: [...next] },
+    });
+
     const handleToggleHighlight = (key: string) => {
-        const next = new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(activeKey => validAreaKeys.has(activeKey)));
+        const next = currentHighlights();
         if (next.has(key)) next.delete(key);
         else next.add(key);
-        persistChartConfig({
-            highlightedAreasByView: {
-                ...Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])),
-                [activeViewId]: [...next],
-            },
-        });
+        persistHighlights(next);
     };
 
     const handleHideSeries = (key: string) => {
-        const current = new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(activeKey => validAreaKeys.has(activeKey)));
+        const current = currentHighlights();
         const next = hideSeries(current, key, [...validAreaKeys]);
         if (next === current) return;
-        persistChartConfig({
-            highlightedAreasByView: {
-                ...Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])),
-                [activeViewId]: [...next],
-            },
-        });
+        persistHighlights(next);
     };
 
     const crosshairFromChartState = (state: ChartClickState | null, locked: boolean): ChartCrosshairState | null => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SERIES_PALETTE } from '@/lib/theme/colors';
+import { SEMANTIC_COLORS } from '@/lib/theme/colors';
 import type { Indicator } from '@/types';
 
 const storage = vi.hoisted(() => ({ getIndicatorData: vi.fn() }));
@@ -153,7 +153,7 @@ describe('emisión Encajes bar', () => {
             ['Encajes_NEG', 'bar', 'stack', 'encajes', 'preliminary', true],
         ]);
         expect(new Set(encajes.map(area => area.color)).size).toBe(1);
-        expect(Object.values(SERIES_PALETTE)).toContain(encajes[0].color);
+        expect(encajes[0].color).toBe(SEMANTIC_COLORS.muted);
         const others = c?.areas?.filter(area => area.type === 'bar' && area.name !== 'Encajes').map(area => area.color) ?? [];
         expect(others).not.toContain(encajes[0].color);
         expect(c?.methodology?.some(note => note.title === 'Encajes' && /19/.test(note.description) && /leyenda/i.test(note.description))).toBe(true);

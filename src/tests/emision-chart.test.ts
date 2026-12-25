@@ -166,7 +166,7 @@ describe('prepareEmisionChartData weekly reserves variation', () => {
             day('2026-12-11', 1, 145),
         ]);
 
-        expect(chart.map(week => [week.iso_fecha, week.varEncajes])).toEqual([['2026-12-04', 20], ['2026-12-11', 25]]);
+        expect(chart.map(week => [week.iso_fecha, week.Encajes_POS, week.Encajes_NEG])).toEqual([['2026-12-04', null, -20], ['2026-12-11', null, -25]]);
     });
 
     it('skips days without a reserves figure (holidays, weekends), so the week still sums the changes between the stocks that exist', () => {
@@ -182,7 +182,7 @@ describe('prepareEmisionChartData weekly reserves variation', () => {
             day('2026-01-12', 1, 140),
         ]);
 
-        expect(chart.map(week => [week.iso_fecha, week.varEncajes])).toEqual([['2026-01-02', 0], ['2026-01-09', 25], ['2026-01-12', 15]]);
+        expect(chart.map(week => [week.iso_fecha, week.Encajes_POS, week.Encajes_NEG])).toEqual([['2026-01-02', null, null], ['2026-01-09', null, -25], ['2026-01-12', null, -15]]);
     });
 
     it('leaves the weekly variation null when no day of the week has a reserves figure', () => {
@@ -193,7 +193,7 @@ describe('prepareEmisionChartData weekly reserves variation', () => {
             day('2026-12-08', null, null, { 'Efecto Tesoro': null, 'Otros BCRA': null, ACUMULADO: null }),
         ]);
 
-        expect(chart.map(week => week.varEncajes)).toEqual([30, null]);
+        expect(chart.map(week => [week.Encajes_POS, week.Encajes_NEG])).toEqual([[null, -30], [null, null]]);
     });
 
     it('computes the variation of a preliminary week too, while marking it preliminary', () => {
@@ -202,7 +202,7 @@ describe('prepareEmisionChartData weekly reserves variation', () => {
             day('2026-12-07', null, 150, { 'Efecto Tesoro': null, 'Otros BCRA': null, ACUMULADO: null }),
         ]);
 
-        expect(chart.map(week => [week.preliminary, week.varEncajes])).toEqual([[false, 0], [true, 50]]);
+        expect(chart.map(week => [week.preliminary, week.Encajes_POS, week.Encajes_NEG])).toEqual([[false, null, null], [true, null, -50]]);
     });
 });
 
@@ -219,10 +219,10 @@ describe('prepareEmisionChartData Encajes bar', () => {
             day('2026-12-14', 110),
         ]);
 
-        expect(chart.map(week => [week.varEncajes, week.Encajes_POS, week.Encajes_NEG])).toEqual([
-            [30, null, -30],
-            [-20, 20, null],
-            [0, null, null],
+        expect(chart.map(week => [week.Encajes_POS, week.Encajes_NEG])).toEqual([
+            [null, -30],
+            [20, null],
+            [null, null],
         ]);
         expect(chart.every(week => !Object.is(week.Encajes_POS, -0) && !Object.is(week.Encajes_NEG, -0))).toBe(true);
     });
@@ -234,6 +234,6 @@ describe('prepareEmisionChartData Encajes bar', () => {
             day('2026-12-07', null, { 'Efecto Tesoro': null, 'Otros BCRA': null, TOTAL: null, ACUMULADO: null }),
         ]);
 
-        expect(chart.map(week => [week.varEncajes, week.Encajes_POS, week.Encajes_NEG])).toEqual([[30, null, -30], [null, null, null]]);
+        expect(chart.map(week => [week.Encajes_POS, week.Encajes_NEG])).toEqual([[null, -30], [null, null]]);
     });
 });
