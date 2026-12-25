@@ -1,4 +1,4 @@
-import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
+import type { AreaConfig, ChartAxisDomain, YAxisConfig, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
 
 
 export const SPANISH_MONTHS: Record<string, string> = {
@@ -445,4 +445,65 @@ export function xTickSpacingPx(fontSize: number, labels: string[]): number {
 export function targetXTickCount(chartWidth: number, axisMargins = 0, spacing = MIN_X_TICK_SPACING_PX): number {
     const availableWidth = Math.max(0, chartWidth - axisMargins);
     return Math.max(2, Math.floor(availableWidth / Math.max(1, spacing)) + 1);
+}
+
+export type AxisRangeInput = { visibleData: ChartDataRow[]; areas: AreaConfig[]; highlightedAreas: Set<string>; referenceLines: ChartReferenceLine[]; leftAxisDomain: ChartAxisDomain; secondaryYAxis?: YAxisConfig };
+
+export function axisTickRange(props: AxisRangeInput, axisId: 'left' | 'right', includeZero: boolean): { min: number; max: number; allNonNegative: boolean; hasValues: boolean } {
+    const axisValues = (highlightedAreas?: Set<string>) => {
+        const collected = collectAxisExtentValues(props.visibleData, props.areas, { yAxisId: axisId, highlightedAreas });
+        if (axisId === 'left') collected.push(...props.referenceLines.map(reference => reference.value));
+        return collected;
+    };
+    let values = axisValues(props.highlightedAreas);
+    // The legend selection hid every series of this axis: keep the axis on its own series instead of the empty [0, 1] fallback.
+    if (values.length === 0 && props.highlightedAreas.size > 0) values = axisValues();
+
+    const domain = axisId === 'left' ? props.leftAxisDomain : props.secondaryYAxis?.domain;
+    const fixedDomain = Array.isArray(domain) && typeof domain[0] === 'number' && typeof domain[1] === 'number' ? [domain[0], domain[1]] as const : null;
+    if (values.length === 0 && !fixedDomain) return { min: 0, max: 1, allNonNegative: true, hasValues: false };
+
+    const allNonNegative = values.every((value) => value >= 0);
+    const dataMin = Math.min(...values);
+    const dataMax = Math.max(...values);
+    const range = dataMax - dataMin;
+    const padding = range === 0 ? 1 : range * 0.05;
+    let min = allNonNegative ? Math.max(0, dataMin - padding) : dataMin - padding;
+    let max = dataMax + padding;
+
+    if (fixedDomain) {
+        [min, max] = fixedDomain;
+    } else if (includeZero) {
+        min = Math.min(0, min);
+        max = Math.max(0, max);
+    }
+
+    return { min, max, allNonNegative, hasValues: true };
+}
+
+export function ticksForRange({ min, max, allNonNegative }: ReturnType<typeof axisTickRange>, valueFormat: ValueFormat, fixedDivisions?: number): number[] {
+    if (fixedDivisions) return createRoundTicks(min, max, fixedDivisions);
+
+    const targetDivisions = valueFormat === 'millions' ? 12 : 8;
+    const step = niceStep((max - min) / targetDivisions);
+    const start = allNonNegative ? Math.max(0, Math.floor(min / step) * step) : Math.floor(min / step) * step;
+    const end = Math.ceil(max / step) * step;
+    const ticks: number[] = [];
+
+    for (let value = start; value <= end + step / 2; value += step) {
+        ticks.push(Number(value.toPrecision(12)));
+    }
+
+    if (ticks.length < 2) return [min, max];
+    return ticks;
+}
+
+function niceStep(rawStep: number): number {
+    if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const residual = rawStep / magnitude;
+    if (residual <= 1) return magnitude;
+    if (residual <= 2) return 2 * magnitude;
+    if (residual <= 5) return 5 * magnitude;
+    return 10 * magnitude;
 }

@@ -17,7 +17,7 @@ import CustomLegend from '../chart/CustomLegend';
 import MobileRangePicker from '../chart/MobileRangePicker';
 import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-tooltip-store';
 import MethodologySection from '../chart/MethodologySection';
-import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, collectAxisExtentValues, createRoundTicks, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
+import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
 import { desktopExportLayout } from '../chart/export-layout';
 import type { ChartLayout } from '../chart/utils';
 import { UI_COLORS, withAlpha } from '@/lib/theme/colors';
@@ -120,6 +120,11 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
     const [hoverTooltipStore] = useState(createHoverTooltipStore);
     const [isControlPressed, setIsControlPressed] = useState(false);
     const renderedAreas = useMemo(() => activeAreas(props.areas, props.highlightedAreas), [props.areas, props.highlightedAreas]);
+    const { visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis } = props;
+    const rightAxisHasValues = useMemo(
+        () => !secondaryYAxis || axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'right', false).hasValues,
+        [visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis],
+    );
     const layout = useMemo(() => chartLayout({
         areas: renderedAreas,
         count: props.visibleData.length,
@@ -241,7 +246,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                     ) : null}
                 </div>
             </div>
-            {!props.isMobile && props.secondaryYAxis && <AxisLabel label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}
+            {!props.isMobile && props.secondaryYAxis && rightAxisHasValues && <AxisLabel label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}
         </div>
     );
 }
@@ -292,6 +297,7 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
 
     const leftDomain = useMemo<[number, number]>(() => [leftTicks[0], leftTicks.at(-1) ?? 0], [leftTicks]);
     const rightDomain = useMemo<[number, number]>(() => [rightTicks[0], rightTicks.at(-1) ?? 0], [rightTicks]);
+    const hideRightAxis = props.isMobile || !rightRange.hasValues;
 
     const xAxisHeight = props.isMobile ? 32 : 30;
     const xTickFontSize = props.isMobile ? 9 : 10;
@@ -512,7 +518,7 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
                 tickMargin={props.isMobile ? 6 : 4}
             />
             <YAxis orientation="left" stroke={UI_COLORS.imperialGold} tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile} />
-            {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || UI_COLORS.imperialCyan} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={props.isMobile} />}
+            {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || UI_COLORS.imperialCyan} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={hideRightAxis} />}
             {props.secondaryYAxis ? leftTicks.map(tick => <ReferenceLine key={`tick-grid-${tick}`} y={tick} yAxisId="left" stroke={UI_COLORS.white} strokeOpacity={0.35} strokeWidth={0.5} />) : null}
             {backgroundReferenceLines.map((reference, index) => renderReferenceLine(reference, reference.label ?? `${reference.value}-${index}`))}
             {renderedAreas.map(areaConfig => <ChartSeries key={areaConfig.key} areaConfig={areaConfig} props={props} animate={areaConfig.type === 'bar' ? animateBars : animateLines} />)}
@@ -653,64 +659,6 @@ function ChartCrosshair({ crosshair, width, height, onUnlock, isControlPressed }
             {crosshair.locked && !isControlPressed ? <line x1={0} x2={width} y1={crosshair.y} y2={crosshair.y} stroke={withAlpha(UI_COLORS.white, 0.01)} strokeWidth={14} pointerEvents="stroke" {...interactionProps} /> : null}
         </g>
     );
-}
-
-type AxisRangeInput = Pick<ChartRenderProps, 'visibleData' | 'areas' | 'highlightedAreas' | 'referenceLines' | 'leftAxisDomain' | 'secondaryYAxis'>;
-
-function axisTickRange(props: AxisRangeInput, axisId: 'left' | 'right', includeZero: boolean): { min: number; max: number; allNonNegative: boolean } {
-    const values = collectAxisExtentValues(props.visibleData, props.areas, {
-        yAxisId: axisId,
-        highlightedAreas: props.highlightedAreas,
-    });
-    if (axisId === 'left') values.push(...props.referenceLines.map(reference => reference.value));
-
-    if (values.length === 0) return { min: 0, max: 1, allNonNegative: true };
-
-    const allNonNegative = values.every((value) => value >= 0);
-    const dataMin = Math.min(...values);
-    const dataMax = Math.max(...values);
-    const range = dataMax - dataMin;
-    const padding = range === 0 ? 1 : range * 0.05;
-    let min = allNonNegative ? Math.max(0, dataMin - padding) : dataMin - padding;
-    let max = dataMax + padding;
-
-    const domain = axisId === 'left' ? props.leftAxisDomain : props.secondaryYAxis?.domain;
-    if (Array.isArray(domain) && typeof domain[0] === 'number' && typeof domain[1] === 'number') {
-        min = domain[0];
-        max = domain[1];
-    } else if (includeZero) {
-        min = Math.min(0, min);
-        max = Math.max(0, max);
-    }
-
-    return { min, max, allNonNegative };
-}
-
-function ticksForRange({ min, max, allNonNegative }: ReturnType<typeof axisTickRange>, valueFormat: ValueFormat, fixedDivisions?: number): number[] {
-    if (fixedDivisions) return createRoundTicks(min, max, fixedDivisions);
-
-    const targetDivisions = valueFormat === 'millions' ? 12 : 8;
-    const step = niceStep((max - min) / targetDivisions);
-    const start = allNonNegative ? Math.max(0, Math.floor(min / step) * step) : Math.floor(min / step) * step;
-    const end = Math.ceil(max / step) * step;
-    const ticks: number[] = [];
-
-    for (let value = start; value <= end + step / 2; value += step) {
-        ticks.push(Number(value.toPrecision(12)));
-    }
-
-    if (ticks.length < 2) return [min, max];
-    return ticks;
-}
-
-function niceStep(rawStep: number): number {
-    if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
-    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-    const residual = rawStep / magnitude;
-    if (residual <= 1) return magnitude;
-    if (residual <= 2) return 2 * magnitude;
-    if (residual <= 5) return 5 * magnitude;
-    return 10 * magnitude;
 }
 
 function CrosshairTooltip({ crosshair, areas, valueFormat, sortedData, chartWidth, chartHeight, showTotal, compact, isCapturing }: { crosshair: ChartCrosshairState; areas: AreaConfig[]; valueFormat: ValueFormat; sortedData: ChartDataRow[]; chartWidth: number; chartHeight: number; showTotal: boolean; compact: boolean; isCapturing: boolean }) {
