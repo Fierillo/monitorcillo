@@ -66,6 +66,10 @@ function formatBaseDate(date: string): string {
     return `${labels[Number(month) - 1]}-${year.slice(-2)}`;
 }
 
+function serializeHighlights(byView: Record<string, ReadonlySet<string>>): Record<string, string[]> {
+    return Object.fromEntries(Object.entries(byView).map(([viewId, keys]) => [viewId, [...keys]]));
+}
+
 const EMPTY_REFERENCE_LINES: ChartReferenceLine[] = [];
 
 async function addImagePadding(dataUrl: string, horizontalPadding: number, verticalPadding: number, backgroundColor: string) {
@@ -166,7 +170,7 @@ export default function IndicatorCompositeView({
     const persistChartConfig = (patch: Partial<PersistedChartConfig>) => {
         writeStoredConfig(storageKey, {
             selectedViewId,
-            highlightedAreasByView: Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])),
+            highlightedAreasByView: serializeHighlights(highlightedAreasByView),
             rangeByView: storedConfig?.rangeByView,
             baseDateByView,
             ...patch,
@@ -272,20 +276,19 @@ export default function IndicatorCompositeView({
         </div>
     ) : null;
 
-    const currentHighlights = () => new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(activeKey => validAreaKeys.has(activeKey)));
     const persistHighlights = (next: ReadonlySet<string>) => persistChartConfig({
-        highlightedAreasByView: { ...Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])), [activeViewId]: [...next] },
+        highlightedAreasByView: { ...serializeHighlights(highlightedAreasByView), [activeViewId]: [...next] },
     });
 
     const handleToggleHighlight = (key: string) => {
-        const next = currentHighlights();
+        const next = new Set(highlightedAreas);
         if (next.has(key)) next.delete(key);
         else next.add(key);
         persistHighlights(next);
     };
 
     const handleHideSeries = (key: string) => {
-        const current = currentHighlights();
+        const current = highlightedAreas;
         const next = hideSeries(current, key, [...validAreaKeys]);
         if (next === current) return;
         persistHighlights(next);
