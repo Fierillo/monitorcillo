@@ -61,6 +61,7 @@ type Props = {
     onDownloadChart: () => void;
     onSelectMonth: (month: string | null) => void;
     onToggleHighlight: (key: string) => void;
+    onHideSeries?: (key: string) => void;
     onCrosshairClick: (state: ChartClickState | null) => void;
     onCrosshairUnlock: () => void;
 };
@@ -81,8 +82,14 @@ export default function CompositeChartCard({ captureRef, chartContainerRef, ...c
                 <div ref={captureRef} className="flex-1 flex flex-col bg-imperial-blue overflow-hidden" style={captureStyle} tabIndex={-1}>
                     {renderProps.isCapturing ? <ExportHeader title={renderProps.title} subtitle={renderProps.subtitle} /> : null}
                     <ChartHeader onDownloadChart={renderProps.onDownloadChart} isCapturing={renderProps.isCapturing} viewSelector={renderProps.viewSelector} extraControl={<>{renderProps.rangeResetControl}{renderProps.rangeSelectControl}</>} />
-                    <ChartCanvas {...renderProps} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} />
-                    <CustomLegend areas={renderProps.areas} highlightedAreas={renderProps.highlightedAreas} onToggleHighlight={renderProps.onToggleHighlight} compact={renderProps.isCapturing} />
+                    <ChainsawArea isCapturing={renderProps.isCapturing}>
+                        {isControlPressed => (
+                            <>
+                                <ChartCanvas {...renderProps} isControlPressed={isControlPressed} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} />
+                                <CustomLegend areas={renderProps.areas} highlightedAreas={renderProps.highlightedAreas} onToggleHighlight={renderProps.onToggleHighlight} onHideSeries={renderProps.onHideSeries} compact={renderProps.isCapturing} />
+                            </>
+                        )}
+                    </ChainsawArea>
                     <MethodologySection methodology={renderProps.methodology} forceOpen={renderProps.isCapturing} />
                     {renderProps.isCapturing ? <ExportFooter /> : null}
                 </div>
@@ -115,11 +122,78 @@ function ChartHeader({ onDownloadChart, isCapturing, viewSelector, extraControl 
     );
 }
 
-function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRenderProps & { chartContainerRef: React.RefObject<HTMLDivElement | null>; scrollViewportRef: React.RefObject<HTMLDivElement | null> }) {
+function ChainsawArea({ isCapturing, children }: { isCapturing: boolean; children: (isControlPressed: boolean) => ReactNode }) {
     const chainsawCursorRef = useRef<HTMLImageElement | null>(null);
     const pointerPositionRef = useRef<{ left: number; top: number } | null>(null);
-    const [hoverTooltipStore] = useState(createHoverTooltipStore);
     const [isControlPressed, setIsControlPressed] = useState(false);
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Control') setIsControlPressed(true);
+        };
+        const handleKeyUp = (event: KeyboardEvent) => {
+            if (event.key === 'Control') setIsControlPressed(false);
+        };
+        const handleBlur = () => setIsControlPressed(false);
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        window.addEventListener('blur', handleBlur);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+            window.removeEventListener('blur', handleBlur);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!isControlPressed || !chainsawCursorRef.current || !pointerPositionRef.current) return;
+        chainsawCursorRef.current.style.left = `${pointerPositionRef.current.left}px`;
+        chainsawCursorRef.current.style.top = `${pointerPositionRef.current.top}px`;
+        chainsawCursorRef.current.style.visibility = 'visible';
+    }, [isControlPressed]);
+
+    return (
+        <div
+            className={`relative flex flex-1 flex-col ${isControlPressed && !isCapturing ? 'chainsaw-cursor' : ''}`}
+            onPointerMove={(event) => {
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const position = {
+                    left: event.clientX - bounds.left - 1,
+                    top: event.clientY - bounds.top - 10,
+                };
+                pointerPositionRef.current = position;
+                const cursor = chainsawCursorRef.current;
+                if (!cursor) return;
+                cursor.style.left = `${position.left}px`;
+                cursor.style.top = `${position.top}px`;
+                cursor.style.visibility = 'visible';
+            }}
+            onPointerLeave={() => {
+                pointerPositionRef.current = null;
+                if (chainsawCursorRef.current) chainsawCursorRef.current.style.visibility = 'hidden';
+            }}
+        >
+            {children(isControlPressed)}
+            {isControlPressed && !isCapturing ? (
+                <Image
+                    ref={chainsawCursorRef}
+                    src="/chainsaw-cursor.svg"
+                    alt=""
+                    aria-hidden
+                    width={24}
+                    height={24}
+                    unoptimized
+                    draggable={false}
+                    className="pointer-events-none absolute z-30 select-none"
+                    style={{ left: 0, top: 0, visibility: 'hidden' }}
+                />
+            ) : null}
+        </div>
+    );
+}
+
+function ChartCanvas({ chartContainerRef, scrollViewportRef, isControlPressed, ...props }: ChartRenderProps & { isControlPressed: boolean; chartContainerRef: React.RefObject<HTMLDivElement | null>; scrollViewportRef: React.RefObject<HTMLDivElement | null> }) {
+    const [hoverTooltipStore] = useState(createHoverTooltipStore);
     const renderedAreas = useMemo(() => activeAreas(props.areas, props.highlightedAreas), [props.areas, props.highlightedAreas]);
     const { visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis } = props;
     const leftRange = useMemo(
@@ -148,32 +222,6 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
         ? { outline: 'none' as const, width: exportLayout.chartSize.width, height: exportLayout.chartSize.height }
         : { outline: 'none' as const, width: '100%' };
 
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Control') setIsControlPressed(true);
-        };
-        const handleKeyUp = (event: KeyboardEvent) => {
-            if (event.key === 'Control') setIsControlPressed(false);
-        };
-        const handleBlur = () => setIsControlPressed(false);
-
-        window.addEventListener('keydown', handleKeyDown);
-        window.addEventListener('keyup', handleKeyUp);
-        window.addEventListener('blur', handleBlur);
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('keyup', handleKeyUp);
-            window.removeEventListener('blur', handleBlur);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!isControlPressed || !chainsawCursorRef.current || !pointerPositionRef.current) return;
-        chainsawCursorRef.current.style.left = `${pointerPositionRef.current.left}px`;
-        chainsawCursorRef.current.style.top = `${pointerPositionRef.current.top}px`;
-        chainsawCursorRef.current.style.visibility = 'visible';
-    }, [isControlPressed]);
-
     return (
         <div className={`flex-1 flex flex-row relative ${props.forceDesktopLayout ? '' : 'min-h-[300px] sm:min-h-[500px]'} ${props.isMobile && props.axisModeSelector ? 'pt-12' : ''} overflow-visible`} style={props.forceDesktopLayout ? { ...captureCanvasStyle, minHeight: exportLayout.chartSize.height } : captureCanvasStyle}>
             {props.isMobile && props.axisModeSelector && !props.isCapturing ? <div className="no-capture absolute left-1/2 top-0 z-10 flex -translate-x-1/2 flex-col items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest text-imperial-gold"><span>{props.yAxisLabel}</span>{props.axisModeSelector}</div> : null}
@@ -185,26 +233,9 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
             >
                 <div
                     ref={chartContainerRef}
-                    className={`relative h-full ${props.isMobile ? 'overflow-visible' : 'overflow-hidden'} ${isControlPressed && !props.isCapturing ? 'chainsaw-cursor' : ''}`}
+                    className={`relative h-full ${props.isMobile ? 'overflow-visible' : 'overflow-hidden'}`}
                     style={captureChartStyle}
                     tabIndex={-1}
-                    onPointerMove={(event) => {
-                        const bounds = event.currentTarget.getBoundingClientRect();
-                        const position = {
-                            left: event.clientX - bounds.left - 1,
-                            top: event.clientY - bounds.top - 10,
-                        };
-                        pointerPositionRef.current = position;
-                        const cursor = chainsawCursorRef.current;
-                        if (!cursor) return;
-                        cursor.style.left = `${position.left}px`;
-                        cursor.style.top = `${position.top}px`;
-                        cursor.style.visibility = 'visible';
-                    }}
-                    onPointerLeave={() => {
-                        pointerPositionRef.current = null;
-                        if (chainsawCursorRef.current) chainsawCursorRef.current.style.visibility = 'hidden';
-                    }}
                 >
                     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center select-none"><span className={`watermark text-imperial-gold/21 font-sans font-bold uppercase tracking-[0.5em] ${props.isCapturing ? 'text-4xl' : 'text-xl sm:text-4xl'}`}>@fierillo</span></div>
                     {props.rangeSelection && !props.isCapturing ? <MobileRangePicker
@@ -235,20 +266,6 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                         />
                     ) : null}
                     {shownCrosshair?.locked && shownCrosshair.label ? <CrosshairTooltip crosshair={shownCrosshair} areas={renderedAreas} valueFormat={props.valueFormat} sortedData={props.sortedData} chartWidth={props.chartSize.width} chartHeight={props.chartSize.height} showTotal={props.showTooltipTotal} compact={props.isMobile} isCapturing={props.isCapturing} /> : null}
-                    {isControlPressed && !props.isCapturing ? (
-                        <Image
-                            ref={chainsawCursorRef}
-                            src="/chainsaw-cursor.svg"
-                            alt=""
-                            aria-hidden
-                            width={24}
-                            height={24}
-                            unoptimized
-                            draggable={false}
-                            className="pointer-events-none absolute z-30 select-none"
-                            style={{ left: 0, top: 0, visibility: 'hidden' }}
-                        />
-                    ) : null}
                 </div>
             </div>
             {!props.isMobile && props.secondaryYAxis && <AxisLabel hidden={!rightRange.hasValues} label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}

@@ -8,6 +8,7 @@ import CompositeChartCard from './indicators/CompositeChartCard';
 import IndicatorHeader from './IndicatorHeader';
 import LoadingModal from './LoadingModal';
 import { resolveChartHoverPoint } from './chart/utils';
+import { hideSeries } from './chart/seriesInteraction';
 import { useCompositeChartData } from './chart/useCompositeChartData';
 import { desktopExportLayout } from './chart/export-layout';
 import { useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
@@ -283,6 +284,18 @@ export default function IndicatorCompositeView({
         });
     };
 
+    const handleHideSeries = (key: string) => {
+        const current = new Set([...(highlightedAreasByView[activeViewId] ?? [])].filter(activeKey => validAreaKeys.has(activeKey)));
+        const next = hideSeries(current, key, [...validAreaKeys]);
+        if (next === current) return;
+        persistChartConfig({
+            highlightedAreasByView: {
+                ...Object.fromEntries(Object.entries(highlightedAreasByView).map(([viewId, keys]) => [viewId, [...keys]])),
+                [activeViewId]: [...next],
+            },
+        });
+    };
+
     const crosshairFromChartState = (state: ChartClickState | null, locked: boolean): ChartCrosshairState | null => {
         const hoverPoint = resolveChartHoverPoint(state, visibleData);
         if (!hoverPoint) return null;
@@ -408,7 +421,7 @@ export default function IndicatorCompositeView({
                         onCommit: handleRangeCommit,
                         onCancel: () => setRangeSelection(null),
                     } : null}
-                    onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} viewSelector={viewSelector} axisModeSelector={axisModeSelector} axisModeLabel={selectedMode?.label}
+                    onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} viewSelector={viewSelector} axisModeSelector={axisModeSelector} axisModeLabel={selectedMode?.label}
                 />
                 {isCapturing ? (
                     <div className="fixed left-[-10000px] top-0 z-[-1]">
@@ -424,7 +437,7 @@ export default function IndicatorCompositeView({
                             rangePreview={null} committedRange={[rangeStart, rangeEnd]}
                             crosshair={exportCrosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
                             isMobile={false} isCapturing forceDesktopLayout onDownloadChart={handleDownloadChart}
-                            onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} axisModeLabel={selectedMode?.label}
+                            onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} axisModeLabel={selectedMode?.label}
                         />
                     </div>
                 ) : null}

@@ -4,8 +4,9 @@ import type { CustomLegendProps } from '@/types/chart';
 import SeriesColorMarker from './SeriesColorMarker';
 import { LEGEND_OUTLINE_COLOR, needsLegendOutline } from '@/lib/color-contrast';
 import { NEUTRAL_COLORS, UI_COLORS } from '@/lib/theme/colors';
+import { handleSeriesCtrlClick } from './seriesInteraction';
 
-export default function CustomLegend({ areas, highlightedAreas, onToggleHighlight, compact = false }: CustomLegendProps) {
+export default function CustomLegend({ areas, highlightedAreas, onToggleHighlight, onHideSeries, compact = false }: CustomLegendProps) {
     const legendAreas = areas.filter((area, index) => {
         if (area.hideInLegend) return false;
         const toggleKey = area.legendKey || area.key;
@@ -26,7 +27,10 @@ export default function CustomLegend({ areas, highlightedAreas, onToggleHighligh
                 return (
                     <span
                         key={toggleKey}
-                        onClick={() => onToggleHighlight(toggleKey)}
+                        onClick={(event) => {
+                            if (handleSeriesCtrlClick(event, () => onHideSeries?.(toggleKey))) return;
+                            onToggleHighlight(toggleKey);
+                        }}
                         style={{
                             color: isDimmed ? NEUTRAL_COLORS.dimmed : UI_COLORS.imperialGold,
                             opacity: isDimmed ? 0.45 : 1,
