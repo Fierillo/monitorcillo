@@ -19,6 +19,7 @@ import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-
 import MethodologySection from '../chart/MethodologySection';
 import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
 import { desktopExportLayout } from '../chart/export-layout';
+import type { AxisTickRange } from '../chart/utils';
 import type { ChartLayout } from '../chart/utils';
 import { UI_COLORS, withAlpha } from '@/lib/theme/colors';
 
@@ -121,8 +122,12 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
     const [isControlPressed, setIsControlPressed] = useState(false);
     const renderedAreas = useMemo(() => activeAreas(props.areas, props.highlightedAreas), [props.areas, props.highlightedAreas]);
     const { visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis } = props;
-    const rightAxisHasValues = useMemo(
-        () => !secondaryYAxis || axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'right', false).hasValues,
+    const leftRange = useMemo(
+        () => axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'left', !Array.isArray(leftAxisDomain)),
+        [visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis],
+    );
+    const rightRange = useMemo(
+        () => axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'right', secondaryYAxis?.includeZero ?? !Array.isArray(secondaryYAxis?.domain)),
         [visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis],
     );
     const layout = useMemo(() => chartLayout({
@@ -172,7 +177,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
     return (
         <div className={`flex-1 flex flex-row relative ${props.forceDesktopLayout ? '' : 'min-h-[300px] sm:min-h-[500px]'} ${props.isMobile && props.axisModeSelector ? 'pt-12' : ''} overflow-visible`} style={props.forceDesktopLayout ? { ...captureCanvasStyle, minHeight: exportLayout.chartSize.height } : captureCanvasStyle}>
             {props.isMobile && props.axisModeSelector && !props.isCapturing ? <div className="no-capture absolute left-1/2 top-0 z-10 flex -translate-x-1/2 flex-col items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest text-imperial-gold"><span>{props.yAxisLabel}</span>{props.axisModeSelector}</div> : null}
-            {!props.isMobile && props.yAxisLabel && <AxisLabel label={props.isCapturing && props.axisModeLabel ? `${props.yAxisLabel} · ${props.axisModeLabel}` : props.yAxisLabel} control={!props.isCapturing ? props.axisModeSelector : null} />}
+            {!props.isMobile && props.yAxisLabel && <AxisLabel hidden={!leftRange.hasValues} label={props.isCapturing && props.axisModeLabel ? `${props.yAxisLabel} · ${props.axisModeLabel}` : props.yAxisLabel} control={!props.isCapturing ? props.axisModeSelector : null} />}
             <div
                 ref={scrollViewportRef}
                 data-testid="chart-scroll-viewport"
@@ -216,7 +221,7 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                         onCommit={props.rangeSelection.onCommit}
                         onCancel={props.rangeSelection.onCancel}
                     /> : null}
-                    {props.chartSize.width > 0 && props.chartSize.height > 0 ? <ResponsiveComposedChart {...props} crosshair={shownCrosshair} layout={layout} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} isControlPressed={isControlPressed} hoverTooltipStore={hoverTooltipStore} /> : <div className="h-full min-h-[500px] w-full flex items-center justify-center text-imperial-cyan font-bold">Cargando gráfico...</div>}
+                    {props.chartSize.width > 0 && props.chartSize.height > 0 ? <ResponsiveComposedChart {...props} crosshair={shownCrosshair} layout={layout} leftRange={leftRange} rightRange={rightRange} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} isControlPressed={isControlPressed} hoverTooltipStore={hoverTooltipStore} /> : <div className="h-full min-h-[500px] w-full flex items-center justify-center text-imperial-cyan font-bold">Cargando gráfico...</div>}
                     {!props.isCapturing && !props.crosshair?.locked && !isControlPressed ? (
                         <HoverTooltipOverlay
                             store={hoverTooltipStore}
@@ -246,16 +251,16 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, ...props }: ChartRe
                     ) : null}
                 </div>
             </div>
-            {!props.isMobile && props.secondaryYAxis && rightAxisHasValues && <AxisLabel label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}
+            {!props.isMobile && props.secondaryYAxis && <AxisLabel hidden={!rightRange.hasValues} label={props.secondaryYAxis.label ?? ''} color={props.secondaryYAxis.color || UI_COLORS.imperialCyan} right />}
         </div>
     );
 }
 
-function AxisLabel({ label, color, right = false, control }: { label: string; color?: string; right?: boolean; control?: ReactNode }) {
-    return <div className={`flex ${control ? 'w-14' : 'w-5'} shrink-0 items-center justify-center`}><div className={`${right ? 'rotate-90' : '-rotate-90'} flex flex-col items-center gap-1 whitespace-nowrap ${color ? '' : 'text-imperial-gold'} font-bold text-xs uppercase tracking-widest`} style={{ color }}><span>{label}</span>{control}</div></div>;
+function AxisLabel({ label, color, right = false, control, hidden = false }: { label: string; color?: string; right?: boolean; control?: ReactNode; hidden?: boolean }) {
+    return <div className={`flex ${control ? 'w-14' : 'w-5'} shrink-0 items-center justify-center`} style={hidden ? { visibility: 'hidden' } : undefined}><div className={`${right ? 'rotate-90' : '-rotate-90'} flex flex-col items-center gap-1 whitespace-nowrap ${color ? '' : 'text-imperial-gold'} font-bold text-xs uppercase tracking-widest`} style={{ color }}><span>{label}</span>{control}</div></div>;
 }
 
-function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout; chartContainerRef: RefObject<HTMLDivElement | null>; scrollViewportRef: RefObject<HTMLDivElement | null>; isControlPressed: boolean; hoverTooltipStore: HoverTooltipStore }) {
+function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout; chartContainerRef: RefObject<HTMLDivElement | null>; scrollViewportRef: RefObject<HTMLDivElement | null>; isControlPressed: boolean; hoverTooltipStore: HoverTooltipStore; leftRange: AxisTickRange; rightRange: AxisTickRange }) {
     const { chartContainerRef, chartSize, isCapturing, isControlPressed, isMobile, layout, hoverTooltipStore, visibleData } = props;
     const hoverVerticalRef = useRef<SVGLineElement | null>(null);
     const hoverHorizontalRef = useRef<SVGLineElement | null>(null);
@@ -279,18 +284,10 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
             .filter(area => area.type === 'line' && typeof lockedRow[area.key] === 'number')
             .map(area => ({ area, value: Number(lockedRow[area.key]) }))
         : [];
-    const { areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis } = props;
-    const leftRange = useMemo(
-        () => axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'left', !Array.isArray(leftAxisDomain)),
-        [visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis],
-    );
-    const rightRange = useMemo(
-        () => axisTickRange({ visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis }, 'right', secondaryYAxis?.includeZero ?? !Array.isArray(secondaryYAxis?.domain)),
-        [visibleData, areas, highlightedAreas, referenceLines, leftAxisDomain, secondaryYAxis],
-    );
+    const { leftRange, rightRange } = props;
     const preferredDivisions = props.valueFormat === 'millions' ? 12 : 8;
     const pairedDivisions = props.secondaryYAxis
-        ? selectRoundTickDivisions([[leftRange.min, leftRange.max], [rightRange.min, rightRange.max]], preferredDivisions)
+        ? selectRoundTickDivisions([leftRange, rightRange].filter(range => range.hasValues).map((range): [number, number] => [range.min, range.max]), preferredDivisions)
         : undefined;
     const leftTicks = useMemo(() => ticksForRange(leftRange, props.valueFormat, pairedDivisions), [leftRange, props.valueFormat, pairedDivisions]);
     const rightTicks = useMemo(() => ticksForRange(rightRange, props.valueFormat, pairedDivisions), [rightRange, props.valueFormat, pairedDivisions]);
@@ -517,15 +514,15 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
                 height={xAxisHeight}
                 tickMargin={props.isMobile ? 6 : 4}
             />
-            <YAxis orientation="left" stroke={UI_COLORS.imperialGold} tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile} />
+            <YAxis orientation="left" stroke={UI_COLORS.imperialGold} tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile || !leftRange.hasValues} />
             {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || UI_COLORS.imperialCyan} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={hideRightAxis} />}
-            {props.secondaryYAxis ? leftTicks.map(tick => <ReferenceLine key={`tick-grid-${tick}`} y={tick} yAxisId="left" stroke={UI_COLORS.white} strokeOpacity={0.35} strokeWidth={0.5} />) : null}
-            {backgroundReferenceLines.map((reference, index) => renderReferenceLine(reference, reference.label ?? `${reference.value}-${index}`))}
+            {props.secondaryYAxis && leftRange.hasValues ? leftTicks.map(tick => <ReferenceLine key={`tick-grid-${tick}`} y={tick} yAxisId="left" stroke={UI_COLORS.white} strokeOpacity={0.35} strokeWidth={0.5} />) : null}
+            {leftRange.hasValues && backgroundReferenceLines.map((reference, index) => renderReferenceLine(reference, reference.label ?? `${reference.value}-${index}`))}
             {renderedAreas.map(areaConfig => <ChartSeries key={areaConfig.key} areaConfig={areaConfig} props={props} animate={areaConfig.type === 'bar' ? animateBars : animateLines} />)}
             {comparisonRows.map(row => <MandatePoint key={String(row.iso_fecha)} x={row[props.xAxisKey] as string | number} y={Number(row.icg)} yAxisId="left" primaryColor={String(row.mandate_color ?? UI_COLORS.imperialGold)} secondaryColor={typeof row.mandate_secondary_color === 'string' ? row.mandate_secondary_color : undefined} />)}
             {lockedSeriesPoints.map(({ area, value }) => <MandatePoint key={`locked-${area.key}`} x={lockedRow![props.xAxisKey] as string | number} y={value} yAxisId={area.yAxisId ?? 'left'} primaryColor={area.color} secondaryColor={area.secondaryColor} />)}
             <Customized component={(chartState: unknown) => <RangePreviewGuides previewRange={props.rangePreview} committedRange={props.committedRange} sortedData={props.sortedData} xAxisKey={props.xAxisKey} chartState={chartState} />} />
-            {visibleReferenceLines.filter(reference => reference.foreground).flatMap((reference, index) => {
+            {(leftRange.hasValues ? visibleReferenceLines.filter(reference => reference.foreground) : []).flatMap((reference, index) => {
                 const key = reference.label ?? `${reference.value}-${index}`;
                 return reference.outlineColor
                     ? [renderReferenceLine(reference, `${key}-outline`, true), renderReferenceLine(reference, key)]

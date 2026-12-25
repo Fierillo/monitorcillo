@@ -449,19 +449,16 @@ export function targetXTickCount(chartWidth: number, axisMargins = 0, spacing = 
 
 export type AxisRangeInput = { visibleData: ChartDataRow[]; areas: AreaConfig[]; highlightedAreas: Set<string>; referenceLines: ChartReferenceLine[]; leftAxisDomain: ChartAxisDomain; secondaryYAxis?: YAxisConfig };
 
-export function axisTickRange(props: AxisRangeInput, axisId: 'left' | 'right', includeZero: boolean): { min: number; max: number; allNonNegative: boolean; hasValues: boolean } {
-    const axisValues = (highlightedAreas?: Set<string>) => {
-        const collected = collectAxisExtentValues(props.visibleData, props.areas, { yAxisId: axisId, highlightedAreas });
-        if (axisId === 'left') collected.push(...props.referenceLines.map(reference => reference.value));
-        return collected;
-    };
-    let values = axisValues(props.highlightedAreas);
-    // The legend selection hid every series of this axis: keep the axis on its own series instead of the empty [0, 1] fallback.
-    if (values.length === 0 && props.highlightedAreas.size > 0) values = axisValues();
+export type AxisTickRange = { min: number; max: number; allNonNegative: boolean; hasValues: boolean };
+
+export function axisTickRange(props: AxisRangeInput, axisId: 'left' | 'right', includeZero: boolean): AxisTickRange {
+    // hasValues: some series drawn on this axis has a numeric value in the visible rows. Reference lines and configured domains do not count.
+    const seriesValues = collectAxisExtentValues(props.visibleData, props.areas, { yAxisId: axisId, highlightedAreas: props.highlightedAreas });
+    if (seriesValues.length === 0) return { min: 0, max: 1, allNonNegative: true, hasValues: false };
+    const values = axisId === 'left' ? [...seriesValues, ...props.referenceLines.map(reference => reference.value)] : seriesValues;
 
     const domain = axisId === 'left' ? props.leftAxisDomain : props.secondaryYAxis?.domain;
     const fixedDomain = Array.isArray(domain) && typeof domain[0] === 'number' && typeof domain[1] === 'number' ? [domain[0], domain[1]] as const : null;
-    if (values.length === 0 && !fixedDomain) return { min: 0, max: 1, allNonNegative: true, hasValues: false };
 
     const allNonNegative = values.every((value) => value >= 0);
     const dataMin = Math.min(...values);

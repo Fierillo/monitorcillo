@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AreaConfig, ChartDataRow } from '@/types';
-import { axisTickRange, formatValueByType, selectRoundTickDivisions, ticksForRange, type AxisRangeInput } from '../components/chart/utils';
+import type { AreaConfig, ChartDataRow, ChartReferenceLine } from '@/types';
+import { axisTickRange, resolveLeftAxisDomain, type AxisRangeInput } from '../components/chart/utils';
 
 const emisionAreas: AreaConfig[] = [
     { key: 'ACUMULADO', name: 'TOTAL', color: '#f00', type: 'line', cumulativeOf: 'stack' },
@@ -16,55 +16,56 @@ const emisionRows: ChartDataRow[] = [
     { fecha: 'MAR 26', ACUMULADO: 1800, BCRA_POS: -700, Licitaciones_POS: 0, Encajes_POS: 0, TC: 1410 },
 ];
 
-function input(highlighted: string[], visibleData = emisionRows, areas = emisionAreas): AxisRangeInput {
+/** The chart receives the left domain already resolved by resolveLeftAxisDomain, as useCompositeChartData does. */
+function input(highlighted: string[], { visibleData = emisionRows, referenceLines = [] as ChartReferenceLine[], configured = 'auto' as 'auto' | [number, number] } = {}): AxisRangeInput {
+    const highlightedAreas = new Set(highlighted);
     return {
         visibleData,
-        areas,
-        highlightedAreas: new Set(highlighted),
-        referenceLines: [],
-        leftAxisDomain: 'auto',
+        areas: emisionAreas,
+        highlightedAreas,
+        referenceLines,
+        leftAxisDomain: resolveLeftAxisDomain(configured, visibleData, emisionAreas, highlightedAreas, referenceLines),
         secondaryYAxis: { label: 'TC oficial', includeZero: false },
     };
 }
 
-/** Same pairing the chart does: both axes share a division count, and Emisión formats values in millions. */
-function axisTicks(props: AxisRangeInput, axisId: 'left' | 'right'): number[] {
-    const leftRange = axisTickRange(props, 'left', true);
-    const rightRange = axisTickRange(props, 'right', props.secondaryYAxis?.includeZero ?? true);
-    const divisions = selectRoundTickDivisions([[leftRange.min, leftRange.max], [rightRange.min, rightRange.max]], 12);
-    return ticksForRange(axisId === 'left' ? leftRange : rightRange, 'millions', divisions);
-}
+const hasValues = (props: AxisRangeInput, axisId: 'left' | 'right') => axisTickRange(props, axisId, axisId === 'left').hasValues;
 
-const labels = (ticks: number[]) => ticks.map(tick => formatValueByType(tick, undefined));
-
-describe('right axis ticks', () => {
-    it('keeps the TC scale when the legend leaves only bars selected', () => {
-        const all = axisTicks(input([]), 'right');
-        const barsOnly = axisTicks(input(['bcra', 'licitaciones', 'encajes']), 'right');
-        expect(Math.min(...all)).toBeGreaterThan(500);
-        // Selecting bars rescales the left axis, and both axes share a tick division count, so the right ticks may shift a step.
-        expect(Math.min(...barsOnly)).toBeGreaterThan(500);
-        expect(new Set(labels(barsOnly)).size).toBe(barsOnly.length);
-        expect(all.length).toBeGreaterThan(1);
+describe('axis visibility with the legend selection', () => {
+    it('shows both axes when nothing is selected', () => {
+        expect(hasValues(input([]), 'left')).toBe(true);
+        expect(hasValues(input([]), 'right')).toBe(true);
     });
 
-    it('keeps the TC scale when a single bar is selected', () => {
-        expect(Math.min(...axisTicks(input(['encajes']), 'right'))).toBeGreaterThan(500);
+    it('reports no right axis values when the legend leaves only bars selected', () => {
+        expect(hasValues(input(['bcra', 'licitaciones', 'encajes']), 'right')).toBe(false);
+        expect(hasValues(input(['encajes']), 'right')).toBe(false);
+        expect(hasValues(input(['bcra']), 'left')).toBe(true);
     });
 
-    it('reports no values for the right axis when TC is null across the visible range', () => {
+    it('reports no left axis values when the legend leaves only TC selected', () => {
+        expect(hasValues(input(['TC']), 'left')).toBe(false);
+        expect(hasValues(input(['TC']), 'right')).toBe(true);
+    });
+
+    it('does not keep the left axis alive with reference lines or a resolved domain alone', () => {
+        expect(hasValues(input(['TC'], { referenceLines: [{ value: 0 }] }), 'left')).toBe(false);
+        expect(hasValues(input(['TC'], { configured: [0, 5000] }), 'left')).toBe(false);
+    });
+
+    it('keeps the right axis when TC is selected together with a bar', () => {
+        expect(hasValues(input(['TC', 'bcra']), 'right')).toBe(true);
+        expect(hasValues(input(['TC', 'bcra']), 'left')).toBe(true);
+    });
+
+    it('reports no right axis values when TC is null across the visible range', () => {
         const rows = emisionRows.map(row => ({ ...row, TC: null }));
-        expect(axisTickRange(input([], rows), 'right', false).hasValues).toBe(false);
-        expect(axisTickRange(input(['bcra'], rows), 'right', false).hasValues).toBe(false);
-        expect(axisTickRange(input([]), 'right', false).hasValues).toBe(true);
+        expect(hasValues(input([], { visibleData: rows }), 'right')).toBe(false);
+        expect(hasValues(input(['bcra'], { visibleData: rows }), 'right')).toBe(false);
     });
 
-    it('keeps the left scale when the legend leaves only TC selected', () => {
-        expect(axisTicks(input(['TC']), 'left')).toEqual(axisTicks(input([]), 'left'));
-    });
-
-    it('still rescales the left axis to the selected bars', () => {
-        const selected = axisTicks(input(['encajes']), 'left');
-        expect(Math.max(...selected)).toBeLessThan(Math.max(...axisTicks(input([]), 'left')));
+    it('still scales the left axis to the selected bars', () => {
+        const selected = axisTickRange(input(['encajes']), 'left', true);
+        expect(selected.max).toBeLessThan(axisTickRange(input([]), 'left', true).max);
     });
 });
