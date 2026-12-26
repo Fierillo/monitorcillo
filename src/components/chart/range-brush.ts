@@ -71,3 +71,32 @@ export function brushSparklinePoints(values: Array<number | null>): Array<Sparkl
         return { x: (index / lastIndex) * 100, y: 100 - ratio * 100 };
     });
 }
+
+export const BRUSH_COMMIT_DELAY_MS = 200;
+
+export function sameBrushRange(a: BrushRange, b: BrushRange): boolean {
+    return a[0] === b[0] && a[1] === b[1];
+}
+
+/** Holds back chart updates while the brush is dragged: commits after a still pause, at once on release, or never once cancelled. */
+export function createBrushCommitScheduler(commit: (range: BrushRange) => void, delay = BRUSH_COMMIT_DELAY_MS) {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const cancel = () => {
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
+    };
+    return {
+        schedule(range: BrushRange) {
+            cancel();
+            timer = setTimeout(() => {
+                timer = null;
+                commit(range);
+            }, delay);
+        },
+        flush(range: BrushRange) {
+            cancel();
+            commit(range);
+        },
+        cancel,
+    };
+}

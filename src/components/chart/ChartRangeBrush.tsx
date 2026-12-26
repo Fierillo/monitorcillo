@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { AreaConfig, ChartDataRow } from '@/types/chart';
 import { UI_COLORS, withAlpha } from '@/lib/theme/colors';
 import {
     brushKeyTarget,
     brushSeriesValues,
+    createBrushCommitScheduler,
+    sameBrushRange,
     brushSparklinePoints,
     indexFromFraction,
     moveBrushEnd,
@@ -55,11 +57,66 @@ const toPath = (points: SparklinePoint[]) => points.map((point, index) => `${ind
 
 export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, areas, highlightedAreas, range, maxIndex, onRangeChange, onReset }: Props) {
     const dragRef = useRef<Drag | null>(null);
+    const [draftRange, setDraftRange] = useState<BrushRange | null>(null);
+    const draftRef = useRef<BrushRange | null>(null);
+    // Range the chart shows or is about to show: the prop lags behind a commit while the parent stores it.
+    const committedRef = useRef<BrushRange>(range);
+    const onRangeChangeRef = useRef(onRangeChange);
+    useEffect(() => {
+        onRangeChangeRef.current = onRangeChange;
+    }, [onRangeChange]);
+    const schedulerRef = useRef<ReturnType<typeof createBrushCommitScheduler> | null>(null);
+    useEffect(() => {
+        const scheduler = createBrushCommitScheduler(next => {
+            if (sameBrushRange(next, committedRef.current)) return;
+            committedRef.current = next;
+            onRangeChangeRef.current(next);
+        });
+        schedulerRef.current = scheduler;
+        return () => {
+            schedulerRef.current?.cancel();
+            schedulerRef.current = null;
+        };
+    }, []);
+    const propStart = range[0];
+    const propEnd = range[1];
+    useEffect(() => {
+        const incoming: BrushRange = [propStart, propEnd];
+        if (sameBrushRange(incoming, committedRef.current)) {
+            if (!dragRef.current && draftRef.current && sameBrushRange(draftRef.current, incoming)) {
+                draftRef.current = null;
+                setDraftRange(null);
+            }
+            return;
+        }
+        // External change (view switch, reset): drop any pending draft and commit.
+        schedulerRef.current?.cancel();
+        dragRef.current = null;
+        committedRef.current = incoming;
+        draftRef.current = null;
+        setDraftRange(null);
+    }, [propStart, propEnd]);
+
+    const updateDraft = (next: BrushRange) => {
+        const current = draftRef.current ?? committedRef.current;
+        if (sameBrushRange(next, current)) return;
+        draftRef.current = next;
+        setDraftRange(next);
+        schedulerRef.current?.schedule(next);
+    };
+
+    const discardDraft = () => {
+        schedulerRef.current?.cancel();
+        // Fall back to the last committed range, which the prop may not reflect yet.
+        const fallback = sameBrushRange(committedRef.current, range) ? null : committedRef.current;
+        draftRef.current = fallback;
+        setDraftRange(fallback);
+    };
     const segments = useMemo(
         () => sparklineSegments(brushSparklinePoints(brushSeriesValues(data, areas, highlightedAreas))),
         [data, areas, highlightedAreas],
     );
-    const [start, end] = range;
+    const [start, end] = draftRange ?? range;
     const startPct = (start / maxIndex) * 100;
     const endPct = (end / maxIndex) * 100;
     const isCropped = start > 0 || end < maxIndex;
@@ -71,8 +128,16 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
         return indexFromFraction(bounds.width > 0 ? (clientX - bounds.left) / bounds.width : 0, maxIndex);
     };
 
-    const commit = (next: BrushRange) => {
-        if (next[0] !== start || next[1] !== end) onRangeChange(next);
+    const commitNow = (next: BrushRange) => {
+        schedulerRef.current?.cancel();
+        if (sameBrushRange(next, committedRef.current)) {
+            draftRef.current = null;
+            setDraftRange(null);
+            return;
+        }
+        draftRef.current = next;
+        setDraftRange(next);
+        schedulerRef.current?.flush(next);
     };
 
     const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -80,14 +145,15 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
         const track = event.currentTarget;
         const index = indexAt(track, event.clientX);
         const part = (event.target as Element).closest('[data-brush-part]')?.getAttribute('data-brush-part');
+        const base: BrushRange = [start, end];
         let kind: Drag['kind'];
         if (part === 'start' || part === 'end') kind = part;
         else if (index >= start && index <= end) kind = 'window';
         else {
             kind = index < start ? 'start' : 'end';
-            commit(moveNearestBrushEdge(range, index, maxIndex));
+            updateDraft(moveNearestBrushEdge(base, index, maxIndex));
         }
-        dragRef.current = { pointerId: event.pointerId, kind, fromIndex: index, origin: kind === 'window' ? range : [start, end] };
+        dragRef.current = { pointerId: event.pointerId, kind, fromIndex: index, origin: base };
         track.setPointerCapture?.(event.pointerId);
     };
 
@@ -95,22 +161,32 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
         const index = indexAt(event.currentTarget, event.clientX);
-        if (drag.kind === 'window') commit(panBrushRange(drag.origin, index - drag.fromIndex, maxIndex));
-        else if (drag.kind === 'start') commit(moveBrushStart(range, index, maxIndex));
-        else commit(moveBrushEnd(range, index, maxIndex));
+        const current = draftRef.current ?? committedRef.current;
+        if (drag.kind === 'window') updateDraft(panBrushRange(drag.origin, index - drag.fromIndex, maxIndex));
+        else if (drag.kind === 'start') updateDraft(moveBrushStart(current, index, maxIndex));
+        else updateDraft(moveBrushEnd(current, index, maxIndex));
     };
 
     const endDrag = (event: PointerEvent<HTMLDivElement>) => {
         if (dragRef.current?.pointerId !== event.pointerId) return;
         dragRef.current = null;
+        if (event.type === 'pointercancel') discardDraft();
+        else if (draftRef.current) schedulerRef.current?.flush(draftRef.current);
         if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     };
 
+    const handleReset = () => {
+        discardDraft();
+        committedRef.current = [0, maxIndex];
+        onReset();
+    };
+
     const handleKeyDown = (handle: BrushHandle) => (event: KeyboardEvent<HTMLDivElement>) => {
-        const target = brushKeyTarget(range, handle, event.key, maxIndex);
+        const target = brushKeyTarget([start, end], handle, event.key, maxIndex);
         if (target === null) return;
         event.preventDefault();
-        commit(handle === 'start' ? moveBrushStart(range, target, maxIndex) : moveBrushEnd(range, target, maxIndex));
+        const current: BrushRange = [start, end];
+        commitNow(handle === 'start' ? moveBrushStart(current, target, maxIndex) : moveBrushEnd(current, target, maxIndex));
     };
 
     const handle = (which: BrushHandle, pct: number, index: number) => (
@@ -139,7 +215,7 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
             <div className="flex h-5 items-center justify-between text-[10px] font-bold uppercase tracking-widest text-imperial-cyan">
                 <span data-testid="chart-range-brush-label">{startLabel} — {endLabel}</span>
                 {isCropped ? (
-                    <button type="button" onClick={onReset} className="cursor-pointer text-imperial-gold underline-offset-2 hover:underline">
+                    <button type="button" onClick={handleReset} className="cursor-pointer text-imperial-gold underline-offset-2 hover:underline">
                         Restablecer
                     </button>
                 ) : null}
@@ -152,7 +228,7 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
                 onPointerMove={handlePointerMove}
                 onPointerUp={endDrag}
                 onPointerCancel={endDrag}
-                onDoubleClick={onReset}
+                onDoubleClick={handleReset}
             >
                 <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                     {segments.map((segment, index) => (
