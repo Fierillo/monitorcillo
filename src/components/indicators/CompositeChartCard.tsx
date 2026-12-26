@@ -3,18 +3,18 @@ import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { CartesianGrid, ComposedChart, Customized, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ComposedChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts';
 import type { XAxisTickContentProps } from 'recharts';
 import { TOUCH_PRESS_STYLE, useTouchCrosshair } from '@/components/chart/useTouchCrosshair';
 import { isTouchPointer } from '@/lib/crosshair';
 import { CROSSHAIR_DASH, CROSSHAIR_STROKE, CROSSHAIR_STROKE_WIDTH } from '@/components/chart/crosshair-style';
-import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartCrosshairState, ChartDataRow, ChartMobileRangeSelection, ChartReferenceLine, MethodologyItem, ValueFormat, YAxisConfig } from '@/types/chart';
+import type { AreaConfig, ChartAxisDomain, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, MethodologyItem, ValueFormat, YAxisConfig } from '@/types/chart';
 import ChartArea from '../chart/ChartArea';
 import ChartBar from '../chart/ChartBar';
 import ChartLine from '../chart/ChartLine';
 import ChartTooltip from '../chart/ChartTooltip';
 import CustomLegend from '../chart/CustomLegend';
-import MobileRangePicker from '../chart/MobileRangePicker';
+import ChartRangeBrush from '../chart/ChartRangeBrush';
 import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-tooltip-store';
 import MethodologySection from '../chart/MethodologySection';
 import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xAxisHeightPx, xTickSpacingPx, X_TICK_LABEL_OFFSET_PX } from '../chart/utils';
@@ -46,8 +46,9 @@ type Props = {
     selectByMonth: boolean;
     showTooltipTotal: boolean;
     referenceLines: ChartReferenceLine[];
-    rangePreview: [number, number] | null;
-    committedRange: [number, number];
+    chartRange: [number, number];
+    onRangeChange: (range: [number, number]) => void;
+    onRangeReset: () => void;
     crosshair: ChartCrosshairState | null;
     isMobile: boolean;
     isCapturing: boolean;
@@ -55,9 +56,6 @@ type Props = {
     viewSelector?: ReactNode;
     axisModeSelector?: ReactNode;
     axisModeLabel?: string;
-    rangeSelectControl?: ReactNode;
-    rangeResetControl?: ReactNode;
-    rangeSelection?: ChartMobileRangeSelection | null;
     onDownloadChart: () => void;
     onSelectMonth: (month: string | null) => void;
     onToggleHighlight: (key: string) => void;
@@ -81,11 +79,22 @@ export default function CompositeChartCard({ captureRef, chartContainerRef, ...c
             <div className={`${chartProps.forceDesktopLayout ? 'min-h-[850px] p-4' : 'w-full min-h-[600px] sm:min-h-[850px] p-2 sm:p-4'} bg-imperial-blue imperial-frame flex flex-col overflow-hidden`} style={chartProps.forceDesktopLayout ? { outline: 'none', width: exportLayout.cardWidth } : { outline: 'none' }} tabIndex={-1}>
                 <div ref={captureRef} className="flex-1 flex flex-col bg-imperial-blue overflow-hidden" style={captureStyle} tabIndex={-1}>
                     {renderProps.isCapturing ? <ExportHeader title={renderProps.title} subtitle={renderProps.subtitle} /> : null}
-                    <ChartHeader onDownloadChart={renderProps.onDownloadChart} isCapturing={renderProps.isCapturing} viewSelector={renderProps.viewSelector} extraControl={<>{renderProps.rangeResetControl}{renderProps.rangeSelectControl}</>} />
+                    <ChartHeader onDownloadChart={renderProps.onDownloadChart} isCapturing={renderProps.isCapturing} viewSelector={renderProps.viewSelector} />
                     <ChainsawArea isCapturing={renderProps.isCapturing}>
                         {isControlPressed => (
                             <>
                                 <ChartCanvas {...renderProps} isControlPressed={isControlPressed} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} />
+                                {!renderProps.isCapturing && renderProps.sortedData.length > 1 ? <ChartRangeBrush
+                                    data={renderProps.sortedData}
+                                    xAxisKey={renderProps.xAxisKey}
+                                    labelByXAxisValue={renderProps.labelByXAxisValue}
+                                    areas={renderProps.areas}
+                                    highlightedAreas={renderProps.highlightedAreas}
+                                    range={renderProps.chartRange}
+                                    maxIndex={renderProps.sortedData.length - 1}
+                                    onRangeChange={renderProps.onRangeChange}
+                                    onReset={renderProps.onRangeReset}
+                                /> : null}
                                 <CustomLegend areas={renderProps.areas} highlightedAreas={renderProps.highlightedAreas} onToggleHighlight={renderProps.onToggleHighlight} onHideSeries={renderProps.onHideSeries} compact={renderProps.isCapturing} />
                             </>
                         )}
@@ -106,14 +115,13 @@ function ExportFooter() {
     return <div className="mt-0.5 border-t border-imperial-gold/40 pt-1 text-center text-[3px] font-bold uppercase tracking-wider text-imperial-cyan"><span className="text-imperial-gold">Monitorcillo</span> fue hecho con amor por <span className="text-imperial-gold">Fierillo</span></div>;
 }
 
-function ChartHeader({ onDownloadChart, isCapturing, viewSelector, extraControl }: { onDownloadChart: () => void; isCapturing: boolean; viewSelector?: ReactNode; extraControl?: ReactNode }) {
+function ChartHeader({ onDownloadChart, isCapturing, viewSelector }: { onDownloadChart: () => void; isCapturing: boolean; viewSelector?: ReactNode }) {
     if (isCapturing) return null;
 
     return (
         <div className="mb-2 flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" style={{ outline: 'none' }}>
             <div>{viewSelector}</div>
             <div className="flex justify-end gap-2 w-full sm:w-auto">
-                {extraControl}
                 <button data-keep-crosshair onClick={onDownloadChart} className="no-capture border border-imperial-gold/60 text-imperial-gold px-3 py-1.5 text-xs sm:text-sm font-bold cursor-pointer hover:bg-imperial-gold hover:text-imperial-blue transition-colors flex items-center gap-2 w-full sm:w-auto justify-center" title="Descargar gráfico">
                     <ImageDown size={16} /> Guardar
                 </button>
@@ -238,20 +246,6 @@ function ChartCanvas({ chartContainerRef, scrollViewportRef, isControlPressed, .
                     tabIndex={-1}
                 >
                     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center select-none"><span className={`watermark text-imperial-gold/21 font-sans font-bold uppercase tracking-[0.5em] ${props.isCapturing ? 'text-4xl' : 'text-xl sm:text-4xl'}`}>@fierillo</span></div>
-                    {props.rangeSelection && !props.isCapturing ? <MobileRangePicker
-                        data={props.sortedData}
-                        xAxisKey={props.xAxisKey}
-                        labelByXAxisValue={props.labelByXAxisValue}
-                        selection={props.rangeSelection.selection}
-                        maxIndex={props.rangeSelection.maxIndex}
-                        visibleRange={props.committedRange}
-                        chartWidth={props.chartSize.width}
-                        plotLeft={layout.dataArea.left}
-                        plotRight={layout.dataArea.right}
-                        onSelectionChange={props.rangeSelection.onSelectionChange}
-                        onCommit={props.rangeSelection.onCommit}
-                        onCancel={props.rangeSelection.onCancel}
-                    /> : null}
                     {props.chartSize.width > 0 && props.chartSize.height > 0 ? <ResponsiveComposedChart {...props} crosshair={shownCrosshair} layout={layout} leftRange={leftRange} rightRange={rightRange} chartContainerRef={chartContainerRef} scrollViewportRef={scrollViewportRef} isControlPressed={isControlPressed} hoverTooltipStore={hoverTooltipStore} /> : <div className="h-full min-h-[500px] w-full flex items-center justify-center text-imperial-cyan font-bold">Cargando gráfico...</div>}
                     {!props.isCapturing && !props.crosshair?.locked && !isControlPressed ? (
                         <HoverTooltipOverlay
@@ -539,7 +533,6 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
             {renderedAreas.map(areaConfig => <ChartSeries key={areaConfig.key} areaConfig={areaConfig} props={props} animate={areaConfig.type === 'bar' ? animateBars : animateLines} />)}
             {comparisonRows.map(row => <MandatePoint key={String(row.iso_fecha)} x={row[props.xAxisKey] as string | number} y={Number(row.icg)} yAxisId="left" primaryColor={String(row.mandate_color ?? UI_COLORS.imperialGold)} secondaryColor={typeof row.mandate_secondary_color === 'string' ? row.mandate_secondary_color : undefined} />)}
             {lockedSeriesPoints.map(({ area, value }) => <MandatePoint key={`locked-${area.key}`} x={lockedRow![props.xAxisKey] as string | number} y={value} yAxisId={area.yAxisId ?? 'left'} primaryColor={area.color} secondaryColor={area.secondaryColor} />)}
-            <Customized component={(chartState: unknown) => <RangePreviewGuides previewRange={props.rangePreview} committedRange={props.committedRange} sortedData={props.sortedData} xAxisKey={props.xAxisKey} chartState={chartState} />} />
             {(leftRange.hasValues ? visibleReferenceLines.filter(reference => reference.foreground) : []).flatMap((reference, index) => {
                 const key = reference.label ?? `${reference.value}-${index}`;
                 return reference.outlineColor
@@ -592,52 +585,6 @@ function HoverTooltipOverlay({
             compact={compact}
             isCapturing={false}
         />
-    );
-}
-
-function RangePreviewGuides({ previewRange, committedRange, sortedData, xAxisKey, chartState }: { previewRange: [number, number] | null; committedRange: [number, number]; sortedData: ChartDataRow[]; xAxisKey: 'iso_fecha' | 'fecha'; chartState: unknown }) {
-    if (!previewRange) return null;
-
-    const [committedStart, committedEnd] = committedRange;
-    const [previewStart, previewEnd] = previewRange;
-    const targets = [
-        previewStart !== committedStart ? previewStart : null,
-        previewEnd !== committedEnd ? previewEnd : null,
-    ].filter((index): index is number => index !== null)
-        .filter((index, position, array) => array.indexOf(index) === position)
-        .filter((index) => index >= committedStart && index <= committedEnd);
-
-    if (targets.length === 0) return null;
-
-    const offset = typeof chartState === 'object' && chartState !== null && 'offset' in chartState
-        ? (chartState as { offset?: { left?: number; top?: number; height?: number } }).offset
-        : undefined;
-    const xAxisMap = typeof chartState === 'object' && chartState !== null && 'xAxisMap' in chartState
-        ? (chartState as { xAxisMap?: Record<string, { scale?: ((value: string | number) => number) }> }).xAxisMap
-        : undefined;
-    const xAxis = xAxisMap ? Object.values(xAxisMap)[0] : undefined;
-
-    if (!xAxis?.scale) return null;
-
-    const top = offset?.top ?? 0;
-    const height = offset?.height ?? 0;
-    const lines = targets
-        .map((index) => sortedData[index]?.[xAxisKey])
-        .filter((value): value is NonNullable<typeof value> => value !== null && value !== undefined)
-        .map((value) => {
-            const x = xAxis.scale?.(value);
-            return typeof x === 'number' && Number.isFinite(x) ? x + (offset?.left ?? 0) : null;
-        })
-        .filter((x): x is number => x !== null);
-
-    if (lines.length === 0) return null;
-
-    return (
-        <g className="recharts-range-preview-guide" pointerEvents="none">
-            {lines.map((x, index) => (
-                <line key={`${index}-${x}`} x1={x} x2={x} y1={top} y2={top + height} stroke={UI_COLORS.imperialCyan} strokeWidth={1.5} strokeDasharray="4 4" />
-            ))}
-        </g>
     );
 }
 

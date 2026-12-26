@@ -1,7 +1,6 @@
 'use client';
 
 import { toPng } from 'html-to-image';
-import { MoveHorizontal, RotateCcw } from 'lucide-react';
 import { startTransition, useRef, useState, useEffect, useSyncExternalStore } from 'react';
 import type { ChartClickState, ChartCrosshairState, ChartReferenceLine, IndicatorCompositeViewProps } from '@/types/chart';
 import CompositeChartCard from './indicators/CompositeChartCard';
@@ -12,8 +11,6 @@ import { hideSeries } from './chart/seriesInteraction';
 import { useCompositeChartData } from './chart/useCompositeChartData';
 import { desktopExportLayout } from './chart/export-layout';
 import { useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
-import { beginRangeSelection } from '@/lib/chart-range-selection';
-import type { RangeSelection } from '@/lib/chart-range-selection';
 import { UI_COLORS } from '@/lib/theme/colors';
 
 type PersistedChartConfig = {
@@ -139,7 +136,7 @@ export default function IndicatorCompositeView({
     const memoryKey = activeViewId;
     const storedRange = storedConfig?.rangeByView?.[memoryKey]
         ?? storedConfig?.rangeByView?.[`${memoryKey}:${selectedView?.modes?.[0]?.id ?? 'default'}`];
-    const { validBaseRows, effectiveBaseDate, validAreaKeys, highlightedAreas, sortedData, xAxisKey, labelByXAxisValue, referenceLines: activeReferenceLines, maxIndex, rangeStart, rangeEnd, visibleData, leftAxisDomain } = useCompositeChartData({
+    const { validBaseRows, effectiveBaseDate, validAreaKeys, highlightedAreas, sortedData, xAxisKey, labelByXAxisValue, referenceLines: activeReferenceLines, rangeStart, rangeEnd, visibleData, leftAxisDomain } = useCompositeChartData({
         sourceData,
         activeAreas,
         rebaseable: Boolean(selectedView?.rebaseable),
@@ -162,8 +159,6 @@ export default function IndicatorCompositeView({
     const [exportCrosshair, setExportCrosshair] = useState<ChartCrosshairState | null>(null);
     const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
     const [isCapturing, setIsCapturing] = useState(false);
-    const [previewRange, setPreviewRange] = useState<[number, number] | null>(null);
-    const [rangeSelection, setRangeSelection] = useState<RangeSelection | null>(null);
     const [isMobile, setIsMobile] = useState(false);
     const [isReturning, setIsReturning] = useState(false);
 
@@ -309,17 +304,13 @@ export default function IndicatorCompositeView({
         setCrosshair(null);
     };
 
-    const handleRangeCommit = (range: [number, number]) => {
-        setRangeSelection(null);
-        setPreviewRange(null);
+    const handleRangeChange = (range: [number, number]) => {
         startTransition(() => persistChartConfig({
             rangeByView: { ...storedConfig?.rangeByView, [memoryKey]: range },
         }));
     };
 
     const handleRangeReset = () => {
-        setRangeSelection(null);
-        setPreviewRange(null);
         const nextRangeByView = { ...storedConfig?.rangeByView };
         delete nextRangeByView[memoryKey];
         startTransition(() => persistChartConfig({ rangeByView: nextRangeByView }));
@@ -386,39 +377,9 @@ export default function IndicatorCompositeView({
                     highlightedAreas={highlightedAreas} selectedMonth={activeMonth} selectByMonth={selectByMonth}
                     showTooltipTotal={activeShowTooltipTotal}
                     referenceLines={activeReferenceLines}
-                    rangePreview={previewRange} committedRange={[rangeStart, rangeEnd]}
+                    chartRange={[rangeStart, rangeEnd]} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
                     crosshair={crosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
                     isMobile={isMobile} isCapturing={false} onDownloadChart={handleDownloadChart}
-                    rangeSelectControl={!isCapturing && sortedData.length > 1 ? (
-                        <button
-                            type="button"
-                            onClick={() => setRangeSelection(beginRangeSelection([rangeStart, rangeEnd]))}
-                            aria-label="Acotar rango"
-                            title="Acotar rango"
-                            aria-pressed={rangeSelection !== null}
-                            className="no-capture flex size-9 shrink-0 items-center justify-center border border-imperial-gold/60 text-imperial-gold transition-colors hover:bg-imperial-gold hover:text-imperial-blue aria-pressed:border-imperial-gold aria-pressed:bg-imperial-gold aria-pressed:text-imperial-blue"
-                        >
-                            <MoveHorizontal size={16} aria-hidden="true" />
-                        </button>
-                    ) : null}
-                    rangeResetControl={!isCapturing && (rangeStart > 0 || rangeEnd < maxIndex) ? (
-                        <button
-                            type="button"
-                            onClick={handleRangeReset}
-                            aria-label="Restablecer rango"
-                            title="Restablecer rango"
-                            className="no-capture flex size-9 shrink-0 items-center justify-center border border-negative/70 text-negative transition-colors hover:bg-negative hover:text-imperial-ivory"
-                        >
-                            <RotateCcw size={16} aria-hidden="true" />
-                        </button>
-                    ) : null}
-                    rangeSelection={rangeSelection ? {
-                        selection: rangeSelection,
-                        maxIndex,
-                        onSelectionChange: setRangeSelection,
-                        onCommit: handleRangeCommit,
-                        onCancel: () => setRangeSelection(null),
-                    } : null}
                     onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} viewSelector={viewSelector} axisModeSelector={axisModeSelector} axisModeLabel={selectedMode?.label}
                 />
                 {isCapturing ? (
@@ -432,7 +393,7 @@ export default function IndicatorCompositeView({
                             highlightedAreas={highlightedAreas} selectedMonth={activeMonth} selectByMonth={selectByMonth}
                             showTooltipTotal={activeShowTooltipTotal}
                             referenceLines={activeReferenceLines}
-                            rangePreview={null} committedRange={[rangeStart, rangeEnd]}
+                            chartRange={[rangeStart, rangeEnd]} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
                             crosshair={exportCrosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
                             isMobile={false} isCapturing forceDesktopLayout onDownloadChart={handleDownloadChart}
                             onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} axisModeLabel={selectedMode?.label}

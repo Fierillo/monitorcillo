@@ -6,18 +6,15 @@ import CompositeChartCard from '../components/indicators/CompositeChartCard';
 import type { ChartAxisDomain, ChartDataRow, ChartReferenceLine, ChartViewConfig } from '@/types';
 
 type Handed = { visibleData: ChartDataRow[]; sortedData: ChartDataRow[]; labelByXAxisValue: Map<string, string>; highlightedAreas: Set<string>; leftAxisDomain: ChartAxisDomain; referenceLines: ChartReferenceLine[] };
-const received = vi.hoisted(() => [] as Array<{ selectedMonth: string | null; committedRange: [number, number]; visibleCount: number; chartTitle: string; rangeSelectControl: unknown; rangeResetControl: unknown; rangeSelection: unknown; chartSize: { width: number; height: number } } & Handed>);
+const received = vi.hoisted(() => [] as Array<{ selectedMonth: string | null; chartRange: [number, number]; visibleCount: number; chartTitle: string; chartSize: { width: number; height: number } } & Handed>);
 
 vi.mock('../components/indicators/CompositeChartCard', () => ({
     default: (props: ComponentProps<typeof CompositeChartCard>) => {
         received.push({
             selectedMonth: props.selectedMonth ?? null,
-            committedRange: props.committedRange,
+            chartRange: props.chartRange,
             visibleCount: props.visibleData.length,
             chartTitle: props.chartTitle,
-            rangeSelectControl: props.rangeSelectControl,
-            rangeResetControl: props.rangeResetControl,
-            rangeSelection: props.rangeSelection,
             chartSize: props.chartSize,
             visibleData: props.visibleData,
             sortedData: props.sortedData,
@@ -29,8 +26,8 @@ vi.mock('../components/indicators/CompositeChartCard', () => ({
         return (
             <div ref={props.chartContainerRef}>
                 {props.viewSelector}
-                {props.rangeSelectControl}
-                {props.rangeResetControl}
+                <button type="button" onClick={() => props.onRangeChange([3, 8])}>Elegir rango</button>
+                <button type="button" onClick={() => props.onRangeReset()}>Restablecer rango</button>
                 <button type="button" onClick={() => props.onSelectMonth('2017-02-01')}>Elegir febrero</button>
                 <button type="button" onClick={() => props.onToggleHighlight('valor')}>Destacar valor</button>
                 <button type="button" onClick={() => props.onToggleHighlight('otro')}>Destacar otro</button>
@@ -105,12 +102,12 @@ describe('chart derived state', () => {
 
     it('never hands the chart a range that runs past the end of the data', () => {
         const { rerender } = renderChart(monthlyRows(12));
-        expect(received.at(-1)?.committedRange).toEqual([0, 11]);
+        expect(received.at(-1)?.chartRange).toEqual([0, 11]);
 
         received.length = 0;
         rerender(<IndicatorCompositeView title="Test" chartTitle="Test" data={monthlyRows(4)} areas={areas} methodology={[]} indicatorId="test" valueFormat="index" />);
 
-        const overflowing = received.filter(render => render.committedRange[1] > 3);
+        const overflowing = received.filter(render => render.chartRange[1] > 3);
         expect(overflowing).toEqual([]);
     });
 
@@ -149,7 +146,7 @@ describe('chart derived state', () => {
 
         renderChart(monthlyRows(12));
 
-        expect(received[0]?.committedRange).toEqual([2, 5]);
+        expect(received[0]?.chartRange).toEqual([2, 5]);
         expect(received[0]?.visibleCount).toBe(4);
     });
 
@@ -157,7 +154,7 @@ describe('chart derived state', () => {
         window.localStorage.setItem('monitorcillo:chart:test', JSON.stringify({ rangeByView: { default: [2, 9] } }));
         renderChart(monthlyRows(12));
 
-        expect(received.at(-1)?.committedRange).toEqual([2, 9]);
+        expect(received.at(-1)?.chartRange).toEqual([2, 9]);
         expect(received.at(-1)?.visibleCount).toBe(8);
     });
 
@@ -170,71 +167,29 @@ describe('chart derived state', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
 
         const firstBeta = received.find(paint => paint.chartTitle === 'Vista Beta');
-        expect(firstBeta).toMatchObject({ selectedMonth: null, committedRange: [0, 11], visibleCount: 12, chartTitle: 'Vista Beta' });
+        expect(firstBeta).toMatchObject({ selectedMonth: null, chartRange: [0, 11], visibleCount: 12, chartTitle: 'Vista Beta' });
     });
 
-    it('offers a range selector on mobile and asks for the first endpoint', () => {
-        vi.stubGlobal('innerWidth', 375);
+    it('persists the range chosen on the brush', () => {
         renderChart(monthlyRows(12));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir rango' }));
 
-        expect(received.at(-1)?.rangeSelection).toMatchObject({
-            selection: { phase: 'start', index: 0, startIndex: 0, endIndex: 11 },
-            maxIndex: 11,
-        });
-        vi.unstubAllGlobals();
+        expect(received.at(-1)?.chartRange).toEqual([3, 8]);
+        expect(received.at(-1)?.visibleCount).toBe(6);
+        expect(JSON.parse(window.localStorage.getItem('monitorcillo:chart:test') ?? '{}').rangeByView).toEqual({ default: [3, 8] });
     });
 
-    it('offers no reset while the chart already shows the whole series', () => {
-        renderChart(monthlyRows(12));
-
-        expect(received.at(-1)?.rangeResetControl).toBeFalsy();
-    });
-
-    it('restores the whole series and drops the reset control when asked', () => {
+    it('restores the whole series when the brush resets the range', () => {
         window.localStorage.setItem('monitorcillo:chart:test', JSON.stringify({ rangeByView: { default: [2, 9] } }));
         renderChart(monthlyRows(12));
-        expect(received.at(-1)?.committedRange).toEqual([2, 9]);
+        expect(received.at(-1)?.chartRange).toEqual([2, 9]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Restablecer rango' }));
 
-        expect(received.at(-1)?.committedRange).toEqual([0, 11]);
+        expect(received.at(-1)?.chartRange).toEqual([0, 11]);
         expect(received.at(-1)?.visibleCount).toBe(12);
-        expect(received.at(-1)?.rangeResetControl).toBeFalsy();
-    });
-
-    it('offers a compact icon button that keeps an accessible name', () => {
-        vi.stubGlobal('innerWidth', 375);
-        renderChart(monthlyRows(12));
-
-        const control = screen.getByRole('button', { name: 'Acotar rango' });
-
-        expect(control.querySelector('svg')).not.toBeNull();
-        expect(control.textContent).toBe('');
-        vi.unstubAllGlobals();
-    });
-
-    it('offers the range selector outside mobile too', () => {
-        vi.stubGlobal('innerWidth', 1280);
-        renderChart(monthlyRows(12));
-
-        expect(received.at(-1)?.rangeSelectControl).toBeTruthy();
-        vi.unstubAllGlobals();
-    });
-
-    it('persists the range picked on the chart and closes the selector', () => {
-        vi.stubGlobal('innerWidth', 375);
-        renderChart(monthlyRows(12));
-        fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
-
-        const picker = received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void } | undefined;
-        act(() => picker?.onCommit([3, 8]));
-
-        expect(received.at(-1)?.committedRange).toEqual([3, 8]);
-        expect(received.at(-1)?.visibleCount).toBe(6);
-        expect(received.at(-1)?.rangeSelection).toBeFalsy();
-        vi.unstubAllGlobals();
+        expect(JSON.parse(window.localStorage.getItem('monitorcillo:chart:test') ?? '{}').rangeByView).toEqual({});
     });
 
     describe('derived data identity', () => {
@@ -292,9 +247,7 @@ describe('chart derived state', () => {
 
         it('slices a new visible range when the stored range changes', () => {
             renderChart(monthlyRows(12));
-            const picker = () => received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void } | undefined;
-            fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
-            act(() => picker()?.onCommit([3, 8]));
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir rango' }));
 
             expect(received.at(-1)?.visibleData).toHaveLength(6);
             expect(received.at(-1)?.visibleData[0]).toBe(received.at(-1)?.sortedData[3]);
@@ -333,8 +286,7 @@ describe('chart derived state', () => {
             const before = received.at(-1)!.leftAxisDomain;
             expect(upperBound()).toBeCloseTo(11.55);
 
-            fireEvent.click(screen.getByRole('button', { name: 'Acotar rango' }));
-            act(() => (received.at(-1)?.rangeSelection as { onCommit: (range: [number, number]) => void }).onCommit([3, 8]));
+            fireEvent.click(screen.getByRole('button', { name: 'Elegir rango' }));
 
             expect(received.at(-1)?.leftAxisDomain).not.toBe(before);
             expect(upperBound()).toBeCloseTo(8.25);
