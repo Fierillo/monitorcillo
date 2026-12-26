@@ -74,16 +74,16 @@ describe('mobile chart interaction', () => {
         expect(ticks.length).toBeGreaterThan(1);
         for (let index = 1; index < indices.length; index++) {
             const distance = (indices[index] - indices[index - 1]) * plotWidth / (rows.length - 1);
-            expect(distance).toBeGreaterThanOrEqual(53);
+            expect(distance).toBeGreaterThanOrEqual(18);
         }
 
         rerender(cloneElement(chart, { xAxisKey: 'fecha' }));
         expect(recharts.xAxisProps?.ticks).toBeInstanceOf(Array);
         const labelTicks = recharts.xAxisProps?.ticks as string[];
-        expect(labelTicks.length).toBeLessThanOrEqual(Math.floor(plotWidth / 53) + 1);
+        expect(labelTicks.length).toBeLessThanOrEqual(Math.floor(plotWidth / 18) + 1);
         const labelIndices = labelTicks.map(tick => rows.findIndex(row => row.fecha === tick));
         for (let index = 1; index < labelIndices.length; index++) {
-            expect((labelIndices[index] - labelIndices[index - 1]) * plotWidth / (rows.length - 1)).toBeGreaterThanOrEqual(53);
+            expect((labelIndices[index] - labelIndices[index - 1]) * plotWidth / (rows.length - 1)).toBeGreaterThanOrEqual(18);
         }
 
         rerender(cloneElement(chart, { chartSize: { width: 1336, height: 360 } }));
@@ -94,13 +94,12 @@ describe('mobile chart interaction', () => {
         const wideIndices = wideTicks.map(tick => rows.findIndex(row => row.iso_fecha === tick));
         const widePlotWidth = plotWidth + 1336 - 640;
         for (let index = 1; index < wideIndices.length; index++) {
-            expect((wideIndices[index] - wideIndices[index - 1]) * widePlotWidth / (rows.length - 1)).toBeGreaterThanOrEqual(53);
+            expect((wideIndices[index] - wideIndices[index - 1]) * widePlotWidth / (rows.length - 1)).toBeGreaterThanOrEqual(18);
         }
-        const labelWidth = 45;
         const firstDistance = (wideIndices[1] - wideIndices[0]) * widePlotWidth / (rows.length - 1);
         const lastDistance = (wideIndices.at(-1)! - wideIndices.at(-2)!) * widePlotWidth / (rows.length - 1);
-        expect(firstDistance - labelWidth * 1.5).toBeGreaterThanOrEqual(8);
-        expect(lastDistance - labelWidth * 1.5).toBeGreaterThanOrEqual(8);
+        expect(firstDistance).toBeGreaterThanOrEqual(18);
+        expect(lastDistance).toBeGreaterThanOrEqual(18);
 
         const fewRows = rows.slice(0, 4).map(row => ({ ...row, other: row.value + 1 }));
         rerender(cloneElement(chart, {
@@ -117,7 +116,7 @@ describe('mobile chart interaction', () => {
         expect(recharts.chartProps?.barGap).toBe(0);
     });
 
-    it('keeps endpoint labels inside the x axis', () => {
+    it('draws every x axis label vertically, endpoints included', () => {
         const rows = Array.from({ length: 50 }, (_, index) => ({ fecha: `MES ${index}`, iso_fecha: `2026-${String(index + 1).padStart(2, '0')}-01`, value: index }));
         render(<CompositeChartCard
             title="Indicador"
@@ -151,17 +150,21 @@ describe('mobile chart interaction', () => {
             onCrosshairUnlock={() => undefined}
         />);
 
-        type TickProps = { index: number; visibleTicksCount: number; payload: { value: string }; tickFormatter?: (value: unknown, index: number) => string };
+        type TickProps = { index: number; visibleTicksCount: number; x: number; y: number; payload: { value: string }; tickFormatter?: (value: unknown, index: number) => string };
+        type TickElement = { props: { textAnchor: string; dominantBaseline: string; transform: string; children: string } };
         const axisProps = recharts.xAxisProps as Record<string, unknown> & { tickFormatter: (value: unknown, index: number) => string };
-        const tick = axisProps.tick as (props: TickProps) => { props: { textAnchor: string; children: string } };
+        const tick = axisProps.tick as (props: TickProps) => TickElement;
         const tickCount = (axisProps.ticks as string[]).length;
-        const renderTick = (index: number, value: string) => tick({ index, visibleTicksCount: tickCount, payload: { value }, tickFormatter: axisProps.tickFormatter });
+        const renderTick = (index: number, value: string) => tick({ index, visibleTicksCount: tickCount, x: 40 + index * 20, y: 300, payload: { value }, tickFormatter: axisProps.tickFormatter });
 
         expect(tickCount).toBeGreaterThan(2);
         expect(axisProps.scale).toBe('point');
-        expect(renderTick(0, '2026-01-01').props.textAnchor).toBe('start');
-        expect(renderTick(Math.floor(tickCount / 2), '2026-01-01').props.textAnchor).toBe('middle');
-        expect(renderTick(tickCount - 1, '2026-01-01').props.textAnchor).toBe('end');
+        for (const index of [0, Math.floor(tickCount / 2), tickCount - 1]) {
+            const { props } = renderTick(index, '2026-01-01');
+            expect(props.textAnchor).toBe('end');
+            expect(props.dominantBaseline).toBe('central');
+            expect(props.transform).toBe(`rotate(-90, ${40 + index * 20}, 300)`);
+        }
         expect(renderTick(0, '2026-01-01').props.children).toBe('ENE 26');
         expect(renderTick(0, '2026-02-01').props.children).toBe('2026-02-01');
         expect(tickCount).toBeLessThanOrEqual(rows.length);

@@ -17,7 +17,7 @@ import CustomLegend from '../chart/CustomLegend';
 import MobileRangePicker from '../chart/MobileRangePicker';
 import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-tooltip-store';
 import MethodologySection from '../chart/MethodologySection';
-import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xTickEdgeSpacingPx, xTickSpacingPx } from '../chart/utils';
+import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xAxisHeightPx, xTickSpacingPx, X_TICK_LABEL_OFFSET_PX } from '../chart/utils';
 import { desktopExportLayout } from '../chart/export-layout';
 import type { AxisTickRange } from '../chart/utils';
 import type { ChartLayout } from '../chart/utils';
@@ -313,25 +313,26 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
     const rightDomain = useMemo<[number, number]>(() => [rightTicks[0], rightTicks.at(-1) ?? 0], [rightTicks]);
     const hideRightAxis = props.isMobile || !rightRange.hasValues;
 
-    const xAxisHeight = props.isMobile ? 32 : 30;
     const xTickFontSize = props.isMobile ? 9 : 10;
+    const xTickMargin = props.isMobile ? 6 : 4;
     const xTickValues = useMemo(() => props.visibleData.map(row => String(row[props.xAxisKey] ?? '')), [props.visibleData, props.xAxisKey]);
     const xTickLabels = useMemo(() => xTickValues.map(value => props.labelByXAxisValue.get(value) ?? value), [xTickValues, props.labelByXAxisValue]);
-    const xTickSpacing = useMemo(() => xTickSpacingPx(xTickFontSize, xTickLabels), [xTickFontSize, xTickLabels]);
-    const xTickEdgeSpacing = useMemo(() => xTickEdgeSpacingPx(xTickFontSize, xTickLabels), [xTickFontSize, xTickLabels]);
+    const xTickSpacing = xTickSpacingPx(xTickFontSize);
+    const xAxisHeight = useMemo(() => xAxisHeightPx(xTickFontSize, xTickLabels, xTickMargin), [xTickFontSize, xTickLabels, xTickMargin]);
     const xTickCount = targetXTickCount(props.chartSize.width, layout.dataArea.left + layout.dataArea.right, xTickSpacing);
     const indicesPerPixel = Math.max(0, xTickValues.length - 1) / Math.max(1, props.chartSize.width - layout.dataArea.left - layout.dataArea.right);
     const minimumIndexGap = indicesPerPixel * xTickSpacing;
-    const minimumEdgeIndexGap = indicesPerPixel * xTickEdgeSpacing;
-    const xTicks = useMemo(() => selectMonthAlignedXTicks(xTickValues, xTickCount, minimumIndexGap, minimumEdgeIndexGap), [xTickValues, xTickCount, minimumIndexGap, minimumEdgeIndexGap]);
+    const xTicks = useMemo(() => selectMonthAlignedXTicks(xTickValues, xTickCount, minimumIndexGap), [xTickValues, xTickCount, minimumIndexGap]);
 
     const renderXAxisTick = useCallback((tickProps: XAxisTickContentProps) => (
         <text
             className={tickProps.className}
             x={tickProps.x}
             y={tickProps.y}
-            textAnchor={tickProps.index === 0 ? 'start' : tickProps.index === tickProps.visibleTicksCount - 1 ? 'end' : 'middle'}
-            dy={4}
+            textAnchor="end"
+            dominantBaseline="central"
+            dx={-X_TICK_LABEL_OFFSET_PX}
+            transform={`rotate(-90, ${tickProps.x}, ${tickProps.y})`}
             fill={UI_COLORS.imperialGold}
             fontSize={xTickFontSize}
         >
@@ -529,7 +530,7 @@ function ResponsiveComposedChart(props: ChartRenderProps & { layout: ChartLayout
                 scale="point"
                 padding={layout.xAxisPadding}
                 height={xAxisHeight}
-                tickMargin={props.isMobile ? 6 : 4}
+                tickMargin={xTickMargin}
             />
             <YAxis orientation="left" stroke={UI_COLORS.imperialGold} tick={leftTickStyle} tickFormatter={formatLeftTick} ticks={leftTicks} domain={leftDomain} allowDecimals={props.valueFormat !== 'millions' && props.valueFormat !== 'currency'} allowDataOverflow yAxisId="left" width={layout.axisWidths.left} hide={props.isMobile || !leftRange.hasValues} />
             {props.secondaryYAxis && <YAxis orientation="right" stroke={props.secondaryYAxis.color || UI_COLORS.imperialCyan} tick={rightTickStyle} tickFormatter={formatRightTick} ticks={rightTicks} domain={rightDomain} allowDataOverflow yAxisId="right" width={layout.axisWidths.right} hide={hideRightAxis} />}

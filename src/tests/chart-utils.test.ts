@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AreaConfig, ChartDataRow } from '@/types';
 import { chartTickShapes } from './chart-tick-shapes';
-import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, placeExportCrosshair, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, withCumulativeLines, xTickEdgeSpacingPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
+import { calculateTooltipVerticalPosition, chartIndexForX, chartXForIndex, collectAxisExtentValues, createRoundTicks, paddedAxisDomain, parseActiveTooltipIndex, placeExportCrosshair, resolveLeftAxisDomain, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, withCumulativeLines, xAxisHeightPx, xTickLabelWidthPx, xTickSpacingPx } from '../components/chart/utils';
 
 describe('collectAxisExtentValues', () => {
     it('uses positive and negative stack totals for mixed-sign columns', () => {
@@ -144,14 +144,14 @@ describe('resolveChartHoverPoint', () => {
 
 describe('targetXTickCount', () => {
     it('packs ticks using the minimum label spacing instead of a fixed wide gap', () => {
-        expect(targetXTickCount(320, 16)).toBe(7);
-        expect(targetXTickCount(600, 20)).toBe(14);
-        expect(targetXTickCount(900, 20)).toBe(21);
+        expect(targetXTickCount(320, 16, 44)).toBe(7);
+        expect(targetXTickCount(600, 20, 44)).toBe(14);
+        expect(targetXTickCount(900, 20, 44)).toBe(21);
     });
 
     it('never proposes fewer than two ticks on a very narrow chart', () => {
-        expect(targetXTickCount(40, 0)).toBe(2);
-        expect(targetXTickCount(120, 80)).toBe(2);
+        expect(targetXTickCount(40, 0, 44)).toBe(2);
+        expect(targetXTickCount(120, 80, 44)).toBe(2);
     });
 
     it('fills the available width while keeping ticks evenly spaced', () => {
@@ -159,7 +159,7 @@ describe('targetXTickCount', () => {
             const total = 2016 * 12 + 8 + index;
             return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}-01`;
         });
-        const ticks = selectMonthAlignedXTicks(dates, targetXTickCount(600, 20));
+        const ticks = selectMonthAlignedXTicks(dates, targetXTickCount(600, 20, 44));
         const toIndex = (iso: string) => {
             const [year, month] = iso.split('-').map(Number);
             return year * 12 + month - 1;
@@ -319,12 +319,6 @@ describe('selectMonthAlignedXTicks', () => {
     });
 });
 
-describe('xTickEdgeSpacingPx', () => {
-    it('reserves half of the widest label in addition to the normal spacing at each endpoint', () => {
-        expect(xTickEdgeSpacingPx(10, ['ENE 26'])).toBe(xTickSpacingPx(10, ['ENE 26']) + Math.ceil(xTickLabelWidthPx(10, ['ENE 26']) / 2));
-    });
-});
-
 describe('xTickLabelWidthPx', () => {
     it('measures glyphs with the chart font instead of guessing from character count', () => {
         const context = { font: '', measureText: vi.fn((label: string) => ({ width: label === 'WWW' ? 47.2 : 12.1 })) };
@@ -342,12 +336,31 @@ describe('xTickLabelWidthPx', () => {
 });
 
 describe('xTickSpacingPx', () => {
-    it('keeps one full label plus a gap between neighbouring ticks', () => {
-        expect(xTickSpacingPx(10, ['ENE 26'])).toBe(Math.max(44, xTickLabelWidthPx(10, ['ENE 26']) + 8));
+    it('spaces vertical labels by the font height plus a readable gap, whatever the label length', () => {
+        expect(xTickSpacingPx(10)).toBe(18);
+        expect(xTickSpacingPx(9)).toBe(17);
     });
 
-    it('does not ask for a wider spacing than a very short label needs', () => {
-        expect(xTickSpacingPx(10, ['E'])).toBe(44);
+    it('fits more ticks than horizontal labels did on the same plot', () => {
+        const shape = chartTickShapes().find(item => item.name === 'desktop wide range')!;
+        const horizontalSpacing = Math.max(44, xTickLabelWidthPx(shape.fontSize, shape.labels) + 8);
+
+        expect(targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize)))
+            .toBeGreaterThan(targetXTickCount(shape.plotWidth, 0, horizontalSpacing) * 2);
+    });
+});
+
+describe('xAxisHeightPx', () => {
+    it('fits the longest vertical label below the tick, the tick margin and a bottom margin', () => {
+        const short = xAxisHeightPx(10, ['ENE 26'], 4);
+        const long = xAxisHeightPx(10, ['ENE 26', '18 DIC 26'], 4);
+
+        expect(long - short).toBe(xTickLabelWidthPx(10, ['18 DIC 26']) - xTickLabelWidthPx(10, ['ENE 26']));
+        expect(short).toBeGreaterThanOrEqual(xTickLabelWidthPx(10, ['ENE 26']) + 4);
+    });
+
+    it('adds the tick margin of the viewport it is drawn in', () => {
+        expect(xAxisHeightPx(9, ['ENE 26'], 6) - xAxisHeightPx(9, ['ENE 26'], 4)).toBe(2);
     });
 });
 
@@ -361,7 +374,7 @@ function isoMonths(count: number): string[] {
 describe('x tick density on a wide chart', () => {
     it('uses the available width instead of falling back to a coarser month step', () => {
         const shape = chartTickShapes().find(item => item.name === 'desktop wide range')!;
-        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize, shape.labels));
+        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize));
         const ticks = selectMonthAlignedXTicks(isoMonths(shape.months), budget);
 
         expect(ticks.length).toBeGreaterThanOrEqual(Math.floor(budget * 0.85));
@@ -370,14 +383,14 @@ describe('x tick density on a wide chart', () => {
     it('keeps every tick on a month of the series', () => {
         const shape = chartTickShapes().find(item => item.name === 'desktop wide range')!;
         const months = isoMonths(shape.months);
-        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize, shape.labels));
+        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize));
 
         expect(selectMonthAlignedXTicks(months, budget).every(tick => months.includes(tick))).toBe(true);
     });
 
     it('keeps the pattern on fixed months instead of drifting through the year', () => {
         const shape = chartTickShapes().find(item => item.name === 'desktop wide range')!;
-        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize, shape.labels));
+        const budget = targetXTickCount(shape.plotWidth, 0, xTickSpacingPx(shape.fontSize));
         const ticks = selectMonthAlignedXTicks(isoMonths(shape.months), budget);
         const step = (() => {
             const toIndex = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;

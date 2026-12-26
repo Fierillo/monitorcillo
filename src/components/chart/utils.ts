@@ -419,8 +419,7 @@ export function selectMonthAlignedXTicks(values: string[], targetCount = 8, mini
     return best.length > 0 ? best : [values[0], values.at(-1)!];
 }
 
-export const MIN_X_TICK_SPACING_PX = 44;
-export const MIN_X_TICK_GAP_PX = 8;
+const MIN_X_TICK_GAP_PX = 8;
 
 const X_TICK_LABEL_GLYPH_RATIO = 0.75;
 
@@ -434,15 +433,21 @@ export function xTickLabelWidthPx(fontSize: number, labels: string[]): number {
     return Math.ceil(widestLabel * fontSize * X_TICK_LABEL_GLYPH_RATIO);
 }
 
-export function xTickEdgeSpacingPx(fontSize: number, labels: string[]): number {
-    return xTickSpacingPx(fontSize, labels) + Math.ceil(xTickLabelWidthPx(fontSize, labels) / 2);
+/** Horizontal room a vertical (-90°) label takes: the font height plus a readable gap. */
+export function xTickSpacingPx(fontSize: number): number {
+    return Math.ceil(fontSize) + MIN_X_TICK_GAP_PX;
 }
 
-export function xTickSpacingPx(fontSize: number, labels: string[]): number {
-    return Math.max(MIN_X_TICK_SPACING_PX, xTickLabelWidthPx(fontSize, labels) + MIN_X_TICK_GAP_PX);
+const X_AXIS_TICK_SIZE_PX = 6; // Recharts default tick line length, placed above the tick text.
+export const X_TICK_LABEL_OFFSET_PX = 4; // Gap between the tick and the start of the vertical label.
+const X_AXIS_BOTTOM_PAD_PX = 8;
+
+/** Height the X axis needs so the longest label, drawn vertically, fits below the axis line. */
+export function xAxisHeightPx(fontSize: number, labels: string[], tickMargin: number): number {
+    return X_AXIS_TICK_SIZE_PX + tickMargin + X_TICK_LABEL_OFFSET_PX + xTickLabelWidthPx(fontSize, labels) + X_AXIS_BOTTOM_PAD_PX;
 }
 
-export function targetXTickCount(chartWidth: number, axisMargins = 0, spacing = MIN_X_TICK_SPACING_PX): number {
+export function targetXTickCount(chartWidth: number, axisMargins = 0, spacing: number): number {
     const availableWidth = Math.max(0, chartWidth - axisMargins);
     return Math.max(2, Math.floor(availableWidth / Math.max(1, spacing)) + 1);
 }
