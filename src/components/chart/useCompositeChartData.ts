@@ -5,11 +5,12 @@ import { UI_COLORS } from '@/lib/theme/colors';
 
 const REBASE_REFERENCE_LINE: ChartReferenceLine = { value: 100, color: UI_COLORS.imperialGold, dash: [6, 4], foreground: true, outlineColor: UI_COLORS.black };
 
-function clampChartRange(range: [number, number] | undefined, maxIndex: number): [number, number] {
+export function clampChartRange(range: [number, number] | undefined, maxIndex: number): [number, number] {
     if (!range) return [0, maxIndex];
     const start = Math.min(Math.max(0, range[0]), maxIndex);
     const end = Math.min(Math.max(range[1], start), maxIndex);
-    return [start, end];
+    if (maxIndex < 1 || end > start) return [start, end];
+    return end < maxIndex ? [start, start + 1] : [end - 1, end];
 }
 
 function chartRowSortKey(row: ChartDataRow): string {
@@ -80,5 +81,5 @@ export function useCompositeChartData({ sourceData, activeAreas, rebaseable, bas
         [leftYAxisDomain, visibleData, activeAreas, highlightedAreas, referenceLines],
     );
 
-    return { validBaseRows, effectiveBaseDate, validAreaKeys, highlightedAreas, sortedData, xAxisKey, labelByXAxisValue, referenceLines, maxIndex, rangeStart, rangeEnd, visibleData, leftAxisDomain };
+    return { validBaseRows, effectiveBaseDate, validAreaKeys, highlightedAreas, sortedData, xAxisKey, labelByXAxisValue, referenceLines, rangeStart, rangeEnd, visibleData, leftAxisDomain };
 }

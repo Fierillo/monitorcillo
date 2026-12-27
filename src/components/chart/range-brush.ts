@@ -1,4 +1,5 @@
 import type { AreaConfig, ChartDataRow } from '@/types/chart';
+import { activeAreas } from './seriesInteraction';
 
 export type BrushRange = [number, number];
 export type BrushHandle = 'start' | 'end';
@@ -6,12 +7,8 @@ export type SparklinePoint = { x: number; y: number };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function indexFromFraction(fraction: number, maxIndex: number): number {
-    return Math.round(clamp(fraction, 0, 1) * maxIndex);
-}
-
 export function moveBrushStart([, end]: BrushRange, index: number, maxIndex: number): BrushRange {
-    return [clamp(index, 0, Math.min(end - 1, maxIndex)), end];
+    return [clamp(index, 0, Math.max(0, Math.min(end - 1, maxIndex))), end];
 }
 
 export function moveBrushEnd([start]: BrushRange, index: number, maxIndex: number): BrushRange {
@@ -49,7 +46,7 @@ function finiteValue(row: ChartDataRow, key: string): number | null {
 
 /** Silhouette values: the sum of the drawn bars, or of the drawn lines when the chart has no bars. */
 export function brushSeriesValues(rows: ChartDataRow[], areas: AreaConfig[], highlightedAreas: Set<string>): Array<number | null> {
-    const drawn = highlightedAreas.size === 0 ? areas : areas.filter(area => highlightedAreas.has(area.legendKey || area.key));
+    const drawn = activeAreas(areas, highlightedAreas);
     const bars = drawn.filter(area => area.type === 'bar');
     const keys = (bars.length > 0 ? bars : drawn).map(area => area.key);
     return rows.map(row => {
@@ -78,8 +75,13 @@ export function sameBrushRange(a: BrushRange, b: BrushRange): boolean {
     return a[0] === b[0] && a[1] === b[1];
 }
 
+/** A pending drag is dropped when the view changes, even if the new view stores the same numeric range. */
+export function brushRangeChangedExternally(previous: { viewKey: string; range: BrushRange }, next: { viewKey: string; range: BrushRange }): boolean {
+    return previous.viewKey !== next.viewKey || !sameBrushRange(previous.range, next.range);
+}
+
 /** Holds back chart updates while the brush is dragged: commits after a still pause, at once on release, or never once cancelled. */
-export function createBrushCommitScheduler(commit: (range: BrushRange) => void, delay = BRUSH_COMMIT_DELAY_MS) {
+export function createBrushCommitScheduler(commit: (range: BrushRange) => void) {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const cancel = () => {
         if (timer !== null) clearTimeout(timer);
@@ -91,7 +93,7 @@ export function createBrushCommitScheduler(commit: (range: BrushRange) => void, 
             timer = setTimeout(() => {
                 timer = null;
                 commit(range);
-            }, delay);
+            }, BRUSH_COMMIT_DELAY_MS);
         },
         flush(range: BrushRange) {
             cancel();

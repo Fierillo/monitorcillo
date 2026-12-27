@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { chartIndexForX } from '../components/chart/utils';
 import {
     brushKeyTarget,
     brushSeriesValues,
     brushSparklinePoints,
-    indexFromFraction,
     moveBrushEnd,
     moveBrushStart,
     moveNearestBrushEdge,
@@ -14,18 +14,18 @@ const maxIndex = 99;
 
 describe('range brush index mapping', () => {
     it('maps the track ends to the first and last index', () => {
-        expect(indexFromFraction(0, maxIndex)).toBe(0);
-        expect(indexFromFraction(1, maxIndex)).toBe(maxIndex);
+        expect(chartIndexForX({ x: 0, count: maxIndex + 1, left: 0, right: 0, width: 100 })).toBe(0);
+        expect(chartIndexForX({ x: 100, count: maxIndex + 1, left: 0, right: 0, width: 100 })).toBe(maxIndex);
     });
 
     it('rounds a fraction to the nearest index', () => {
-        expect(indexFromFraction(0.5, maxIndex)).toBe(50);
-        expect(indexFromFraction(0.333, 3)).toBe(1);
+        expect(chartIndexForX({ x: 50, count: maxIndex + 1, left: 0, right: 0, width: 100 })).toBe(50);
+        expect(chartIndexForX({ x: 33.3, count: 3 + 1, left: 0, right: 0, width: 100 })).toBe(1);
     });
 
     it('clamps fractions outside the track', () => {
-        expect(indexFromFraction(-0.4, maxIndex)).toBe(0);
-        expect(indexFromFraction(1.7, maxIndex)).toBe(maxIndex);
+        expect(chartIndexForX({ x: -40, count: maxIndex + 1, left: 0, right: 0, width: 100 })).toBe(0);
+        expect(chartIndexForX({ x: 170, count: maxIndex + 1, left: 0, right: 0, width: 100 })).toBe(maxIndex);
     });
 });
 

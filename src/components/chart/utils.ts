@@ -1,3 +1,4 @@
+import { activeAreas } from './seriesInteraction';
 import type { AreaConfig, ChartAxisDomain, YAxisConfig, ChartClickState, ChartCrosshairState, ChartDataRow, ChartReferenceLine, ValueFormat } from '@/types/chart';
 
 
@@ -112,10 +113,7 @@ export function collectAxisExtentValues(
 ): number[] {
     const yAxisId = options.yAxisId ?? 'left';
     const highlightedAreas = options.highlightedAreas;
-    const visibleAreas = areas.filter(area => {
-        if ((area.yAxisId ?? 'left') !== yAxisId) return false;
-        return !highlightedAreas?.size || highlightedAreas.has(area.legendKey || area.key);
-    });
+    const visibleAreas = activeAreas(areas, highlightedAreas ?? new Set()).filter(area => (area.yAxisId ?? 'left') === yAxisId);
 
     const stacked = new Map<string, AreaConfig[]>();
     const unstacked: AreaConfig[] = [];

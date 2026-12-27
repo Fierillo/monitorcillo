@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { AreaConfig, ChartDataRow } from '@/types/chart';
 import { UI_COLORS, withAlpha } from '@/lib/theme/colors';
+import { chartIndexForX } from './utils';
 import {
     brushKeyTarget,
     brushSeriesValues,
     createBrushCommitScheduler,
+    brushRangeChangedExternally,
     sameBrushRange,
     brushSparklinePoints,
-    indexFromFraction,
     moveBrushEnd,
     moveBrushStart,
     moveNearestBrushEdge,
@@ -25,6 +26,7 @@ type Props = {
     areas: AreaConfig[];
     highlightedAreas: Set<string>;
     range: BrushRange;
+    viewKey: string;
     maxIndex: number;
     onRangeChange: (range: BrushRange) => void;
     onReset: () => void;
@@ -55,12 +57,12 @@ function sparklineSegments(points: Array<SparklinePoint | null>): SparklinePoint
 
 const toPath = (points: SparklinePoint[]) => points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ');
 
-export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, areas, highlightedAreas, range, maxIndex, onRangeChange, onReset }: Props) {
+export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, areas, highlightedAreas, range, viewKey, maxIndex, onRangeChange, onReset }: Props) {
     const dragRef = useRef<Drag | null>(null);
     const [draftRange, setDraftRange] = useState<BrushRange | null>(null);
     const draftRef = useRef<BrushRange | null>(null);
     // Range the chart shows or is about to show: the prop lags behind a commit while the parent stores it.
-    const committedRef = useRef<BrushRange>(range);
+    const committedRef = useRef<{ viewKey: string; range: BrushRange }>({ viewKey, range });
     const onRangeChangeRef = useRef(onRangeChange);
     useEffect(() => {
         onRangeChangeRef.current = onRangeChange;
@@ -68,8 +70,8 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
     const schedulerRef = useRef<ReturnType<typeof createBrushCommitScheduler> | null>(null);
     useEffect(() => {
         const scheduler = createBrushCommitScheduler(next => {
-            if (sameBrushRange(next, committedRef.current)) return;
-            committedRef.current = next;
+            if (sameBrushRange(next, committedRef.current.range)) return;
+            committedRef.current = { ...committedRef.current, range: next };
             onRangeChangeRef.current(next);
         });
         schedulerRef.current = scheduler;
@@ -82,7 +84,7 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
     const propEnd = range[1];
     useEffect(() => {
         const incoming: BrushRange = [propStart, propEnd];
-        if (sameBrushRange(incoming, committedRef.current)) {
+        if (!brushRangeChangedExternally(committedRef.current, { viewKey, range: incoming })) {
             if (!dragRef.current && draftRef.current && sameBrushRange(draftRef.current, incoming)) {
                 draftRef.current = null;
                 setDraftRange(null);
@@ -92,13 +94,13 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
         // External change (view switch, reset): drop any pending draft and commit.
         schedulerRef.current?.cancel();
         dragRef.current = null;
-        committedRef.current = incoming;
+        committedRef.current = { viewKey, range: incoming };
         draftRef.current = null;
         setDraftRange(null);
-    }, [propStart, propEnd]);
+    }, [propStart, propEnd, viewKey]);
 
     const updateDraft = (next: BrushRange) => {
-        const current = draftRef.current ?? committedRef.current;
+        const current = draftRef.current ?? committedRef.current.range;
         if (sameBrushRange(next, current)) return;
         draftRef.current = next;
         setDraftRange(next);
@@ -108,7 +110,8 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
     const discardDraft = () => {
         schedulerRef.current?.cancel();
         // Fall back to the last committed range, which the prop may not reflect yet.
-        const fallback = sameBrushRange(committedRef.current, range) ? null : committedRef.current;
+        const committed = committedRef.current.range;
+        const fallback = sameBrushRange(committed, range) ? null : committed;
         draftRef.current = fallback;
         setDraftRange(fallback);
     };
@@ -125,12 +128,12 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
 
     const indexAt = (track: HTMLElement, clientX: number) => {
         const bounds = track.getBoundingClientRect();
-        return indexFromFraction(bounds.width > 0 ? (clientX - bounds.left) / bounds.width : 0, maxIndex);
+        return chartIndexForX({ x: clientX - bounds.left, count: maxIndex + 1, left: 0, right: 0, width: bounds.width });
     };
 
     const commitNow = (next: BrushRange) => {
         schedulerRef.current?.cancel();
-        if (sameBrushRange(next, committedRef.current)) {
+        if (sameBrushRange(next, committedRef.current.range)) {
             draftRef.current = null;
             setDraftRange(null);
             return;
@@ -161,7 +164,7 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
         const index = indexAt(event.currentTarget, event.clientX);
-        const current = draftRef.current ?? committedRef.current;
+        const current = draftRef.current ?? committedRef.current.range;
         if (drag.kind === 'window') updateDraft(panBrushRange(drag.origin, index - drag.fromIndex, maxIndex));
         else if (drag.kind === 'start') updateDraft(moveBrushStart(current, index, maxIndex));
         else updateDraft(moveBrushEnd(current, index, maxIndex));
@@ -177,7 +180,7 @@ export default function ChartRangeBrush({ data, xAxisKey, labelByXAxisValue, are
 
     const handleReset = () => {
         discardDraft();
-        committedRef.current = [0, maxIndex];
+        committedRef.current = { ...committedRef.current, range: [0, maxIndex] };
         onReset();
     };
 

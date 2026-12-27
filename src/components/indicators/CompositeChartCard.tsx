@@ -15,6 +15,7 @@ import ChartLine from '../chart/ChartLine';
 import ChartTooltip from '../chart/ChartTooltip';
 import CustomLegend from '../chart/CustomLegend';
 import ChartRangeBrush from '../chart/ChartRangeBrush';
+import { activeAreas } from '../chart/seriesInteraction';
 import { createHoverTooltipStore, type HoverTooltipStore } from '../chart/hover-tooltip-store';
 import MethodologySection from '../chart/MethodologySection';
 import { calculateTooltipVerticalPosition, chartClickStateFromPointer, chartLayout, axisTickRange, formatAxisValueByType, formatValueByType, placeExportCrosshair, resolveChartHoverPoint, selectMonthAlignedXTicks, selectRoundTickDivisions, targetXTickCount, ticksForRange, xAxisHeightPx, xTickSpacingPx, X_TICK_LABEL_OFFSET_PX } from '../chart/utils';
@@ -47,6 +48,7 @@ type Props = {
     showTooltipTotal: boolean;
     referenceLines: ChartReferenceLine[];
     chartRange: [number, number];
+    rangeViewKey?: string;
     onRangeChange: (range: [number, number]) => void;
     onRangeReset: () => void;
     crosshair: ChartCrosshairState | null;
@@ -91,6 +93,7 @@ export default function CompositeChartCard({ captureRef, chartContainerRef, ...c
                                     areas={renderProps.areas}
                                     highlightedAreas={renderProps.highlightedAreas}
                                     range={renderProps.chartRange}
+                                    viewKey={renderProps.rangeViewKey ?? ''}
                                     maxIndex={renderProps.sortedData.length - 1}
                                     onRangeChange={renderProps.onRangeChange}
                                     onReset={renderProps.onRangeReset}
@@ -655,9 +658,4 @@ function MandatePoint({ x, y, yAxisId, primaryColor, secondaryColor }: { x: stri
             <ReferenceDot x={x} y={y} yAxisId={yAxisId} r={4} fill={primaryColor} stroke={UI_COLORS.black} strokeWidth={1} pointerEvents="none" />
         </>
     );
-}
-
-function activeAreas(areas: AreaConfig[], highlightedAreas: Set<string>): AreaConfig[] {
-    if (highlightedAreas.size === 0) return areas;
-    return areas.filter(area => highlightedAreas.has(area.legendKey || area.key));
 }

@@ -377,7 +377,7 @@ export default function IndicatorCompositeView({
                     highlightedAreas={highlightedAreas} selectedMonth={activeMonth} selectByMonth={selectByMonth}
                     showTooltipTotal={activeShowTooltipTotal}
                     referenceLines={activeReferenceLines}
-                    chartRange={[rangeStart, rangeEnd]} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
+                    chartRange={[rangeStart, rangeEnd]} rangeViewKey={memoryKey} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
                     crosshair={crosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
                     isMobile={isMobile} isCapturing={false} onDownloadChart={handleDownloadChart}
                     onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} viewSelector={viewSelector} axisModeSelector={axisModeSelector} axisModeLabel={selectedMode?.label}
@@ -393,7 +393,7 @@ export default function IndicatorCompositeView({
                             highlightedAreas={highlightedAreas} selectedMonth={activeMonth} selectByMonth={selectByMonth}
                             showTooltipTotal={activeShowTooltipTotal}
                             referenceLines={activeReferenceLines}
-                            chartRange={[rangeStart, rangeEnd]} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
+                            chartRange={[rangeStart, rangeEnd]} rangeViewKey={memoryKey} onRangeChange={handleRangeChange} onRangeReset={handleRangeReset}
                             crosshair={exportCrosshair} onCrosshairClick={handleCrosshairClick} onCrosshairUnlock={handleCrosshairUnlock}
                             isMobile={false} isCapturing forceDesktopLayout onDownloadChart={handleDownloadChart}
                             onSelectMonth={setSelectedMonth} onToggleHighlight={handleToggleHighlight} onHideSeries={handleHideSeries} axisModeLabel={selectedMode?.label}
