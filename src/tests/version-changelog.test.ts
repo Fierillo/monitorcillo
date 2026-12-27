@@ -34,7 +34,9 @@ describe('changelog seen state', () => {
     it('shows it again only when the changelog version changes', () => {
         const storage = memory({ [CHANGELOG_STORAGE_KEY]: '0.1.0' });
         expect(shouldShowChangelog(storage)).toBe(true);
-        expect(shouldShowChangelog(storage, '0.1.0')).toBe(false);
+        markChangelogSeen(storage);
+        expect(storage.data[CHANGELOG_STORAGE_KEY]).toBe(CHANGELOG_VERSION);
+        expect(shouldShowChangelog(storage)).toBe(false);
     });
 
     it('never auto-opens when storage is missing or blocked', () => {

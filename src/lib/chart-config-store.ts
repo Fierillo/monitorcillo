@@ -34,7 +34,7 @@ export function writeStoredConfig<T>(key: string, config: T): void {
     listeners.get(key)?.forEach(listener => listener());
 }
 
-const noopSubscribe = () => () => {};
+export const noopSubscribe = () => () => {};
 
 /** Persisted config under `key`; `null` on the server and during hydration. */
 export function useStoredConfig<T>(key: string, parse: (raw: string | null) => T | null): T | null {

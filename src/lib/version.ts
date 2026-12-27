@@ -19,18 +19,18 @@ export const CHANGELOG_NOTES = [
 type ChangelogStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Whether the «Novedades» dialog should open on arrival. A blocked or missing store never auto-opens. */
-export function shouldShowChangelog(storage: ChangelogStorage | null | undefined, version = CHANGELOG_VERSION): boolean {
+export function shouldShowChangelog(storage: ChangelogStorage | null | undefined): boolean {
     try {
-        return storage!.getItem(CHANGELOG_STORAGE_KEY) !== version;
+        return storage!.getItem(CHANGELOG_STORAGE_KEY) !== CHANGELOG_VERSION;
     } catch {
         return false;
     }
 }
 
 /** Records that this changelog version has been seen. A blocked or missing store is ignored. */
-export function markChangelogSeen(storage: ChangelogStorage | null | undefined, version = CHANGELOG_VERSION): void {
+export function markChangelogSeen(storage: ChangelogStorage | null | undefined): void {
     try {
-        storage!.setItem(CHANGELOG_STORAGE_KEY, version);
+        storage!.setItem(CHANGELOG_STORAGE_KEY, CHANGELOG_VERSION);
     } catch {
         /* storage blocked or missing */
     }

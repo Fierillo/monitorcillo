@@ -10,7 +10,7 @@ import { resolveChartHoverPoint } from './chart/utils';
 import { hideSeries } from './chart/seriesInteraction';
 import { useCompositeChartData } from './chart/useCompositeChartData';
 import { desktopExportLayout } from './chart/export-layout';
-import { useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
+import { noopSubscribe, useStoredConfig, writeStoredConfig } from '@/lib/chart-config-store';
 import { UI_COLORS } from '@/lib/theme/colors';
 
 type PersistedChartConfig = {
@@ -111,7 +111,7 @@ export default function IndicatorCompositeView({
 }: IndicatorCompositeViewProps) {
     const selectByMonth = indicatorId === 'recaudacion';
     const storageKey = `monitorcillo:chart:${indicatorId ?? title}`;
-    const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
     const storedConfig = useStoredConfig(storageKey, parseChartConfig);
     const selectedViewId = pickViewId(views, initialViewId, storedConfig?.selectedViewId);
     const [selectedModeByView, setSelectedModeByView] = useState<Record<string, string>>(initialViewId && initialModeId ? { [initialViewId]: initialModeId } : {});
