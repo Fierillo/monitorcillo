@@ -177,3 +177,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     animation: none;
   }
 }
+
+.changelog-dialog {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-imperial-gold) 55%, transparent) transparent;
+}
+
+.changelog-dialog::-webkit-scrollbar {
+  width: 6px;
+}
+
+.changelog-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.changelog-dialog::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-imperial-gold) 55%, transparent);
+}
+
+html:has(.changelog-backdrop) {
+  overflow: hidden;
+}
